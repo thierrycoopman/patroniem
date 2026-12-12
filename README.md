@@ -56,3 +56,9 @@ The check validates both schemas and example files, cross-references within the 
 ## Project status
 
 Patroniem is licensed under the [MIT License](LICENSE). Use fictional data in discussions, examples and tests. Real family records and deployment details belong in separate private storage.
+
+### Family identity and branches
+
+Use **Beheer → Website** to set the short family name, introductory text, menu and family branches. The [example configuration](examples/site/site.yaml) shows the matching YAML. Use stable branch IDs and assign one or more memberships on each person’s record. A starting person is optional and appears only if visible. A branch describes recorded membership and does not infer a shared ancestor. Keep names of living people and private references out of public editorial text.
+
+Use `branches`, `statistics` and `search` as menu entries. Pages can include an introduction, stories and collections. The website settings editor validates the YAML against the [site schema](schemas/site.v1.schema.json). Store family content and installation settings outside this repository.

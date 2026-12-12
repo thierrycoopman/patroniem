@@ -41,3 +41,5 @@ CREATE TABLE IF NOT EXISTS archive_manifest (
 ```
 
 Hash the original bytes with SHA-256 (lowercase hexadecimal), gzip the file once, split the compressed bytes into small chunks and base64 encode each independently. Number parts from zero. Verify the reassembled file before inserting its manifest with an ISO UTC timestamp. Keep all source files and database exports outside Git. Only the authenticated workshop endpoint reads these tables. The offline download contains no archive.
+
+Large D1 revisions use gzip and base64 with a `gzip:` prefix. Existing plain JSON rows remain readable. Deploy a compatible reader before importing a compressed snapshot, and retain a tested backup before rolling back software. The 1.8 MB limit applies to the stored representation. The browser still loads the full visitor projection.

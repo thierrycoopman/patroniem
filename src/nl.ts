@@ -1,5 +1,7 @@
 export const nl = {
   home: 'Start',
+  branches: 'Familietakken',
+  statistics: 'Statistieken',
   people: 'Familienamen',
   places: 'Plaatsen',
   collections: 'Collecties',

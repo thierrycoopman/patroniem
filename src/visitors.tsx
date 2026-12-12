@@ -110,6 +110,7 @@ export function Home({ tree }: { tree: Tree }) {
         <div className="intro">
           <p className="eyebrow">{site.title}</p>
           <h1>{site.home.find((block) => block.type === 'search')?.heading || 'Wie zoekt u?'}</h1>
+          {site.introduction && <p className="introduction">{site.introduction}</p>}
           <SearchForm />
         </div>
         {story && (
@@ -133,10 +134,14 @@ export function Home({ tree }: { tree: Tree }) {
           </Link>
         ))}
       </div>
+      {!!site.branches?.length && <BranchCards tree={tree} compact />}
+      <div className="branch-root">
+        <Link to="/statistieken">Statistieken bekijken →</Link>
+      </div>
       {root && (
         <section className="shelf">
           <div className="section-title">
-            <h2>{nl.portrait}</h2>
+            <h2>{root.photo ? nl.portrait : 'Uit de stamboom'}</h2>
             <Link to="/zoeken">
               {nl.all}
               <ArrowRight size={17} />
@@ -169,7 +174,10 @@ export function Home({ tree }: { tree: Tree }) {
 
 function Results({ people, tree }: Props & { people: Person[] }) {
   const [params, setParams] = useSearchParams()
-  const page = Math.max(1, Number(params.get('pagina')) || 1)
+  const page = Math.min(
+    Math.ceil(people.length / 25),
+    Math.max(1, Math.floor(Number(params.get('pagina')) || 1)),
+  )
   const [picked, setPicked] = useState<string[]>([])
   const chosen = tree.people.filter((p) => picked.includes(p.id))
   function go(to: number) {
@@ -267,7 +275,7 @@ export function Search({ tree }: Props) {
     const location = searchText(
       p.birthPlace + ' ' + p.deathPlace + ' ' + p.events.map((e) => e.place).join(' '),
     )
-    const text = searchText([fullName(p), ...(p.aliases || []), location].join(' '))
+    const text = searchText([p.id, fullName(p), ...(p.aliases || []), location].join(' '))
     const first = Number(year(p.birth)),
       last = Number(year(p.death))
     return (
@@ -374,6 +382,13 @@ export function Reading({ tree }: Props) {
     if (!story) return <Missing />
     return (
       <article className="reading">
+        {tree.site.pages
+          .filter((p) => p.blocks.some((b) => b.type === 'story' && b.ref === story.id))
+          .map((p) => (
+            <Link className="back" key={p.id} to={'/pagina/' + p.id}>
+              ← {p.title}
+            </Link>
+          ))}
         <h1>{story.title}</h1>
         {story.image && <img src={story.image} alt="" />}
         <p>{story.text}</p>
@@ -394,6 +409,7 @@ export function Reading({ tree }: Props) {
     return (
       <section className="directory">
         <h1>{page.title}</h1>
+        {page.introduction && <p className="introduction">{page.introduction}</p>}
         <div className="tiles">
           {page.blocks.map((block, i) => {
             if (block.type === 'collection') return <Collection key={i} id={block.ref} tree={tree} />
@@ -415,10 +431,165 @@ export function Reading({ tree }: Props) {
   return (
     <section className="directory">
       <h1>Collecties en bronnen</h1>
+      {!tree.site.collections.some(
+        (c) =>
+          (!id || id === c.id) &&
+          tree.sources.some((s) => (s.collectionId ?? (s.image ? 'album' : 'akten')) === c.id),
+      ) && <p>Er zijn nog geen bronnen beschikbaar in deze verzameling.</p>}
       {tree.site.collections
         .filter((c) => !id || id === c.id)
         .map((c) => (
           <Collection key={c.id} id={c.id} tree={tree} />
+        ))}
+    </section>
+  )
+}
+
+function BranchCards({ tree, compact = false }: Props & { compact?: boolean }) {
+  const [filter, setFilter] = useState('')
+  const branches = tree.site.branches ?? []
+  const query = searchText(filter)
+  const people = new Map(tree.people.map((p) => [p.id, p]))
+  const counts = new Map<string, number>()
+  const matches = new Set<string>()
+  for (const p of tree.people)
+    for (const id of p.branches ?? []) {
+      counts.set(id, (counts.get(id) ?? 0) + 1)
+      if (query && searchText(fullName(p)).includes(query)) matches.add(id)
+    }
+  const cards = branches.filter(
+    (b) => matches.has(b.id) || searchText([b.title, b.place, b.description].join(' ')).includes(query),
+  )
+  return (
+    <section className="shelf">
+      {compact ? (
+        <div className="section-title">
+          <h2>Ontdek uw familietak</h2>
+          <Link to="/takken">
+            Alle takken ({branches.length}) <ArrowRight size={17} />
+          </Link>
+        </div>
+      ) : (
+        <>
+          <h1>{nl.branches}</h1>
+          <p>Zoek op een naam, plaats of tak. Een persoon kan bij meer dan één tak horen.</p>
+          <input
+            className="indexfilter"
+            aria-label="Zoek een familietak"
+            placeholder="Naam, plaats of tak"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </>
+      )}
+      <div className="branches">
+        {cards.slice(0, compact ? 3 : cards.length).map((b) => {
+          const root = people.get(b.root ?? '')
+          return (
+            <Link key={b.id} to={'/takken/' + b.id}>
+              <span className="branch-label">
+                <GitFork size={19} />
+                {b.title}
+                <ArrowRight size={18} />
+              </span>
+              <strong>
+                {b.place || (root ? fullName(root) : b.description?.split('. ')[0] || 'Bekijk de leden')}
+              </strong>
+              {root && b.place && (
+                <span>
+                  {fullName(root)} · {lifespan(root)}
+                </span>
+              )}
+              <small>{counts.get(b.id) ?? 0} personen</small>
+            </Link>
+          )
+        })}
+      </div>
+      {!cards.length && <p>Geen familietakken gevonden.</p>}
+    </section>
+  )
+}
+
+export function Branches({ tree }: Props) {
+  const { id } = useParams()
+  const [params, setParams] = useSearchParams()
+  if (!id) return <BranchCards tree={tree} />
+  const branch = tree.site.branches?.find((b) => b.id === id)
+  if (!branch) return <Missing />
+  const root = tree.people.find((p) => p.id === branch.root)
+  const filter = params.get('naam') ?? ''
+  const members = tree.people.filter(
+    (p) =>
+      p.branches?.includes(id) &&
+      searchText([fullName(p), p.birthPlace, p.deathPlace].join(' ')).includes(searchText(filter)),
+  )
+  return (
+    <section className="directory">
+      <Link to="/takken">← Alle familietakken</Link>
+      <h1>{[branch.title, branch.place].filter(Boolean).join(' · ')}</h1>
+      {branch.description && <p className="introduction">{branch.description}</p>}
+      {root && (
+        <div className="branch-root">
+          <Link to={profile(root)}>
+            {fullName(root)} · {lifespan(root)}
+          </Link>
+          <Link className="btn primary" to={'/stamboom/' + encodeURIComponent(root.id)}>
+            <GitFork size={18} />
+            Stamboom bekijken
+          </Link>
+        </div>
+      )}
+      <input
+        className="indexfilter"
+        aria-label="Zoek in deze tak"
+        placeholder="Naam of plaats in deze tak"
+        value={filter}
+        onChange={(e) => setParams({ naam: e.target.value }, { replace: true })}
+      />
+      <Results key={id} people={members} tree={tree} />
+    </section>
+  )
+}
+
+export function Statistics({ tree }: Props) {
+  const centuries = new Map<number, number>()
+  for (const p of tree.people) {
+    const y = Number(year(p.birth))
+    if (y) centuries.set(Math.floor(y / 100) * 100, (centuries.get(Math.floor(y / 100) * 100) ?? 0) + 1)
+  }
+  return (
+    <section className="directory">
+      <h1>{nl.statistics}</h1>
+      <p>Alleen de zichtbare personen tellen mee. De aantallen per tak kunnen overlappen.</p>
+      <div className="nameindex">
+        {[
+          ['/zoeken', nl.persons, tree.people.length],
+          ['/familienamen', nl.people, new Set(tree.people.map((p) => p.last)).size],
+          ['/plaatsen', nl.places, places(tree.people).length],
+          ['/takken', nl.branches, tree.site.branches?.length ?? 0],
+        ].map(([url, label, count]) => (
+          <Link key={url} to={String(url)}>
+            {label}
+            <span>{count}</span>
+          </Link>
+        ))}
+      </div>
+      <h2>Geboortejaar per eeuw</h2>
+      {[...centuries]
+        .sort(([a], [b]) => a - b)
+        .map(([start, count]) => (
+          <p className="century" key={start}>
+            <span>
+              {start} – {start + 99}
+            </span>
+            <meter
+              min={0}
+              max={Math.max(...centuries.values())}
+              value={count}
+              aria-label={'Geboren vanaf ' + start}
+            />
+            {count}
+          </p>
         ))}
     </section>
   )

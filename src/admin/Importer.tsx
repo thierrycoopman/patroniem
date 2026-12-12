@@ -432,7 +432,7 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
           <button className="btn primary" disabled={!file || reading} onClick={() => void inspect()}>
             {reading ? 'Bestand controleren…' : 'Bestand controleren'}
           </button>
-          <Link to="/werkplaats">Naar de zelfstandige GEDCOM-werkplaats</Link>
+          <Link to="/beheer/werkplaats">Naar de zelfstandige GEDCOM-werkplaats</Link>
         </>
       ) : (
         <>

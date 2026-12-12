@@ -7,6 +7,7 @@ export interface Person {
   death: string
   birthPlace: string
   deathPlace: string
+  branches?: string[]
   parents: string[]
   partners: string[]
   status: 'living' | 'unknown' | 'deceased'
@@ -38,13 +39,16 @@ export interface Story {
   approved: boolean
 }
 export interface Site {
+  brand?: string
+  introduction?: string
+  branches?: { id: string; title: string; place: string; description?: string; root?: string }[]
   version: number
   title: string
   language: string
   theme: string
   navigation: string[]
   home: { type: string; heading?: string; collection?: string }[]
-  pages: { id: string; title: string; blocks: { type: string; ref: string }[] }[]
+  pages: { id: string; title: string; introduction?: string; blocks: { type: string; ref: string }[] }[]
   charts: { initialGenerations: number; showPortraits: boolean; mobile: string }
   collections: { id: string; title: string; layout: string }[]
 }

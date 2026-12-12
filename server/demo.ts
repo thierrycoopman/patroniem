@@ -173,7 +173,7 @@ export function demo(): Tree {
       })
     }
   return {
-    people,
+    people: people.map((p) => ({ ...p, branches: ['west'] })),
     sources,
     stories: [
       {
@@ -196,9 +196,11 @@ export function demo(): Tree {
     site: {
       version: 1,
       title: 'Familie Lindendael',
+      brand: 'Lindendael',
+      branches: [{ id: 'west', title: 'Tak West', place: 'Lokeren', root: 'marie' }],
       language: 'nl',
       theme: 'linde',
-      navigation: ['home', 'people', 'places', 'page:verhalen', 'collections'],
+      navigation: ['home', 'branches', 'people', 'places', 'page:verhalen', 'collections'],
       home: [
         { type: 'search', heading: 'Wie zoekt u?' },
         { type: 'collection', collection: 'album' },

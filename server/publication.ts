@@ -27,6 +27,10 @@ export function project(tree: Tree, current: Tree = tree): Tree {
   const storyIds = new Set(stories.map((s) => s.id))
   const site = {
     ...tree.site,
+    branches: tree.site.branches?.map(({ root, ...branch }) => ({
+      ...branch,
+      root: root && ids.has(root) ? root : undefined,
+    })),
     pages: tree.site.pages.map((page) => ({
       ...page,
       blocks: page.blocks.filter((block) => block.type !== 'story' || storyIds.has(block.ref)),
@@ -52,6 +56,7 @@ export function project(tree: Tree, current: Tree = tree): Tree {
       private: false,
       photo: site.charts.showPortraits ? p.photo : undefined,
       partners: p.partners.filter((id) => ids.has(id)),
+      branches: p.branches?.filter((id) => site.branches?.some((b) => b.id === id)),
       parents: p.parents.filter((id) => ids.has(id)),
       events: p.events.filter((e) => !e.sourceId || sourceIds.has(e.sourceId)),
     })),

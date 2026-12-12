@@ -58,7 +58,7 @@ export function PeopleList({ members, from }: { members: Person[]; from: Person 
   )
 }
 
-export function PageActions() {
+export function PageActions({ offline = false }: { offline?: boolean }) {
   const [copied, setCopied] = useState(false)
   const [manual, setManual] = useState(false)
   async function copy() {
@@ -72,10 +72,12 @@ export function PageActions() {
   }
   return (
     <div className="pf-tools pf-screen">
-      <button type="button" className="pf-action" onClick={copy} aria-live="polite">
-        {copied ? <Check size={17} /> : <Copy size={17} />}
-        {copied ? 'Gekopieerd' : 'Link kopiëren'}
-      </button>
+      {!offline && (
+        <button type="button" className="pf-action" onClick={copy} aria-live="polite">
+          {copied ? <Check size={17} /> : <Copy size={17} />}
+          {copied ? 'Gekopieerd' : 'Link kopiëren'}
+        </button>
+      )}
       <button type="button" className="pf-action" onClick={() => window.print()}>
         <Printer size={17} />
         Afdrukken

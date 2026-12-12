@@ -1,14 +1,23 @@
 import { Appearance } from './ui/Appearance'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router'
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router'
 import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Printer } from 'lucide-react'
 import '@fontsource-variable/source-serif-4/index.css'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
 import { getPublic, preview } from './adminApi'
 import { nl } from './nl'
-import { Home, Search, IndexView, Reading, Missing } from './visitors'
+import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from './visitors'
 import type { Tree } from './model'
 
 const Family = lazy(() => import('./family/Family'))
@@ -91,6 +100,9 @@ function App() {
   }, [pathname, tree?.site.title])
   const routes: Record<string, [string, string]> = {
     home: ['/', nl.home],
+    branches: ['/takken', nl.branches],
+    search: ['/zoeken', nl.search],
+    statistics: ['/statistieken', nl.statistics],
     people: ['/familienamen', nl.people],
     places: ['/plaatsen', nl.places],
     collections: ['/collecties', nl.collections],
@@ -111,7 +123,7 @@ function App() {
         <div className="wrap">
           <Link to="/" className="wordmark">
             <TreeDeciduous strokeWidth={1.6} size={36} />
-            Patroniem
+            {tree?.site.brand || tree?.site.title || nl.home}
           </Link>
           <button className="burger btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             {menu ? <X /> : <Menu />}Menu
@@ -145,7 +157,13 @@ function App() {
           ) : (
             <Routes>
               <Route path="/" element={<Home tree={tree} />} />
+              {['/werkplaats', '/werkplaats.html'].map((path) => (
+                <Route key={path} path={path} element={<Navigate replace to="/beheer/werkplaats" />} />
+              ))}
               <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
+              <Route path="/takken" element={<Branches tree={tree} />} />
+              <Route path="/takken/:id" element={<Branches tree={tree} />} />
+              <Route path="/statistieken" element={<Statistics tree={tree} />} />
               <Route path="/zoeken" element={<Search tree={tree} />} />
               {['/familienamen', '/plaatsen', '/plaats/:name', '/familienaam/:name'].map((path) => (
                 <Route key={path} path={path} element={<IndexView tree={tree} />} />
@@ -164,7 +182,7 @@ function App() {
       <footer className="wrap">
         <span>
           <BookOpenText size={18} />
-          Patroniem · {tree?.site.title}
+          {tree?.site.title} · Mogelijk gemaakt met Patroniem
         </span>
         <button onClick={() => window.print()}>
           <Printer size={16} /> Afdrukken

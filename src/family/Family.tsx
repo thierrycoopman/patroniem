@@ -96,7 +96,17 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
   )
 }
 
-function SourcePage({ source, graph, from }: { source: Source; graph: Graph; from?: Person }) {
+function SourcePage({
+  source,
+  graph,
+  from,
+  offline,
+}: {
+  source: Source
+  graph: Graph
+  from?: Person
+  offline: boolean
+}) {
   const [params] = useSearchParams()
   const position = params.get('feit')
   const event = from && position !== null ? from.events[Number(position)] : undefined
@@ -111,7 +121,7 @@ function SourcePage({ source, graph, from }: { source: Source; graph: Graph; fro
             ? 'Terug naar ' + (isMatch ? event.type.toLowerCase() + ' van ' : '') + fullName(from)
             : 'Personen zoeken'}
         </Link>
-        <PageActions />
+        <PageActions offline={offline} />
       </div>
       <h1>{source.title}</h1>
       <div className="pf-meta">
@@ -352,7 +362,11 @@ export default function Family({ tree, workspace }: { tree: Tree; workspace?: Gr
   const from = graph.people.get(params.get('van') ?? '')
   if (pathname.startsWith('/bron/')) {
     const source = graph.sources.get(id)
-    return source ? <SourcePage source={source} graph={graph} from={from} key={id} /> : <NotFound />
+    return source ? (
+      <SourcePage offline={!!workspace} source={source} graph={graph} from={from} key={id} />
+    ) : (
+      <NotFound />
+    )
   }
   if (!person) return <NotFound />
   const root = profile(person)
@@ -398,12 +412,19 @@ export default function Family({ tree, workspace }: { tree: Tree; workspace?: Gr
           <ArrowLeft size={17} />
           {from ? 'Terug naar ' + fullName(from) : 'Personen zoeken'}
         </Link>
-        <PageActions />
+        <PageActions offline={!!workspace} />
       </div>
       <header className="pf-heading">
         <Portrait person={person} />
         <div>
           <h1>{fullName(person)}</h1>
+          {tree.site.branches
+            ?.filter((b) => person.branches?.includes(b.id))
+            .map((b) => (
+              <Link key={b.id} className="pf-action" to={'/takken/' + b.id}>
+                {b.title} {b.place}
+              </Link>
+            ))}
           <div className="pf-meta">
             {lifespan(person) && (
               <span>

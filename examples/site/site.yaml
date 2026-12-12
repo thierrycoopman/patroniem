@@ -1,10 +1,19 @@
 # yaml-language-server: $schema=../../schemas/site.v1.schema.json
 version: 1
 title: Familie Lindendael
+brand: Lindendael
+introduction: Zoek een voorouder of begin bij de familietak van uw grootouders.
+branches:
+  - id: west
+    title: Tak West
+    place: Lokeren
+    root: marie
 language: nl
 theme: linde
 navigation:
   - home
+  - branches
+  - statistics
   - people
   - places
   - collections

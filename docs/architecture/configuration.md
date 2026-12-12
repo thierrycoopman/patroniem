@@ -25,3 +25,7 @@ An operator can prepare existing material in a private migration workspace. Only
 5. **Publiceren.** Administrators activate an immutable validated revision by comparing the draft's base revision against the current one. On conflict, show both edits. An invalid document leaves the last working revision active. Record who changed what and when. A rollback creates a new revision and applies today's privacy rules. Import profiles have a separate approval action and never reach the browser's public payload.
 
 Treat uploaded files as candidate edits through this same flow. Avoid two writable masters. A future Git-managed mode can use read-only administration with downloadable patches. Migrate versions on a copy, show a diff and require approval. The included schema check demonstrates structure and internal links. Runtime policy, safe parsing, comment preservation and the editor remain implementation tasks.
+
+## Branch directory
+
+The short masthead uses `brand` with `title` as fallback. The optional `introduction` field on a site or page is plain text. The ordered `branches` list supplies stable IDs, titles, places and optional descriptions and starting person IDs. The first three cards appear on the home page. Each visible person's `branches` array supplies memberships. Branches may overlap. The publication projection removes unavailable starting IDs and filters memberships to configured branches. Free text must be reviewed separately. Use the menu keys `branches`, `statistics` and `search` for direct access.

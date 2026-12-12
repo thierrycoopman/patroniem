@@ -88,6 +88,23 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
       }}
     >
       <h2>{current ? individualName(current) : 'Persoon toevoegen'}</h2>
+      {!!tree.site.branches?.length && (
+        <details>
+          <summary>Familietakken ({person.branches?.length ?? 0})</summary>
+          {tree.site.branches.map((b) => (
+            <label key={b.id} className="ad-check">
+              <input
+                type="checkbox"
+                checked={person.branches?.includes(b.id) ?? false}
+                onChange={(e) =>
+                  patch({ branches: updateLink(person.branches ?? [], b.id, e.target.checked) })
+                }
+              />
+              {b.title} · {b.place}
+            </label>
+          ))}
+        </details>
+      )}
       <div className="ad-grid">
         <Field label="Voornamen" value={person.first} onChange={(first) => patch({ first })} />
         <Field label="Familienaam" value={person.last} onChange={(last) => patch({ last })} />

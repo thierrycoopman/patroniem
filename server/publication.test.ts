@@ -53,3 +53,13 @@ test('save, stale writes, publication and restoration preserve restrictions', as
   await call('restore', { revision: 3, id: 1 })
   assert.equal(versions.at(-1)?.data.people[0].private, true)
 })
+
+test('branch navigation cannot disclose a restricted starting person or hidden membership', () => {
+  const data = demo()
+  const draft = demo()
+  draft.people.find((p) => p.id === 'marie')!.private = true
+  const view = project(data, draft)
+  assert.equal(view.site.branches?.[0].root, undefined)
+  assert.doesNotMatch(JSON.stringify(view), /"marie"|"privaat"/)
+  assert.deepEqual(view.people[0].branches, ['west'])
+})

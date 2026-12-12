@@ -4,11 +4,12 @@ import { stringify } from 'yaml'
 import type { Site, Tree } from '../model'
 import defaultProfile from '../../examples/site/import.yaml?raw'
 import { downloadText, readYaml } from './config'
-import { Field, type Save } from './fields'
+import { Field, PeoplePicker, type Save } from './fields'
 import { profileFrom } from './profile'
 
 const sections = [
   'Startpagina',
+  'Familietakken',
   'Vormgeving',
   'Stamboom',
   'Menu',
@@ -19,12 +20,21 @@ const sections = [
 ]
 const fixedNames: Record<string, string> = {
   home: 'Startpagina',
+  branches: 'Familietakken',
+  search: 'Zoeken',
+  statistics: 'Statistieken',
   people: 'Familienamen',
   places: 'Plaatsen',
   collections: 'Verzamelingen',
 }
 
 function checkReferences(site: Site, tree: Tree) {
+  const branches = site.branches ?? []
+  if (new Set(branches.map((b) => b.id)).size !== branches.length)
+    throw Error('Elke familietak heeft een eigen code nodig.')
+  for (const branch of branches)
+    if (branch.root && !tree.people.some((p) => p.id === branch.root))
+      throw Error('Kies een bestaande startpersoon voor ' + branch.title + '.')
   const collections = new Set(site.collections.map((c) => c.id))
   const pages = new Set(site.pages.map((p) => p.id))
   if (collections.size !== site.collections.length || pages.size !== site.pages.length)
@@ -146,6 +156,17 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 update({ home: site.home.map((b) => (b.type === 'search' ? { ...b, heading } : b)) })
               }
             />
+            <Field
+              label="Korte naam bovenaan"
+              value={site.brand ?? site.title}
+              onChange={(brand) => update({ brand })}
+            />
+            <Field
+              label="Inleiding"
+              rows={3}
+              value={site.introduction}
+              onChange={(introduction) => update({ introduction })}
+            />
             <h3>Uitgelichte verzamelingen</h3>
             {site.collections.map((c) => (
               <label key={c.id} className="ad-check">
@@ -163,6 +184,58 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 {c.title}
               </label>
             ))}
+          </>
+        )}
+        {section === 'Familietakken' && (
+          <>
+            <p>Een familietak kan een eigen startpersoon hebben. Kies de leden op hun persoonsfiche.</p>
+            {(site.branches ?? []).map((b, i) => {
+              const change = (patch: Partial<typeof b>) =>
+                update({ branches: site.branches!.map((v, n) => (n === i ? { ...v, ...patch } : v)) })
+              return (
+                <details key={b.id}>
+                  <summary>
+                    {b.title} · {b.place}
+                  </summary>
+                  <Field label="Titel" value={b.title} onChange={(title) => change({ title })} />
+                  <Field label="Plaats" value={b.place} onChange={(place) => change({ place })} />
+                  <Field
+                    label="Toelichting"
+                    rows={3}
+                    value={b.description}
+                    onChange={(description) => change({ description })}
+                  />
+                  <PeoplePicker
+                    title="Startpersoon"
+                    people={tree.people}
+                    selected={b.root ? [b.root] : []}
+                    change={(ids) => change({ root: ids.at(-1) })}
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={tree.people.some((p) => p.branches?.includes(b.id))}
+                    onClick={() => update({ branches: site.branches?.filter((v) => v.id !== b.id) })}
+                  >
+                    Lege tak verwijderen
+                  </button>
+                </details>
+              )
+            })}
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                update({
+                  branches: [
+                    ...(site.branches ?? []),
+                    { id: 'tak-' + crypto.randomUUID(), title: 'Nieuwe tak', place: '' },
+                  ],
+                })
+              }
+            >
+              Tak toevoegen
+            </button>
           </>
         )}
         {section === 'Vormgeving' && (
@@ -284,6 +357,12 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 <fieldset key={page.id}>
                   <legend>Pagina {i + 1}</legend>
                   <Field label="Paginatitel" value={page.title} onChange={(title) => setPage({ title })} />
+                  <Field
+                    label="Inleiding op de pagina"
+                    rows={4}
+                    value={page.introduction}
+                    onChange={(introduction) => setPage({ introduction })}
+                  />
                   {page.blocks.map((block, bi) => (
                     <div className="ad-controls" key={bi}>
                       <select

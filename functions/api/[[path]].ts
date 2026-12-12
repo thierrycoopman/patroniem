@@ -1,3 +1,4 @@
+import { encodeSnapshot, decodeSnapshot } from '../../server/snapshot'
 import { archivePage } from '../../server/archive'
 import workshop from '../../build/workshop.generated.js'
 import { corrections } from '../../server/corrections'
@@ -24,7 +25,7 @@ function database(db: D1Database): Store {
           ? db.prepare('SELECT * FROM versions ORDER BY id DESC LIMIT 1')
           : db.prepare('SELECT * FROM versions WHERE id=?').bind(id)
       ).first<Omit<Revision, 'data'> & { data: string }>()
-      return row ? { ...row, data: JSON.parse(row.data) } : undefined
+      return row ? { ...row, data: await decodeSnapshot(row.data) } : undefined
     },
     async history() {
       const result = await db
@@ -33,8 +34,7 @@ function database(db: D1Database): Store {
       return result.results
     },
     async insert(row) {
-      const data = JSON.stringify(row.data)
-      if (new TextEncoder().encode(data).length > 1_800_000) throw Error('capacity')
+      const data = await encodeSnapshot(row.data)
       const result = await db
         .prepare('INSERT OR IGNORE INTO versions (id,label,date,live,data) VALUES(?,?,?,?,?)')
         .bind(row.id, row.label, row.date, row.live, data)
