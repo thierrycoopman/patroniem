@@ -1,3 +1,5 @@
+import { media } from './media.ts'
+import { writeFileSync } from 'node:fs'
 import { corrections, createInbox, type InboxStore } from './corrections.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { randomBytes } from 'node:crypto'
@@ -7,6 +9,7 @@ import { resolve, extname } from 'node:path'
 import { api, type Store, type Revision } from './api.ts'
 import { demo } from './demo.ts'
 
+mkdirSync('.local/media', { recursive: true })
 mkdirSync('.local', { recursive: true })
 const db = new DatabaseSync(process.env.PATRONIEM_TEST === '1' ? ':memory:' : '.local/preview.sqlite')
 db.exec(
@@ -114,8 +117,16 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
         body: parts.length ? Buffer.concat(parts) : undefined,
       })
       const auth = req.headers.cookie?.split('; ').includes(cookie) ?? false
-      const result =
-        url.pathname === '/api/corrections'
+      const result = url.pathname.startsWith('/api/media/')
+        ? await media(request, store, auth, {
+            async get(key) {
+              return existsSync('.local/media/' + key) ? readFileSync('.local/media/' + key) : null
+            },
+            async put(key, bytes) {
+              writeFileSync('.local/media/' + key, bytes)
+            },
+          })
+        : url.pathname === '/api/corrections'
           ? await corrections(request, auth, inbox)
           : await api(request, store, auth)
       res

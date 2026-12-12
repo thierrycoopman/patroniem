@@ -888,3 +888,66 @@ footer button,
 .reading p {
   white-space: pre-line;
 }
+.article-copy {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.article-copy :is(p, h2, ol, ul) {
+  margin-block: 1em;
+}
+.content-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin-block: 24px;
+}
+.content-link {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-decoration: none;
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 16px;
+}
+.content-link:hover {
+  border-color: var(--green);
+}
+.content-link img {
+  width: clamp(75px, 24%, 215px);
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.content-link strong {
+  font: 600 1.4rem/1.3 var(--serif);
+}
+.content-link small {
+  display: block;
+  color: var(--muted);
+  font-size: 1rem;
+  margin-top: 8px;
+}
+.content-link svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.content-link span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.article-copy, .content-blocks, .tiptap) blockquote {
+  margin: 20px 0;
+  padding: 8px 22px;
+  border-left: 4px solid #b38956;
+  font: italic 1.3rem/1.55 var(--serif);
+}
+@media (max-width: 550px) {
+  .content-link {
+    flex-wrap: wrap;
+  }
+  .content-link img {
+    width: 100%;
+  }
+}

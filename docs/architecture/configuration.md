@@ -29,3 +29,9 @@ Treat uploaded files as candidate edits through this same flow. Avoid two writab
 ## Branch directory
 
 The short masthead uses `brand` with `title` as fallback. The optional `introduction` field on a site or page is plain text. The ordered `branches` list supplies stable IDs, titles, places and optional descriptions and starting person IDs. The first three cards appear on the home page. Each visible person's `branches` array supplies memberships. Branches may overlap. The publication projection removes unavailable starting IDs and filters memberships to configured branches. Free text must be reviewed separately. Use the menu keys `branches`, `statistics` and `search` for direct access.
+
+## Editorial documents
+
+The site schema defines ordered page blocks and optional homepage highlights. The editor uses `src/blocks.ts` for Dutch names. References are local, stable identifiers. Person blocks include profiles, families, trees, timelines and relationships. A text or quote block stores literal text in `ref`. The latest-articles block uses an optional category in `ref`. Directories, search and statistics use an empty string. The public projection strips references to unavailable records. Review free text separately.
+
+Article content uses Markdown and a [front matter schema](../../schemas/article.v1.schema.json). React renders the supported formatting with raw HTML, embedded remote images and inline links disabled. Media and genealogical links are managed separately. The front matter cannot set approval. Each saved draft retains its content in the versioned database snapshot. YAML, Markdown and media are available through export without granting Git access to editors. Temporary article and source recovery uses session storage in the active tab and explicit sign-out clears it.

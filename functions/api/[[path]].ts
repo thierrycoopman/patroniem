@@ -1,5 +1,7 @@
+import { media } from '../../server/media'
+import type { R2Bucket } from '@cloudflare/workers-types'
 import { encodeSnapshot, decodeSnapshot } from '../../server/snapshot'
-import { archivePage } from '../../server/archive'
+import { archivePage, archiveChunks } from '../../server/archive'
 import workshop from '../../build/workshop.generated.js'
 import { corrections } from '../../server/corrections'
 import type { Correction } from '../../src/model'
@@ -9,6 +11,7 @@ import { api, type Revision, type Store } from '../../server/api'
 import { demo } from '../../server/demo'
 
 interface Environment {
+  MEDIA?: R2Bucket
   PRIVATE_ARCHIVE?: string
   DB?: D1Database
   DEMO?: string
@@ -79,6 +82,22 @@ export async function onRequest({ request, env }: { request: Request; env: Envir
       { headers },
     )
   }
+  if (url.pathname === '/api/archief') {
+    if (!authenticated || !env.DB || env.PRIVATE_ARCHIVE !== '1' || request.method !== 'GET')
+      return new Response('Geen toegang.', { status: 403, headers })
+    const { manifest, results } = await archiveChunks(env.DB)
+    const stream = new Blob(results.map((r) => Uint8Array.from(atob(r.payload), (c) => c.charCodeAt(0))))
+      .stream()
+      .pipeThrough(new DecompressionStream('gzip'))
+    return new Response(stream, {
+      headers: {
+        ...headers,
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': 'attachment; filename="origineel.ged"',
+        'X-Archive-Digest': manifest.digest,
+      },
+    })
+  }
   if (url.pathname === '/api/werkplaats') {
     if (!authenticated) return new Response('Aanmelden vereist.', { status: 401, headers })
     const responseHeaders = new Headers(headers)
@@ -102,6 +121,23 @@ export async function onRequest({ request, env }: { request: Request; env: Envir
   const store = database(env.DB)
   try {
     const db = env.DB
+    const bucket = env.MEDIA
+    if (url.pathname.startsWith('/api/media/'))
+      return await media(
+        request,
+        store,
+        authenticated,
+        bucket
+          ? {
+              async get(key) {
+                return ((await bucket.get(key))?.body as ReadableStream | undefined) ?? null
+              },
+              async put(key, bytes) {
+                await bucket.put(key, bytes)
+              },
+            }
+          : undefined,
+      )
     if (url.pathname === '/api/corrections')
       return await corrections(request, authenticated, {
         async add(item) {

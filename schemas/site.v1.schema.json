@@ -3,36 +3,80 @@
   "title": "Patroniem · Website instellen",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "title", "language", "theme", "navigation", "home", "pages", "charts", "collections"],
+  "required": [
+    "version",
+    "title",
+    "language",
+    "theme",
+    "navigation",
+    "home",
+    "pages",
+    "charts",
+    "collections"
+  ],
   "properties": {
-    "version": { "const": 1 },
-    "brand": { "$ref": "#/$defs/text" },
-    "introduction": { "type": "string", "maxLength": 750 },
+    "version": {
+      "const": 1
+    },
+    "brand": {
+      "$ref": "#/$defs/text"
+    },
+    "introduction": {
+      "type": "string",
+      "maxLength": 750
+    },
     "branches": {
-      "type": "array", "maxItems": 200,
+      "type": "array",
+      "maxItems": 200,
       "items": {
-        "type": "object", "additionalProperties": false,
-        "required": ["id","title","place"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "place"],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "title": { "$ref": "#/$defs/text" },
-          "place": { "type": "string", "maxLength": 100 },
-          "description": { "type": "string", "maxLength": 750 },
-          "root": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" }
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 750
+          },
+          "root": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,100}$"
+          }
         }
       }
     },
-    "title": { "$ref": "#/$defs/text", "title": "Naam van de website" },
-    "language": { "const": "nl" },
-    "theme": { "enum": ["linde", "inkt"] },
+    "title": {
+      "$ref": "#/$defs/text",
+      "title": "Naam van de website"
+    },
+    "language": {
+      "const": "nl"
+    },
+    "theme": {
+      "enum": ["linde", "inkt"]
+    },
     "navigation": {
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
       "items": {
         "oneOf": [
-          { "enum": ["home", "people", "places", "collections", "branches", "search", "statistics"] },
-          { "type": "string", "pattern": "^page:[a-z][a-z0-9-]{0,47}$" }
+          {
+            "enum": ["home", "people", "places", "collections", "branches", "search", "statistics"]
+          },
+          {
+            "type": "string",
+            "pattern": "^page:[a-z][a-z0-9-]{0,47}$"
+          }
         ]
       }
     },
@@ -40,7 +84,15 @@
       "type": "array",
       "minItems": 1,
       "maxItems": 8,
-      "contains": { "type": "object", "required": ["type"], "properties": { "type": { "const": "search" } } },
+      "contains": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": {
+            "const": "search"
+          }
+        }
+      },
       "maxContains": 1,
       "items": {
         "oneOf": [
@@ -49,8 +101,12 @@
             "required": ["type", "heading"],
             "additionalProperties": false,
             "properties": {
-              "type": { "const": "search" },
-              "heading": { "$ref": "#/$defs/text" }
+              "type": {
+                "const": "search"
+              },
+              "heading": {
+                "$ref": "#/$defs/text"
+              }
             }
           },
           {
@@ -58,8 +114,12 @@
             "required": ["type", "collection"],
             "additionalProperties": false,
             "properties": {
-              "type": { "const": "collection" },
-              "collection": { "$ref": "#/$defs/id" }
+              "type": {
+                "const": "collection"
+              },
+              "collection": {
+                "$ref": "#/$defs/id"
+              }
             }
           }
         ]
@@ -73,21 +133,22 @@
         "additionalProperties": false,
         "required": ["id", "title", "blocks"],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "title": { "$ref": "#/$defs/text" },
-          "introduction": { "type": "string", "maxLength": 4000 },
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "introduction": {
+            "type": "string",
+            "maxLength": 4000
+          },
           "blocks": {
             "type": "array",
             "minItems": 1,
             "maxItems": 20,
             "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["type", "ref"],
-              "properties": {
-                "type": { "enum": ["story", "collection"] },
-                "ref": { "$ref": "#/$defs/id" }
-              }
+              "$ref": "#/$defs/block"
             }
           }
         }
@@ -99,9 +160,19 @@
       "additionalProperties": false,
       "required": ["initialGenerations", "showPortraits", "mobile"],
       "properties": {
-        "initialGenerations": { "title": "Generaties bij openen", "type": "integer", "minimum": 1, "maximum": 4 },
-        "showPortraits": { "title": "Goedgekeurde portretten tonen", "type": "boolean" },
-        "mobile": { "enum": ["list", "chart"] }
+        "initialGenerations": {
+          "title": "Generaties bij openen",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "showPortraits": {
+          "title": "Goedgekeurde portretten tonen",
+          "type": "boolean"
+        },
+        "mobile": {
+          "enum": ["list", "chart"]
+        }
       }
     },
     "collections": {
@@ -112,15 +183,69 @@
         "additionalProperties": false,
         "required": ["id", "title", "layout"],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "title": { "$ref": "#/$defs/text" },
-          "layout": { "enum": ["list", "gallery"] }
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "layout": {
+            "enum": ["list", "gallery"]
+          }
         }
+      }
+    },
+    "highlights": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/block"
       }
     }
   },
   "$defs": {
-    "text": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S" },
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" }
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "block": {
+      "type": "object",
+      "required": ["type", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "text",
+            "quote",
+            "story",
+            "latest",
+            "source",
+            "collection",
+            "branches",
+            "branch",
+            "person",
+            "family",
+            "tree",
+            "timeline",
+            "kinship",
+            "search",
+            "names",
+            "places",
+            "statistics",
+            "page"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      }
+    }
   }
 }

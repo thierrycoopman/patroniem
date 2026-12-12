@@ -1,3 +1,9 @@
+import { useMemo } from 'react'
+import { indexTree } from './family/graph'
+import { BranchExplorer } from './family/Explorer'
+import './family/family.css'
+import { blocks } from './blocks'
+import { Article } from './Article'
 import { useState } from 'react'
 import { Link, useNavigate, useLocation, useParams, useSearchParams } from 'react-router'
 import {
@@ -134,7 +140,10 @@ export function Home({ tree }: { tree: Tree }) {
           </Link>
         ))}
       </div>
-      {!!site.branches?.length && <BranchCards tree={tree} compact />}
+      {site.highlights && <ContentBlocks tree={tree} items={site.highlights} />}
+      {!!site.branches?.length && !site.highlights?.some((b) => b.type === 'branches') && (
+        <BranchCards tree={tree} compact />
+      )}
       <div className="branch-root">
         <Link to="/statistieken">Statistieken bekijken →</Link>
       </div>
@@ -391,7 +400,21 @@ export function Reading({ tree }: Props) {
           ))}
         <h1>{story.title}</h1>
         {story.image && <img src={story.image} alt="" />}
-        <p>{story.text}</p>
+        <Article story={story} />
+        {tree.site.branches
+          ?.filter((b) => story.branches?.includes(b.id))
+          .map((b) => (
+            <Link className="btn" key={b.id} to={'/takken/' + b.id}>
+              {b.title} {b.place}
+            </Link>
+          ))}
+        {tree.sources
+          .filter((s) => story.relatedSources?.includes(s.id))
+          .map((s) => (
+            <Link key={s.id} className="btn" to={'/bron/' + encodeURIComponent(s.id)}>
+              {s.title}
+            </Link>
+          ))}
         {tree.people
           .filter((p) => story.people.includes(p.id))
           .map((p) => (
@@ -410,21 +433,7 @@ export function Reading({ tree }: Props) {
       <section className="directory">
         <h1>{page.title}</h1>
         {page.introduction && <p className="introduction">{page.introduction}</p>}
-        <div className="tiles">
-          {page.blocks.map((block, i) => {
-            if (block.type === 'collection') return <Collection key={i} id={block.ref} tree={tree} />
-            const story = tree.stories.find((s) => s.id === block.ref)
-            return (
-              story && (
-                <Link key={i} to={'/verhaal/' + story.id}>
-                  {story.image && <img src={story.image} alt="" />}
-                  <strong>{story.title} ↗</strong>
-                  <p>{story.text.slice(0, 120)}…</p>
-                </Link>
-              )
-            )
-          })}
-        </div>
+        <ContentBlocks tree={tree} items={page.blocks} />
       </section>
     )
   }
@@ -546,6 +555,13 @@ export function Branches({ tree }: Props) {
         value={filter}
         onChange={(e) => setParams({ naam: e.target.value }, { replace: true })}
       />
+      {tree.stories
+        .filter((s) => s.branches?.includes(id))
+        .map((s) => (
+          <Link className="btn" key={s.id} to={'/verhaal/' + encodeURIComponent(s.id)}>
+            {s.title}
+          </Link>
+        ))}
       <Results key={id} people={members} tree={tree} />
     </section>
   )
@@ -592,5 +608,110 @@ export function Statistics({ tree }: Props) {
           </p>
         ))}
     </section>
+  )
+}
+
+export function ContentBlocks({ tree, items }: { tree: Tree; items: import('./model').Block[] }) {
+  const graph = useMemo(() => (items.some((b) => b.type === 'tree') ? indexTree(tree) : null), [tree, items])
+  return (
+    <div className="content-blocks">
+      {items.map(({ type, ref }, i) => {
+        const link = (url: string, title: string, detail?: string, image?: string) => (
+          <Link className="content-link" key={i} to={url}>
+            {image && <img loading="lazy" src={image} alt="" />}
+            <span>
+              <strong>{title}</strong>
+              {detail && <small>{detail}</small>}
+            </span>
+            <ArrowRight size={19} />
+          </Link>
+        )
+        if (type === 'text')
+          return (
+            <p key={i} className="introduction">
+              {ref}
+            </p>
+          )
+        if (type === 'quote') return <blockquote key={i}>{ref}</blockquote>
+        if (type === 'collection') return <Collection key={i} tree={tree} id={ref} />
+        if (type === 'branches') return <BranchCards key={i} tree={tree} compact />
+        if (type === 'search') return <SearchForm key={i} />
+        if (type === 'latest') {
+          const articles = tree.stories
+            .filter((s) => !ref || s.category === ref)
+            .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+            .slice(0, 4)
+          return articles.length ? (
+            <div key={i}>
+              <h2>{ref || 'Recente verhalen'}</h2>
+              {articles.map((s) => (
+                <p key={s.id}>
+                  <Link to={'/verhaal/' + encodeURIComponent(s.id)}>{s.title}</Link>
+                </p>
+              ))}
+            </div>
+          ) : null
+        }
+        if (type === 'statistics')
+          return link(
+            '/statistieken',
+            'De stamboom in cijfers',
+            tree.people.length.toLocaleString('nl-BE') +
+              ' personen · ' +
+              places(tree.people).length +
+              ' plaatsen',
+          )
+        if (type === 'places') return link('/plaatsen', nl.places)
+        if (type === 'names') return link('/familienamen', nl.people)
+        if (type === 'page') {
+          const page = tree.site.pages.find((p) => p.id === ref)
+          return page && link('/pagina/' + page.id, page.title, page.introduction)
+        }
+        if (type === 'branch') {
+          const branch = tree.site.branches?.find((b) => b.id === ref)
+          return branch && link('/takken/' + branch.id, branch.title, branch.place)
+        }
+        if (type === 'source') {
+          const s = tree.sources.find((s) => s.id === ref)
+          return s && link('/bron/' + encodeURIComponent(ref), s.title, s.citation, s.image)
+        }
+        if (type === 'story') {
+          const story = tree.stories.find((s) => s.id === ref)
+          return (
+            story &&
+            link(
+              '/verhaal/' + encodeURIComponent(ref),
+              story.title,
+              story.text.slice(0, 135) + (story.text.length > 135 ? '…' : ''),
+              story.image,
+            )
+          )
+        }
+        const p = tree.people.find((p) => p.id === ref)
+        if (!p) return null
+        if (type === 'tree' && graph)
+          return (
+            <section className="pf-family" key={i}>
+              <h2>{fullName(p)}</h2>
+              <BranchExplorer graph={graph} person={p} settings={tree.site.charts} />
+            </section>
+          )
+        const path =
+          type === 'kinship'
+            ? '/verwantschap/' + encodeURIComponent(ref)
+            : profile(p) + (type === 'timeline' ? '/levensloop' : '')
+        const detail =
+          type === 'family'
+            ? 'Partners: ' +
+              (related(tree.people, p.partners) || 'onbekend') +
+              ' · Kinderen: ' +
+              (tree.people
+                .filter((c) => c.parents.includes(p.id))
+                .map(fullName)
+                .join(', ') || 'onbekend')
+            : lifespan(p)
+        return link(path, blocks[type as keyof typeof blocks] + ' · ' + fullName(p), detail, p.photo)
+      })}
+    </div>
   )
 }

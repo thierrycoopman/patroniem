@@ -1,3 +1,5 @@
+import { BlockEditor } from './Blocks'
+import { personTypes } from '../blocks'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Download, Plus, X } from 'lucide-react'
 import { stringify } from 'yaml'
@@ -47,8 +49,16 @@ function checkReferences(site: Site, tree: Tree) {
     if (block.collection && !collections.has(block.collection))
       throw Error('De verzameling op de startpagina ontbreekt.')
   }
-  for (const page of site.pages) {
+  for (const page of [...site.pages, { title: 'Startpagina', blocks: site.highlights ?? [] }]) {
     for (const block of page.blocks) {
+      if (
+        (personTypes.includes(block.type) && !tree.people.some((p) => p.id === block.ref)) ||
+        (block.type === 'source' && !tree.sources.some((s) => s.id === block.ref)) ||
+        (block.type === 'branch' && !branches.some((b) => b.id === block.ref)) ||
+        (block.type === 'page' && !pages.has(block.ref)) ||
+        (['text', 'quote'].includes(block.type) && !block.ref.trim())
+      )
+        throw Error('Vul het onderdeel op ' + page.title + ' aan.')
       if (block.type === 'collection' && !collections.has(block.ref))
         throw Error('Kies een bestaande verzameling voor ' + page.title + '.')
       if (block.type === 'story' && !tree.stories.some((story) => story.id === block.ref))
@@ -70,14 +80,6 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
     ...Object.fromEntries(site.pages.map((page) => ['page:' + page.id, page.title])),
   }
   const homeSearch = site.home.find((block) => block.type === 'search')
-  const references = [
-    ...tree.stories.map((story) => ({ type: 'story', ref: story.id, label: story.title })),
-    ...site.collections.map((collection) => ({
-      type: 'collection',
-      ref: collection.id,
-      label: collection.title,
-    })),
-  ]
   function update(change: Partial<Site>) {
     setSite({ ...site, ...change })
     setError('')
@@ -166,6 +168,13 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
               rows={3}
               value={site.introduction}
               onChange={(introduction) => update({ introduction })}
+            />
+            <h3>Extra onderdelen op de startpagina</h3>
+            <BlockEditor
+              tree={tree}
+              site={site}
+              items={site.highlights ?? []}
+              change={(highlights) => update({ highlights })}
             />
             <h3>Uitgelichte verzamelingen</h3>
             {site.collections.map((c) => (
@@ -363,43 +372,13 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                     value={page.introduction}
                     onChange={(introduction) => setPage({ introduction })}
                   />
-                  {page.blocks.map((block, bi) => (
-                    <div className="ad-controls" key={bi}>
-                      <select
-                        aria-label={'Onderdeel ' + (bi + 1)}
-                        value={block.type + ':' + block.ref}
-                        onChange={(e) => {
-                          const [type, ref] = e.target.value.split(':')
-                          setPage({ blocks: page.blocks.map((b, j) => (j === bi ? { type, ref } : b)) })
-                        }}
-                      >
-                        {references.map((item) => (
-                          <option key={item.type + item.ref} value={item.type + ':' + item.ref}>
-                            {item.type === 'story' ? 'Verhaal' : 'Verzameling'} · {item.label}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        className="ad-icon"
-                        disabled={page.blocks.length === 1}
-                        aria-label="Onderdeel weghalen"
-                        onClick={() => setPage({ blocks: page.blocks.filter((_, j) => j !== bi) })}
-                      >
-                        <X size={18} />
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    className="btn"
-                    disabled={!references.length}
-                    onClick={() =>
-                      setPage({
-                        blocks: [...page.blocks, { type: references[0].type, ref: references[0].ref }],
-                      })
-                    }
-                  >
-                    Onderdeel toevoegen
-                  </button>
+                  <BlockEditor
+                    items={page.blocks}
+                    change={(blocks) => setPage({ blocks })}
+                    page={page.id}
+                    tree={tree}
+                    site={site}
+                  />
                   <button
                     className="ad-link"
                     onClick={() =>
@@ -416,7 +395,6 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
             })}
             <button
               className="btn"
-              disabled={!references.length}
               onClick={() => {
                 const id = 'pagina-' + crypto.randomUUID().slice(0, 8)
                 update({
@@ -425,7 +403,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                     {
                       id,
                       title: 'Nieuwe pagina',
-                      blocks: [{ type: references[0].type, ref: references[0].ref }],
+                      blocks: [{ type: 'text', ref: '' }],
                     },
                   ],
                   navigation: [...site.navigation, 'page:' + id],

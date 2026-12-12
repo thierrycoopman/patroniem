@@ -18,6 +18,11 @@ navigation:
   - places
   - collections
   - page:verhalen
+highlights:
+  - type: latest
+    ref: Nieuws
+  - type: branch
+    ref: west
 pages:
   - id: verhalen
     title: Verhalen

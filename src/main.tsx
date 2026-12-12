@@ -66,6 +66,8 @@ function Access({ onPublish }: { onPublish: () => void }) {
       <button
         className="btn"
         onClick={async () => {
+          for (const key of Object.keys(sessionStorage))
+            if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
           if (session.local) {
             await check('DELETE')
             location.assign('/')

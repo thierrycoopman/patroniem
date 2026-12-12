@@ -18,7 +18,10 @@ export interface Person {
   aliases?: string[]
   events: { type: string; date: string; place: string; sourceId?: string; description?: string }[]
 }
+export type MediaFile = { original?: string; view: string; caption: string }
+export type Block = { type: string; ref: string }
 export interface Source {
+  files?: MediaFile[]
   collectionId?: string
   id: string
   title: string
@@ -31,6 +34,11 @@ export interface Source {
   approved: boolean
 }
 export interface Story {
+  category?: string
+  date?: string
+  format?: 'markdown' | 'plain'
+  relatedSources?: string[]
+  branches?: string[]
   id: string
   title: string
   text: string
@@ -39,6 +47,7 @@ export interface Story {
   approved: boolean
 }
 export interface Site {
+  highlights?: Block[]
   brand?: string
   introduction?: string
   branches?: { id: string; title: string; place: string; description?: string; root?: string }[]
@@ -48,7 +57,7 @@ export interface Site {
   theme: string
   navigation: string[]
   home: { type: string; heading?: string; collection?: string }[]
-  pages: { id: string; title: string; introduction?: string; blocks: { type: string; ref: string }[] }[]
+  pages: { id: string; title: string; introduction?: string; blocks: Block[] }[]
   charts: { initialGenerations: number; showPortraits: boolean; mobile: string }
   collections: { id: string; title: string; layout: string }[]
 }

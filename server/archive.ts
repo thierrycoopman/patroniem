@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types'
 
-export async function archivePage(db: D1Database, html: string) {
+export async function archiveChunks(db: D1Database) {
   const manifest = await db
     .prepare('SELECT digest, parts FROM archive_manifest ORDER BY created DESC LIMIT 1')
     .first<{ digest: string; parts: number }>()
@@ -14,6 +14,10 @@ export async function archivePage(db: D1Database, html: string) {
     results.some((row, i) => row.part !== i || !/^[a-zA-Z0-9+/]+=*$/.test(row.payload))
   )
     throw Error('Incomplete archive')
+  return { manifest, results }
+}
+export async function archivePage(db: D1Database, html: string) {
+  const { manifest, results } = await archiveChunks(db)
   const tag =
     '<script type="application/octet-stream" id="private-archive" data-digest="' +
     manifest.digest +

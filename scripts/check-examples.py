@@ -63,3 +63,11 @@ reject(profile_validator, profile, [
     {"rules": [{"path": "FAM._EVENT", "suggest": "publish"}]},
 ])
 print("Checked two schemas, two examples, internal references and ten invalid variants.")
+article_schema = json.loads((ROOT / "schemas/article.v1.schema.json").read_text())
+Draft202012Validator.check_schema(article_schema)
+front = (ROOT / "examples/site/article.md").read_text().split("---\n")[1]
+article = YAML(typ="safe").load(front)
+article_validator = Draft202012Validator(article_schema)
+article_validator.validate(article)
+reject(article_validator, article, [{"approved": True}, {"branches": ["west", "west"]}])
+print("Checked article metadata and rejection of publication overrides.")

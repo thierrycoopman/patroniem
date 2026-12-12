@@ -1,5 +1,8 @@
+import { Guide } from './Guide'
+import { MediaLibrary } from './Editorial'
+import { Images, BookOpenCheck, Archive } from 'lucide-react'
 import { Inbox } from '../Corrections'
-import { useEffect, useState } from 'react'
+import { Fragment, lazy, useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import {
   BookOpen,
@@ -26,22 +29,45 @@ import { Settings } from './Settings'
 import { Importer } from './Importer'
 import './admin.css'
 
+const Backup = lazy(() => import('./Backup').then((m) => ({ default: m.Backup })))
+
 type State = Awaited<ReturnType<typeof api.load>>
 type Section = { state: State; busy: boolean; save: Save }
 type Category = 'people' | 'sources' | 'stories'
 
+const help: Record<string, string> = {
+  website: 'pagina',
+  bronnen: 'media',
+  media: 'media',
+  werkplaats: 'inlezen',
+  geschiedenis: 'herstellen',
+  personen: 'personen',
+  verhalen: 'verhalen',
+  publiceren: 'publiceren',
+  inlezen: 'inlezen',
+  meldingen: 'meldingen',
+  reservekopie: 'reservekopie',
+}
 const sections = [
   { path: '', label: 'Overzicht', icon: LayoutGrid },
+  { path: 'handleiding', label: 'Handleiding', icon: BookOpenCheck },
   { path: 'personen', label: 'Personen', icon: Users },
-  { path: 'bronnen', label: 'Bronnen', icon: FileText },
-  { path: 'verhalen', label: 'Verhalen', icon: BookOpen },
   { path: 'inlezen', label: 'Bestand inlezen', icon: Upload },
   { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench },
+  { path: 'verhalen', label: 'Verhalen', icon: BookOpen },
+  { path: 'media', label: 'Mediabibliotheek', icon: Images },
+  { path: 'bronnen', label: 'Bronnen', icon: FileText },
   { path: 'website', label: 'Website', icon: Globe2 },
   { path: 'meldingen', label: 'Meldingen', icon: Shield },
   { path: 'geschiedenis', label: 'Geschiedenis', icon: History },
+  { path: 'reservekopie', label: 'Reservekopie', icon: Archive },
   { path: 'publiceren', label: 'Publiceren', icon: Send },
 ]
+const headings: Record<string, string> = {
+  personen: 'Stamboom',
+  verhalen: 'Inhoud',
+  website: 'Website en beheer',
+}
 
 function dateText(date: string) {
   return new Date(date).toLocaleString('nl-BE', { dateStyle: 'medium', timeStyle: 'short' })
@@ -51,6 +77,18 @@ function Dashboard({ state }: Section) {
   const { people, stories, sources } = state.draft
   const restricted = people.filter((p) => !showable(p)).length
   const tasks = [
+    {
+      path: 'media',
+      icon: Images,
+      title: 'Mediabibliotheek',
+      detail: 'Foto’s, bidprentjes en documenten toevoegen',
+    },
+    {
+      path: 'handleiding',
+      icon: BookOpenCheck,
+      title: 'Stap voor stap',
+      detail: 'Zoek in de handleiding of druk de uitleg af',
+    },
     {
       path: 'personen',
       icon: Users,
@@ -332,6 +370,15 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
             <LockKeyhole size={16} /> Privé
           </span>
         </h1>
+        <Link
+          className="btn"
+          target="_blank"
+          rel="noopener"
+          to={'/beheer/handleiding/' + (help[location.pathname.split('/')[2]] ?? 'begin')}
+        >
+          <BookOpenCheck size={18} />
+          Uitleg bij dit scherm
+        </Link>
         <Link to="/beheer/publiceren" className="ad-status">
           {pending ? <Clock3 size={18} /> : <Check size={18} />}
           {pending ? 'Concept nakijken' : 'Gepubliceerd'}
@@ -341,18 +388,20 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
       <div className="ad-layout">
         <nav aria-label="Beheer" className="ad-nav">
           {sections.map(({ path, label, icon: Icon }) => (
-            <NavLink
-              key={path}
-              end={!path}
-              to={path ? '/beheer/' + path : '/beheer'}
-              onClick={() => {
-                setMessage('')
-                setError('')
-              }}
-            >
-              <Icon size={20} />
-              {label}
-            </NavLink>
+            <Fragment key={path}>
+              {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
+              <NavLink
+                end={!path}
+                to={path ? '/beheer/' + path : '/beheer'}
+                onClick={() => {
+                  setMessage('')
+                  setError('')
+                }}
+              >
+                <Icon size={20} />
+                {label}
+              </NavLink>
+            </Fragment>
           ))}
         </nav>
         <div className="ad-main">
@@ -363,7 +412,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
               {message}
             </p>
           )}
-          {archive && (
+          {archive && ['/beheer', '/beheer/werkplaats'].includes(location.pathname) && (
             <div className="ad-note">
               <a
                 className="btn primary"
@@ -376,6 +425,12 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
             </div>
           )}
           <Routes>
+            <Route path="handleiding/:id?" element={<Guide />} />
+            <Route path="media" element={<MediaLibrary tree={state.draft} />} />
+            <Route
+              path="reservekopie"
+              element={<Backup tree={state.draft} save={props.save} archive={!!archive} />}
+            />
             <Route index element={<Dashboard {...props} />} />
             {(['people', 'sources', 'stories'] as const).map((kind) => (
               <Route

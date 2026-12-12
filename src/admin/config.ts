@@ -1,10 +1,12 @@
 import Ajv2020 from 'ajv/dist/2020'
 import { isAlias, isMap, isScalar, parseDocument, visit } from 'yaml'
+import articleSchema from '../../schemas/article.v1.schema.json'
 import siteSchema from '../../schemas/site.v1.schema.json'
 import importSchema from '../../schemas/import.v1.schema.json'
 
 const validator = new Ajv2020({ strict: false })
 const schemas = {
+  article: validator.compile(articleSchema),
   site: validator.compile(siteSchema),
   profile: validator.compile(importSchema),
 }
@@ -51,7 +53,11 @@ export function readYaml(text: string, type: keyof typeof schemas) {
 }
 
 export function downloadText(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/yaml;charset=utf-8' }))
+  const url = URL.createObjectURL(
+    new Blob([text], {
+      type: name.endsWith('.md') ? 'text/markdown;charset=utf-8' : 'text/yaml;charset=utf-8',
+    }),
+  )
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = name

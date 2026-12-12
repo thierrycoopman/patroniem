@@ -421,3 +421,175 @@
     flex-basis: 65%;
   }
 }
+.admin .guide,
+.admin .guide-menu,
+.admin .guide article,
+.admin .block-editor,
+.admin .block-row,
+.admin .ad-content,
+.admin .media-grid,
+.admin .writer {
+  width: 100%;
+  min-width: 0;
+}
+.admin .guide,
+.admin .guide-menu,
+.admin .guide article,
+.admin .block-editor,
+.admin .block-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 18px;
+}
+.admin .guide article.print-only {
+  display: none;
+}
+.admin .guide ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.admin .guide li {
+  position: relative;
+  padding: 16px 0 16px 54px;
+  border-top: 1px solid var(--line);
+  font-size: 1.07rem;
+  line-height: 1.65;
+  counter-increment: step;
+  max-width: 70ch;
+}
+.admin .guide li:before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 15px;
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  background: var(--ad-soft);
+  color: var(--green);
+  font-weight: bold;
+  border-radius: 50%;
+}
+.admin .media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr));
+  gap: 16px;
+}
+.admin .media-grid a {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.admin .media-grid a:hover {
+  border-color: var(--green);
+}
+.admin .media-grid :is(img, b) {
+  object-fit: contain;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 160px;
+  background: var(--paper);
+  border-radius: 8px;
+}
+.admin .block-row,
+.admin .writer,
+.admin .block-preview {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.admin .writer .ad-tools {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.admin .writer .btn {
+  font-size: 0.92rem;
+  padding: 8px;
+  min-height: 42px;
+}
+.admin .writer [aria-pressed='true'] {
+  background: var(--green);
+  color: white;
+}
+.admin .writer .tiptap {
+  padding: 15px 6px;
+  min-height: 220px;
+  line-height: 1.7;
+}
+.admin .writer .tiptap :is(p, h2) {
+  margin-block: 0.65em;
+}
+.admin summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 600;
+  padding: 12px 0;
+}
+.admin details {
+  width: 100%;
+  min-width: 0;
+}
+.admin details[open] > * + * {
+  margin-top: 12px;
+}
+.admin fieldset.ad-content {
+  border: 0;
+  padding: 0;
+}
+.admin .block-row strong[draggable] {
+  cursor: grab;
+}
+.admin .block-preview {
+  width: 100%;
+  min-width: 0;
+}
+.admin .block-preview .content-blocks {
+  pointer-events: none;
+}
+@media print {
+  .admin:has(.guide) :is(.ad-top, .ad-nav, .guide-menu, button, a, .ad-main > .ad-note),
+  .shell:has(.guide) main > button {
+    display: none !important;
+  }
+  .admin:has(.guide) :is(.ad-layout, .ad-main, .guide, .guide article.print-only, .guide article) {
+    display: block;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  .admin .guide article {
+    break-before: page;
+  }
+  .admin .guide article:first-of-type {
+    break-before: auto;
+  }
+  .admin .guide li {
+    break-inside: avoid;
+  }
+}
+.admin .menu-heading {
+  font-size: 0.86rem;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  padding: 16px 16px 6px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  grid-column: 1/-1;
+}
+@media (max-width: 900px) {
+  .admin .menu-heading {
+    display: none;
+  }
+}

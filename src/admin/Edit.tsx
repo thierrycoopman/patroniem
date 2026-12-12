@@ -1,8 +1,13 @@
+import { articleFile, readArticle } from './articleFile'
+import { downloadText } from './config'
+import { Files, Related } from './Editorial'
 import { Picture } from './Picture'
-import { useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Person, Source, Story, Tree } from '../model'
 import { Field, FormActions, individualName, PeoplePicker, showable, uniqueId, type Save } from './fields'
+
+const Writer = lazy(() => import('./Writer'))
 
 interface EditorProps {
   tree: Tree
@@ -250,6 +255,19 @@ export function ContentEditor({
   current,
   kind,
 }: EditorProps & { current?: Source | Story; kind: 'stories' | 'sources' }) {
+  const [fileError, fileFailed] = useState('')
+  const [loadCount, loaded] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [status, setStatus] = useState('')
+  const storageKey = 'patroniem-draft-' + kind + '-' + (current?.id ?? 'nieuw')
+  const [recovery, setRecovery] = useState(() => {
+    try {
+      return sessionStorage.getItem(storageKey)
+    } catch {
+      return null
+    }
+  })
+  const [dirty, setDirty] = useState(false)
   const [record, setRecord] = useState<Source | Story>(() => {
     const base = { id: uniqueId(), title: '', text: '', approved: false }
     return (
@@ -259,9 +277,26 @@ export function ContentEditor({
         : { ...base, date: '', place: '', citation: '', participants: [] })
     )
   })
+  useEffect(() => {
+    if (!dirty || recovery) return
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({ ...record, approved: false }))
+      setStatus('Tijdelijk bewaard in dit tabblad. Kies Concept opslaan om uw werk te bewaren.')
+    } catch {
+      setStatus('Automatisch bewaren lukt niet. Kies Concept opslaan.')
+    }
+  }, [record, dirty, recovery, storageKey])
+  function clearDraft() {
+    try {
+      sessionStorage.removeItem(storageKey)
+    } catch {}
+  }
   const ids = 'participants' in record ? record.participants.map((p) => p.personId) : record.people
   const restricted = ids.some((id) => !tree.people.find((p) => p.id === id && showable(p)))
-  const patch = (change: Partial<Source & Story>) => setRecord({ ...record, ...change, approved: false })
+  const patch = (change: Partial<Source & Story>) => {
+    setDirty(true)
+    setRecord((previous) => ({ ...previous, ...change, approved: false }))
+  }
   async function submit() {
     const updated = { ...tree }
     if ('participants' in record) {
@@ -269,7 +304,10 @@ export function ContentEditor({
     } else {
       updated.stories = [record, ...tree.stories.filter((r) => r.id !== record.id)]
     }
-    if (await save(updated, record.title + (current ? ' aangepast' : ' toegevoegd'))) cancel()
+    if (await save(updated, record.title + (current ? ' aangepast' : ' toegevoegd'))) {
+      clearDraft()
+      cancel()
+    }
   }
 
   return (
@@ -281,86 +319,175 @@ export function ContentEditor({
       }}
     >
       <h2>{current?.title ?? (kind === 'stories' ? 'Verhaal schrijven' : 'Bron toevoegen')}</h2>
-      <Field label="Titel" value={record.title} required onChange={(title) => patch({ title })} />
-      <Picture value={record.image} change={(image) => patch({ image })} />
-      {'participants' in record && (
-        <>
-          <label className="ad-field">
-            Verzameling
-            <select
-              value={record.collectionId ?? ''}
-              onChange={(e) => patch({ collectionId: e.target.value || undefined })}
-            >
-              <option value="">Automatisch kiezen</option>
-              {tree.site.collections.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="ad-grid">
-            <Field label="Datum" value={record.date} onChange={(date) => patch({ date })} />
-            <Field label="Plaats" value={record.place} onChange={(place) => patch({ place })} />
-          </div>
-          <Field
-            label="Bronvermelding"
-            value={record.citation}
-            onChange={(citation) => patch({ citation })}
-          />
-        </>
+      {recovery && (
+        <div className="ad-note">
+          In dit tabblad staat een eerdere bewerking. Controleer de inhoud voor u opslaat.
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setRecord(JSON.parse(recovery))
+              setDirty(true)
+              setRecovery(null)
+            }}
+          >
+            Verder schrijven
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              clearDraft()
+              setRecovery(null)
+            }}
+          >
+            Eerdere bewerking vergeten
+          </button>
+        </div>
       )}
-      <Field
-        label={kind === 'stories' ? 'Verhaal' : 'Transcriptie'}
-        rows={9}
-        value={record.text}
-        onChange={(text) => patch({ text })}
-      />
-      <PeoplePicker
-        title="Betrokken personen"
-        people={tree.people}
-        selected={ids}
-        change={(people) => {
-          if ('participants' in record) {
-            patch({
-              participants: people.map(
-                (id) => record.participants.find((p) => p.personId === id) ?? { personId: id, role: '' },
-              ),
-            })
-          } else patch({ people })
+      <fieldset disabled={loading || !!recovery} className="ad-content">
+        <Field label="Titel" value={record.title} required onChange={(title) => patch({ title })} />
+        {('people' in record || record.image) && (
+          <Picture value={record.image} change={(image) => patch({ image })} />
+        )}
+        {'participants' in record && (
+          <Files
+            files={record.files}
+            loading={loading}
+            setLoading={setLoading}
+            change={(files) => patch({ files })}
+          />
+        )}
+        {'participants' in record && (
+          <>
+            <label className="ad-field">
+              Verzameling
+              <select
+                value={record.collectionId ?? ''}
+                onChange={(e) => patch({ collectionId: e.target.value || undefined })}
+              >
+                <option value="">Automatisch kiezen</option>
+                {tree.site.collections.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="ad-grid">
+              <Field label="Datum" value={record.date} onChange={(date) => patch({ date })} />
+              <Field label="Plaats" value={record.place} onChange={(place) => patch({ place })} />
+            </div>
+            <Field
+              label="Bronvermelding"
+              value={record.citation}
+              onChange={(citation) => patch({ citation })}
+            />
+          </>
+        )}
+        {'people' in record ? (
+          <>
+            <Writer key={record.id + String(!!recovery) + loadCount} story={record} change={patch} />
+            <details>
+              <summary>Artikel als Markdown-bestand</summary>
+              <p>
+                Tekst, titel en koppelingen worden meegenomen. De afbeelding en goedkeuring blijven apart.
+              </p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => downloadText('artikel.md', articleFile(record))}
+              >
+                Artikel downloaden
+              </button>
+              <label className="ad-field">
+                Artikel uit bestand overnemen
+                <input
+                  type="file"
+                  accept=".md"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (!file) return
+                    try {
+                      if (file.size > 500000) throw Error('Kies een artikel van maximaal 500 kB.')
+                      const article = readArticle(await file.text(), tree)
+                      if (
+                        (record.title || record.text) &&
+                        !confirm('Huidige titel, tekst en koppelingen vervangen door die van dit artikel?')
+                      )
+                        return
+                      patch(article)
+                      loaded((v) => v + 1)
+                      fileFailed('')
+                    } catch (e) {
+                      fileFailed(e instanceof Error ? e.message : 'Dit artikel kan niet worden geopend.')
+                    }
+                  }}
+                />
+              </label>
+              {fileError && <p role="alert">{fileError}</p>}
+            </details>
+            <Related tree={tree} story={record} change={patch} />
+          </>
+        ) : (
+          <Field label="Transcriptie" rows={9} value={record.text} onChange={(text) => patch({ text })} />
+        )}
+        <PeoplePicker
+          title="Betrokken personen"
+          people={tree.people}
+          selected={ids}
+          change={(people) => {
+            if ('participants' in record) {
+              patch({
+                participants: people.map(
+                  (id) => record.participants.find((p) => p.personId === id) ?? { personId: id, role: '' },
+                ),
+              })
+            } else patch({ people })
+          }}
+        />
+        {'participants' in record &&
+          record.participants.map((p, index) => {
+            const person = tree.people.find((item) => item.id === p.personId)
+            return (
+              <Field
+                key={p.personId}
+                label={'Rol van ' + (person ? individualName(person) : p.personId)}
+                value={p.role}
+                onChange={(role) =>
+                  patch({
+                    participants: record.participants.map((entry, i) =>
+                      index === i ? { ...entry, role } : entry,
+                    ),
+                  })
+                }
+              />
+            )
+          })}
+        {restricted && (
+          <p className="ad-note">Dit stuk blijft privé zolang er beschermde personen aan gekoppeld zijn.</p>
+        )}
+        <label className="ad-check">
+          <input
+            type="checkbox"
+            disabled={restricted}
+            checked={record.approved && !restricted}
+            onChange={(e) => setRecord({ ...record, approved: e.target.checked })}
+          />
+          Tekst, afbeeldingen en rechten gecontroleerd voor publicatie
+        </label>
+      </fieldset>
+      <small>{status}</small>
+      <FormActions
+        busy={busy || loading || !!recovery}
+        cancel={() => {
+          if (!dirty || confirm('Uw bewerking in dit tabblad weggooien?')) {
+            if (!recovery) clearDraft()
+            cancel()
+          }
         }}
       />
-      {'participants' in record &&
-        record.participants.map((p, index) => {
-          const person = tree.people.find((item) => item.id === p.personId)
-          return (
-            <Field
-              key={p.personId}
-              label={'Rol van ' + (person ? individualName(person) : p.personId)}
-              value={p.role}
-              onChange={(role) =>
-                patch({
-                  participants: record.participants.map((entry, i) =>
-                    index === i ? { ...entry, role } : entry,
-                  ),
-                })
-              }
-            />
-          )
-        })}
-      {restricted && (
-        <p className="ad-note">Dit stuk blijft privé zolang er beschermde personen aan gekoppeld zijn.</p>
-      )}
-      <label className="ad-check">
-        <input
-          type="checkbox"
-          disabled={restricted}
-          checked={record.approved && !restricted}
-          onChange={(e) => setRecord({ ...record, approved: e.target.checked })}
-        />
-        Tekst, afbeeldingen en rechten gecontroleerd voor publicatie
-      </label>
-      <FormActions busy={busy} cancel={cancel} />
     </form>
   )
 }

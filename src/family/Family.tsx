@@ -70,6 +70,25 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
           </div>
         </figure>
       )}
+      {source.files?.map((file, i) =>
+        file.view.endsWith('.pdf') ? (
+          <a key={i} className="btn" href={'/api/media/' + file.view} download>
+            {file.caption || source.title} · PDF downloaden
+          </a>
+        ) : (
+          <figure key={i}>
+            {source.image !== '/api/media/' + file.view && (
+              <img
+                loading="lazy"
+                src={'/api/media/' + file.view}
+                alt={file.caption || source.title}
+                style={{ maxWidth: '100%' }}
+              />
+            )}
+            <figcaption>{file.caption}</figcaption>
+          </figure>
+        ),
+      )}
       {imageError && <p>De afbeelding kon niet worden geladen.</p>}
       {source.text && (
         <div className="pf-transcription">

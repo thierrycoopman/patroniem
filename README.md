@@ -62,3 +62,12 @@ Patroniem is licensed under the [MIT License](LICENSE). Use fictional data in di
 Use **Beheer → Website** to set the short family name, introductory text, menu and family branches. The [example configuration](examples/site/site.yaml) shows the matching YAML. Use stable branch IDs and assign one or more memberships on each person’s record. A starting person is optional and appears only if visible. A branch describes recorded membership and does not infer a shared ancestor. Keep names of living people and private references out of public editorial text.
 
 Use `branches`, `statistics` and `search` as menu entries. Pages can include an introduction, stories and collections. The website settings editor validates the YAML against the [site schema](schemas/site.v1.schema.json). Store family content and installation settings outside this repository.
+
+## Editing family content
+
+Open the Dutch [administrator guide](http://127.0.0.1:4173/beheer/handleiding) after starting the local preview. Search by task or print one chapter or the full guide. The **Uitleg bij dit scherm** button opens a separate help tab.
+
+- Use **Website** to assemble pages and homepage sections, select people and sources, reorder sections, preview and save. Keep free text free of private names.
+- Use **Verhalen** to edit formatted articles. [Markdown with YAML metadata](examples/site/article.md) can be imported and exported per article. Approval is always a separate editorial action.
+- Use **Mediabibliotheek** to catalogue photographs, multi-sided scans and PDFs. See [hosting](docs/architecture/hosting.md) for private object storage.
+- Use **Reservekopie** on a trusted device. The unencrypted ZIP includes the saved draft, linked assets, configuration, articles, and optional original GEDCOM. Treat every export as private.
