@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/import.v1.schema.json
+version: 1
+name: Oud familiearchief
+dialect: "5.5.1"
+encoding: detect
+matchHints:
+  - RFN
+rules:
+  - path: INDI.CHR._WITN
+    suggest: witness
+  - path: INDI.ALIA
+    suggest: alternate-name
+    when: text

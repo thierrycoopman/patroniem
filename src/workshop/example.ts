@@ -1,0 +1,55 @@
+export const example = `0 HEAD
+1 SOUR Patroniem
+1 GEDC
+2 VERS 7.0
+0 @I1@ INDI
+1 NAME Marie /de Wilde/
+1 BIRT
+2 DATE 12 MAY 1874
+2 PLAC Lokeren
+2 SOUR @S1@
+1 DEAT
+2 DATE 1942
+1 FAMC @F1@
+1 FAMS @F2@
+0 @I2@ INDI
+1 NAME Pieter /de Wilde/
+1 BIRT
+2 DATE 1846
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Anna /Lindendael/
+1 BIRT
+2 DATE 1851
+1 FAMS @F1@
+0 @I4@ INDI
+1 NAME Jozef /Maes/
+1 BIRT
+2 DATE 1872
+1 FAMS @F2@
+0 @I5@ INDI
+1 NAME René /Maes/
+1 BIRT
+2 DATE 1900
+1 FAMC @F2@
+0 @I6@ INDI
+1 NAME Marie /de Wilde/
+1 BIRT
+2 DATE 12 MAY 1874
+2 PLAC Eksaarde
+1 OCCU Weefster
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I3@
+1 CHIL @I1@
+0 @F2@ FAM
+1 HUSB @I4@
+1 WIFE @I1@
+1 CHIL @I5@
+1 MARR
+2 DATE 1898
+2 PLAC Lokeren
+0 @S1@ SOUR
+1 TITL Geboorteregister Lokeren
+0 TRLR
+`

@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../schemas/site.v1.schema.json
+version: 1
+title: Familie Lindendael
+language: nl
+theme: linde
+navigation:
+  - home
+  - people
+  - places
+  - collections
+  - page:verhalen
+pages:
+  - id: verhalen
+    title: Verhalen
+    blocks:
+      - type: story
+        ref: het-oude-station
+      - type: collection
+        ref: akten
+home:
+  - type: search
+    heading: Wie zoekt u?
+  - type: collection
+    collection: bidprentjes
+charts:
+  initialGenerations: 3
+  showPortraits: true
+  mobile: list
+collections:
+  - id: bidprentjes
+    title: Bidprentjes
+    layout: gallery
+  - id: akten
+    title: Burgerlijke stand
+    layout: list

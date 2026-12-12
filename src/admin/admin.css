@@ -1,0 +1,423 @@
+.admin {
+  --ad-soft: color-mix(in srgb, var(--green) 8%, white);
+  --ad-surface: color-mix(in srgb, var(--paper) 25%, white);
+  color: var(--ink);
+  padding-block: clamp(24px, 5vw, 64px) 84px;
+  line-height: 1.55;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.admin :is(h1, h2, h3, h4, p, legend, fieldset) {
+  margin: 0;
+}
+.admin :is(h1, h2, h3) {
+  font-family: var(--serif);
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.admin h1 {
+  font-size: clamp(2.4rem, 5vw, 3.75rem);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.admin h2 {
+  font-size: clamp(1.9rem, 3vw, 2.45rem);
+}
+.admin h3 {
+  font-size: 1.55rem;
+}
+.admin :is(h4, strong, legend) {
+  font-weight: 650;
+}
+.admin h4 {
+  font-size: 1rem;
+}
+.admin small {
+  display: block;
+  font-size: 0.925rem;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.admin :is(input, button, select, textarea):disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.admin :is(input, button, a, select, textarea):focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+.admin :is(svg, input[type='checkbox'], input[type='radio']) {
+  flex-shrink: 0;
+}
+.admin :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  font: inherit;
+  font-weight: 400;
+  font-size: 1.045rem;
+  color: var(--ink);
+  background: white;
+  padding: 10px 13px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--muted) 55%, white);
+  min-height: 47px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.admin textarea {
+  resize: vertical;
+}
+.admin input[type='file']::file-selector-button {
+  background: var(--ad-soft);
+  border: none;
+  padding: 7px 10px;
+  margin-right: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.admin :is(input[type='checkbox'], input[type='radio']) {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--green);
+}
+.admin
+  :is(
+    .ad-top,
+    .ad-heading,
+    .ad-paired,
+    .ad-status,
+    .ad-private,
+    .ad-note,
+    .ad-tools,
+    .ad-controls,
+    .ad-link,
+    .ad-actions,
+    .ad-check,
+    .ad-tabs,
+    .ad-record,
+    .ad-task
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin :is(.ad-top, .ad-heading, .ad-paired, .ad-actions, .ad-tabs, .ad-tools) {
+  flex-wrap: wrap;
+}
+.admin :is(.ad-top, .ad-heading, .ad-paired) {
+  justify-content: space-between;
+}
+.admin :is(.ad-top, .ad-heading) {
+  gap: 18px;
+}
+.admin .ad-top {
+  margin-bottom: 32px;
+}
+.admin .ad-private {
+  font:
+    500 0.9rem/1.5 system-ui,
+    sans-serif;
+  gap: 6px;
+  color: var(--green);
+  letter-spacing: 0;
+  background: var(--ad-soft);
+  padding: 5px 10px;
+  border-radius: 24px;
+}
+.admin :is(.ad-status, .ad-nav a, .ad-task, .ad-record) {
+  text-decoration: none;
+  color: inherit;
+}
+.admin .ad-status {
+  color: var(--green);
+  font-weight: 600;
+  min-height: 44px;
+}
+.admin .ad-layout {
+  display: grid;
+  grid-template-columns: minmax(210px, 22%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 4vw, 60px);
+}
+.admin .ad-nav {
+  display: grid;
+  gap: 4px;
+}
+.admin .ad-nav a {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 50px;
+  padding: 11px 16px;
+  font-size: 1.04rem;
+  border-radius: 10px;
+}
+.admin :is(.ad-nav a, .ad-task, .ad-record, .ad-icon, .ad-tabs button, .ad-suggestions button):hover {
+  background: var(--ad-soft);
+}
+.admin .ad-nav a.active {
+  background: var(--green);
+  color: white;
+}
+.admin .ad-main {
+  background: var(--ad-surface);
+  border: 1px solid var(--line);
+  padding: clamp(18px, 3.4vw, 42px);
+  border-radius: 18px;
+  box-shadow: 0 3px 12px #20352b04;
+}
+.admin :is(.ad-main, .ad-form, .ad-field, .ad-picker, fieldset, .ad-event, .ad-suggestions) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  min-width: 0;
+  gap: 20px;
+}
+.admin
+  :is(
+    .ad-grid,
+    .ad-form,
+    .ad-heading,
+    .ad-controls,
+    .ad-task,
+    .ad-paired,
+    .ad-field,
+    .ad-note,
+    .ad-picker,
+    .ad-event,
+    .ad-suggestions,
+    .ad-record,
+    .ad-tabs,
+    .ad-actions,
+    fieldset
+  ) {
+  width: 100%;
+}
+.admin .ad-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.admin .ad-task {
+  border: 1px solid var(--line);
+  padding: 21px 16px;
+  border-radius: 12px;
+}
+.admin :is(.ad-task, .ad-record) > span {
+  flex: 1;
+  min-width: 0;
+}
+.admin .ad-task svg {
+  color: var(--green);
+}
+.admin .ad-heading:not(:first-child) {
+  margin-top: 16px;
+}
+.admin .ad-field {
+  font-size: 0.96rem;
+  font-weight: 600;
+  gap: 6px;
+}
+.admin .ad-field > small {
+  font-size: 0.875rem;
+}
+.admin .ad-check {
+  cursor: pointer;
+  min-height: 44px;
+}
+.admin .ad-paired {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.admin .ad-record {
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.admin .ad-record + .ad-record {
+  margin-top: -20px;
+}
+.admin .ad-note,
+.admin [role='alert'] {
+  padding: 15px 18px;
+  background: var(--ad-soft);
+  border-radius: 10px;
+  color: var(--green);
+}
+.admin [role='alert'] {
+  background: #fbeddf;
+  color: #892b15;
+}
+.admin .ad-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.admin .ad-search svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.admin .ad-search input[type='search'] {
+  padding-left: 43px;
+}
+.admin .ad-controls > select {
+  max-width: 48%;
+  width: auto;
+}
+.admin :is(.ad-tabs button, .ad-icon, .ad-link, .ad-suggestions button) {
+  font: inherit;
+  border: 0;
+  padding: 8px;
+  background: transparent;
+  color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.admin .ad-icon {
+  min-width: 44px;
+  justify-content: center;
+  border-radius: 8px;
+}
+.admin .ad-link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.admin .ad-tabs {
+  gap: 7px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.admin .ad-tabs button {
+  font-size: 0.975rem;
+  padding-inline: 12px;
+  border-radius: 8px;
+}
+.admin .ad-tabs [aria-pressed='true'] {
+  background: var(--ad-soft);
+  font-weight: 650;
+}
+.admin fieldset {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 15px 20px 20px;
+}
+.admin legend {
+  padding-inline: 8px;
+}
+.admin .ad-picker {
+  gap: 8px;
+}
+.admin .ad-suggestions {
+  gap: 0;
+}
+.admin .ad-suggestions button {
+  width: 100%;
+  text-align: left;
+}
+.admin .ad-actions {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.admin .ad-theme {
+  cursor: pointer;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 20px;
+  text-align: left;
+}
+.admin .ad-theme[aria-pressed='true'] {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.admin .ad-theme span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin .ad-theme strong {
+  font-size: 1.7rem;
+}
+.admin .ad-theme-linde {
+  background: #fbf8ed;
+  color: #215346;
+}
+.admin .ad-theme-linde strong {
+  font-family: var(--serif);
+}
+.admin .ad-theme-inkt {
+  background: #f0f5ff;
+  color: #22417d;
+}
+.admin .ad-mini {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  background: var(--ad-soft);
+  border-radius: 10px;
+}
+.admin .ad-mini div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 5px;
+}
+.admin .ad-mini span {
+  width: clamp(20px, 5vw, 80px);
+  height: 16px;
+  border-radius: 4px;
+  background: var(--green);
+}
+@media (max-width: 900px) {
+  .admin .ad-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin .ad-nav {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .admin .ad-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin .ad-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin .ad-nav a {
+    gap: 6px;
+    padding: 9px 5px;
+    font-size: 0.91rem;
+  }
+  .admin .ad-nav svg {
+    width: 16px;
+  }
+  .admin fieldset {
+    padding: 12px;
+  }
+  .admin .ad-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin .ad-controls > select {
+    width: 100%;
+    max-width: 100%;
+  }
+  .admin .ad-record {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-inline: 0;
+  }
+  .admin .ad-record > span {
+    flex-basis: 65%;
+  }
+}

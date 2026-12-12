@@ -1,0 +1,24 @@
+# Patroniem themes
+
+The visitor should be able to follow a family from a name to a household, from a household to an event, and from an event to the document that records it. Use the same names, dates, places and source references across those views. Carry the selected person and route back through the journey.
+
+## Two proposed directions for review
+
+**Linde** is the reading theme. A warm ivory background and dark green ink frame generous serif names, a restrained sans serif for dates and controls, and family photographs with captions. Give a short family story room beside search on wide screens. On a person page, group each household under the couple’s names, with children in birth order. Let the document occupy the width it needs when opened.
+
+**Inkt** is the research theme. Use near-black text, cool white paper, cobalt links, aligned years and fine horizontal rules. A result list puts namesakes, villages and partners in comparable columns. A timeline aligns events with dates and source links. Open the selected source alongside the timeline where space allows. Preserve readable type and touch targets at the densest setting.
+
+These are proposed art directions. Review both with identical data before choosing a default. A visitor can increase text size, switch to a linear tree or use reduced motion in either theme. Density is a personal preference independent of the site's palette.
+
+## What makes the experience recognisably Patroniem
+
+- Keep the selected name and lifespan visible as the visitor explores. Give a concrete return action such as **Terug naar Marie**. When two namesakes share a year, show place and partner before asking for another click.
+- Use the same compact date, place and role line in family lists, the timeline and the source view. A marriage record can lead to each visible participant. Opening a document preserves the event that led there.
+- Use a shared component library for person links, household groups, source references, uncertain dates, chart controls and review choices. Themes define type, spacing, colour, line weights, chart geometry and approved layout variants. Keep semantic order, focus order and Dutch actions consistent.
+- Give administration a stable workspace. Preview the actual visitor theme inside **Voorbeeld bekijken**. Never let a theme change access, hide evidence of uncertainty or choose which people are published.
+
+## Approval exercise
+
+Review search, profile, family diagram, life events, a scan with transcription and a printable family sheet in both themes. Use a family with twelve children, two partners, an unknown parent, long surnames, repeated ancestors and one restricted witness. Repeat with no photographs. Test phone, tablet, desktop, high contrast, keyboard, 200% zoom and narrow reflow. Verify chart labels stay attached to their people after fonts load and printouts keep a household heading with its first member.
+
+Observe which namesakes visitors confuse, whether they can explain the source of a date, and where they lose their place. Apply the [experience acceptance criteria](experience.md) to both themes before approving the default.
