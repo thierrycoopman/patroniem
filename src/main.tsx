@@ -15,7 +15,7 @@ const Family = lazy(() => import('./family/Family'))
 const Admin = lazy(() => import('./admin/Admin'))
 
 function Access({ onPublish }: { onPublish: () => void }) {
-  const [session, setSession] = useState<{ authenticated: boolean; local: boolean }>()
+  const [session, setSession] = useState<{ authenticated: boolean; local: boolean; archive?: boolean }>()
   const [error, setError] = useState('')
   async function check(method = 'GET') {
     try {
@@ -53,7 +53,7 @@ function Access({ onPublish }: { onPublish: () => void }) {
     )
   return (
     <>
-      <Admin onPublish={onPublish} />
+      <Admin onPublish={onPublish} archive={session.archive} />
       <button
         className="btn"
         onClick={async () => {

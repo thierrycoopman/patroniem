@@ -1,10 +1,13 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import Research from './Research'
+import { loadArchive } from './archive'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   Check,
   ChevronRight,
   Download,
   FileCheck2,
+  Users,
   FilePlus2,
   FileUp,
   GitCompare,
@@ -39,6 +42,11 @@ import { example } from './example.ts'
 import './workshop.css'
 
 const tasks = {
+  browse: {
+    title: 'Stamboom bekijken',
+    icon: Users,
+    description: 'Zoek personen en volg hun familiebanden.',
+  },
   inspect: {
     title: 'Controleren',
     icon: FileCheck2,
@@ -645,6 +653,22 @@ export default function Workshop() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
+  const [loading, setLoading] = useState(!!document.getElementById('private-archive'))
+  const [archiveError, setArchiveError] = useState(false)
+  useEffect(() => {
+    const source = document.getElementById('private-archive')
+    if (!source) return
+    loadArchive(source)
+      .then((data) => {
+        load(data, 'Privéarchief')
+        show('browse')
+      })
+      .catch(() => setArchiveError(true))
+      .finally(() => setLoading(false))
+  }, [])
+  if (loading) return <p role="status">Privéarchief controleren en openen…</p>
+  if (archiveError)
+    return <p role="alert">Het privéarchief kon niet worden gecontroleerd. Open het opnieuw.</p>
   function show(next: Task) {
     setTask(next)
     setMessage('')
@@ -766,6 +790,7 @@ export default function Workshop() {
                 </p>
               )}
               {error && <p role="alert">{error}</p>}
+              {task === 'browse' && <Research dataset={tree} />}
               {task === 'inspect' && <Inspect tree={tree} apply={apply} />}
               {task === 'compare' && <Compare tree={tree} apply={apply} />}
               {task === 'branch' && <Branch tree={tree} />}

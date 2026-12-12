@@ -1,5 +1,5 @@
 import type { Person, Source } from '../model.ts'
-import { all, content, first, isPointer, parse, type Field } from './codec.ts'
+import { all, content, first, isPointer, parse, type Dataset, type Field } from './codec.ts'
 
 const events: Record<string, string> = {
   BIRT: 'Geboorte',
@@ -46,8 +46,8 @@ export function formatDate(date: string) {
   return date.replace(/\b[A-Z]+\b/g, (word) => words[word] ?? word)
 }
 
-export function readTree(text: string): { people: Person[]; sources: Source[] } {
-  const tree = parse(text)
+export function readTree(text: string | Dataset): { people: Person[]; sources: Source[] } {
+  const tree = typeof text === 'string' ? parse(text) : text
   if (tree.blocked)
     throw new Error(tree.issues.find((issue) => issue.blocking)?.message ?? 'Ongeldig bestand.')
   const lookup = new Map<string, Person>()

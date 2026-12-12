@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useLocation, useParams, useSearchParams } from 'react-router'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -44,8 +44,21 @@ export function Missing() {
 
 function SearchForm({ advanced = false }: { advanced?: boolean }) {
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   return (
-    <form action="/zoeken" className="finder" key={params.toString()}>
+    <form
+      action="/zoeken"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const fields = new URLSearchParams()
+        new FormData(e.currentTarget).forEach((value, key) => {
+          if (typeof value === 'string' && value.trim()) fields.set(key, value)
+        })
+        navigate('/zoeken?' + fields.toString())
+      }}
+      className="finder"
+      key={params.toString()}
+    >
       <div className="query">
         <Lens size={21} />
         <input

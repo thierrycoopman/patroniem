@@ -278,7 +278,7 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
   )
 }
 
-export default function Admin({ onPublish }: { onPublish: () => void }) {
+export default function Admin({ onPublish, archive }: { onPublish: () => void; archive?: boolean }) {
   const [state, setState] = useState<State>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -362,6 +362,18 @@ export default function Admin({ onPublish }: { onPublish: () => void }) {
               <Check size={18} />
               {message}
             </p>
+          )}
+          {archive && (
+            <div className="ad-note">
+              <a
+                className="btn primary"
+                href="/api/werkplaats?archief=1"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Privéarchief openen in de werkplaats
+              </a>
+            </div>
           )}
           <Routes>
             <Route index element={<Dashboard {...props} />} />

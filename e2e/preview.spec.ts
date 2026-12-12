@@ -36,6 +36,10 @@ test('the offline download opens a family without a network', async ({ context, 
   await page.goto(pathToFileURL('build/werkplaats.html').href)
   await page.getByText('Probeer een voorbeeldbestand').click()
   await expect(page.getByText('GEDCOM 7.0 · 6 personen')).toBeVisible()
+  await page.getByText('Stamboom bekijken', { exact: true }).click()
+  await expect(page.locator('.research .resultlist a')).toHaveCount(6)
+  await page.locator('.research .resultlist a').first().click()
+  await expect(page.locator('.research h1,.research h2').first()).toBeVisible()
   expect(requests).toEqual([])
 })
 

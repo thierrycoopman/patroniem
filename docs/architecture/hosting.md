@@ -26,3 +26,18 @@ Use Cloudflare Access for the preview hostname and all administration entry poin
 ## Limits before a live family site
 
 The preview uses small JSON revisions with a 1.8 MB D1 guard, a single administrator role and a full public tree response. Large archives need indexed storage, paginated queries, independent media storage, background import processing and tested backups. Images added in the preview are resized derivatives. Retain originals separately. Configure moderation rate limits, disclosure review, retention and editor permissions before collecting real submissions. Complete privacy and restore rehearsals before a domain switch.
+
+## Optional private research archive
+
+For a protected installation, set `PRIVATE_ARCHIVE=1` only in the environment with the private database. The administrator opens the latest archive from the workshop. The browser receives the entire file, including living people. Use trusted devices and close the tab after use. Exported files remain on the device. Workshop changes do not update the stored original or publish records.
+
+```sql
+CREATE TABLE IF NOT EXISTS archive_chunks (
+  digest TEXT, part INTEGER, payload TEXT NOT NULL, PRIMARY KEY(digest,part)
+);
+CREATE TABLE IF NOT EXISTS archive_manifest (
+  digest TEXT PRIMARY KEY, people INTEGER, families INTEGER, parts INTEGER, bytes INTEGER, created TEXT
+);
+```
+
+Hash the original bytes with SHA-256 (lowercase hexadecimal), gzip the file once, split the compressed bytes into small chunks and base64 encode each independently. Number parts from zero. Verify the reassembled file before inserting its manifest with an ISO UTC timestamp. Keep all source files and database exports outside Git. Only the authenticated workshop endpoint reads these tables. The offline download contains no archive.

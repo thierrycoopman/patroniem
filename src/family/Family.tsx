@@ -343,11 +343,11 @@ function NotFound() {
   )
 }
 
-export default function Family({ tree }: { tree: Tree }) {
+export default function Family({ tree, workspace }: { tree: Tree; workspace?: Graph }) {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const { pathname } = useLocation()
-  const graph = useMemo(() => indexTree(tree), [tree])
+  const graph = useMemo(() => workspace ?? indexTree(tree), [tree, workspace])
   const person = graph.people.get(id)
   const from = graph.people.get(params.get('van') ?? '')
   if (pathname.startsWith('/bron/')) {
@@ -433,7 +433,7 @@ export default function Family({ tree }: { tree: Tree }) {
         ))}
       </nav>
       {active.view}
-      <Suggestion person={person} />
+      {!workspace && <Suggestion person={person} />}
     </article>
   )
 }

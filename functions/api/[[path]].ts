@@ -1,3 +1,4 @@
+import { archivePage } from '../../server/archive'
 import workshop from '../../build/workshop.generated.js'
 import { corrections } from '../../server/corrections'
 import type { Correction } from '../../src/model'
@@ -7,6 +8,7 @@ import { api, type Revision, type Store } from '../../server/api'
 import { demo } from '../../server/demo'
 
 interface Environment {
+  PRIVATE_ARCHIVE?: string
   DB?: D1Database
   DEMO?: string
   ACCESS_ISSUER?: string
@@ -72,7 +74,10 @@ export async function onRequest({ request, env }: { request: Request; env: Envir
     return new Response('Geen toegang.', { status: 403, headers })
   const authenticated = url.pathname === '/api/tree' ? false : await authorised(request, env)
   if (url.pathname === '/api/session') {
-    return Response.json({ authenticated, local: false }, { headers })
+    return Response.json(
+      { authenticated, local: false, archive: authenticated && env.PRIVATE_ARCHIVE === '1' },
+      { headers },
+    )
   }
   if (url.pathname === '/api/werkplaats') {
     if (!authenticated) return new Response('Aanmelden vereist.', { status: 401, headers })
@@ -80,6 +85,17 @@ export async function onRequest({ request, env }: { request: Request; env: Envir
     responseHeaders.set('Content-Type', 'text/html; charset=utf-8')
     if (url.searchParams.has('download'))
       responseHeaders.set('Content-Disposition', 'attachment; filename="Patroniem-werkplaats.html"')
+    if (url.searchParams.has('archief')) {
+      if (!env.DB || env.PRIVATE_ARCHIVE !== '1' || url.searchParams.has('download'))
+        return new Response('Niet beschikbaar.', { status: 404, headers })
+      try {
+        responseHeaders.set('Referrer-Policy', 'no-referrer')
+        responseHeaders.set('X-Frame-Options', 'DENY')
+        return new Response(await archivePage(env.DB, workshop), { headers: responseHeaders })
+      } catch {
+        return new Response('Het privéarchief is niet beschikbaar.', { status: 503, headers })
+      }
+    }
     return new Response(workshop, { headers: responseHeaders })
   }
   if (!env.DB) return new Response('Deze installatie heeft nog geen databank.', { status: 503, headers })
