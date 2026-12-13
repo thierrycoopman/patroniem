@@ -1,3 +1,5 @@
+import { Users as UserManagement } from './Users'
+import { usersCopy } from './usersCopy'
 import { Guide } from './Guide'
 import { MediaLibrary } from './Editorial'
 import { Images, BookOpenCheck, Archive } from 'lucide-react'
@@ -58,6 +60,7 @@ const sections = [
   { path: 'media', label: 'Mediabibliotheek', icon: Images },
   { path: 'bronnen', label: 'Bronnen', icon: FileText },
   { path: 'website', label: 'Website', icon: Globe2 },
+  { path: 'gebruikers', label: usersCopy.title, icon: LockKeyhole },
   { path: 'meldingen', label: 'Meldingen', icon: Shield },
   { path: 'geschiedenis', label: 'Geschiedenis', icon: History },
   { path: 'reservekopie', label: 'Reservekopie', icon: Archive },
@@ -316,7 +319,15 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
   )
 }
 
-export default function Admin({ onPublish, archive }: { onPublish: () => void; archive?: boolean }) {
+export default function Admin({
+  onPublish,
+  archive,
+  usersEnabled,
+}: {
+  onPublish: () => void
+  archive?: boolean
+  usersEnabled?: boolean
+}) {
   const [state, setState] = useState<State>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -360,6 +371,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
     busy,
     save: (tree, label) => action(() => api.save(tree, state.revision, label), 'Opgeslagen als concept.'),
   }
+  const navigation = usersEnabled ? sections : sections.filter((section) => section.path !== 'gebruikers')
   const pending = state.publishedRevision !== state.revision
   return (
     <div className="admin">
@@ -387,7 +399,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
       </div>
       <div className="ad-layout">
         <nav aria-label="Beheer" className="ad-nav">
-          {sections.map(({ path, label, icon: Icon }) => (
+          {navigation.map(({ path, label, icon: Icon }) => (
             <Fragment key={path}>
               {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
               <NavLink
@@ -465,6 +477,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                 </>
               }
             />
+            {usersEnabled && <Route path="gebruikers" element={<UserManagement />} />}
             <Route path="meldingen" element={<Inbox people={state.draft.people} />} />
             <Route
               path="geschiedenis"

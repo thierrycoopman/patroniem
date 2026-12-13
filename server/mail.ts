@@ -1,0 +1,59 @@
+import { nl } from '../src/nl.ts'
+import { normalizeEmail } from './auth.ts'
+
+export function emailMessage(email: string, link: string, from: string) {
+  // Both providers accept address lists. A login link must have exactly one recipient.
+  if (!normalizeEmail(email) || !normalizeEmail(from) || !/^https?:\/\//.test(link))
+    throw new Error('Invalid login email')
+  const { subject, instructions, action, ignore } = nl.loginMail
+  const href = link
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+  return {
+    from,
+    to: email,
+    subject,
+    text: `${instructions}\n\n${action}: ${link}\n\n${ignore}`,
+    html: `<p>${instructions}</p><p><a href="${href}">${action}</a></p><p>${ignore}</p>`,
+  }
+}
+
+export function cloudflareMailer(config: {
+  CLOUDFLARE_ACCOUNT_ID?: string
+  EMAIL_API_TOKEN?: string
+  EMAIL_FROM?: string
+}) {
+  return async (email: string, link: string): Promise<void> => {
+    const { CLOUDFLARE_ACCOUNT_ID: account, EMAIL_API_TOKEN: token, EMAIL_FROM: from } = config
+    if (!account || !token || !from) throw new Error('Email Sending is not configured')
+    try {
+      const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/email/sending/send`,
+        {
+          method: 'POST',
+          redirect: 'error',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(emailMessage(email, link, from)),
+          signal: AbortSignal.timeout(15000),
+        },
+      )
+      if (response.ok) {
+        const { success, result } = (await response.json()) as {
+          success: boolean
+          result?: { delivered?: string[]; queued?: string[] }
+        }
+        // A successful HTTP response can also report a permanent bounce or suppression.
+        if (
+          success === true &&
+          [result?.delivered, result?.queued].some((list) => Array.isArray(list) && list.includes(email))
+        )
+          return
+      }
+    } catch {
+      // Provider exceptions and response bodies may include credentials or the login link.
+    }
+    throw new Error('Email Sending failed')
+  }
+}
