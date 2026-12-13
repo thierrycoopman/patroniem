@@ -1,0 +1,159 @@
+name: CI
+
+on:
+  push:
+    branches: [main, stable]
+  pull_request:
+    branches: [main, stable]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/stable' }}
+
+jobs:
+  verify:
+    name: Checks & Build (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['24', '26']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run check
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build application and offline workshop
+        run: npm run build
+
+      - name: Verify build outputs
+        run: test -s build/werkplaats.html && test -s dist/index.html
+
+      - name: Smoke-test GEDCOM CLI
+        run: npm run gedcom -- --help
+
+  schemas:
+    name: Schemas & Examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Validate schemas and fictional examples
+        run: uv run scripts/check-examples.py
+
+  hygiene:
+    name: Repository Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check whitespace and merge conflict markers
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ] && git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
+            git diff --check HEAD^1 HEAD
+          else
+            git diff --check
+          fi
+          if git grep -n -E '^(<{7} |>{7} |\|{7} )'; then
+            echo "::error::Unresolved merge conflict markers found."
+            exit 1
+          fi
+
+      - name: Check for forbidden private or archive files
+        shell: bash
+        run: |
+          set -euo pipefail
+          forbidden=$(git ls-files | grep -iE '(^|/)(\.local|private|legacy|imports|backups)/|\.(ged|gedcom|gdz|zip|sql|sqlite|sqlite3|db|php)$|(^|/)\.env(\.|$)|(^|/)\.dev\.vars(\.|$)' || true)
+          if [ -n "$forbidden" ]; then
+            echo "::error::Forbidden private, archive, or environment files tracked in Git:"
+            echo "$forbidden"
+            exit 1
+          fi
+
+      - name: Audit npm lockfile for high-severity advisories
+        run: npm audit --package-lock-only --audit-level=high
+
+  e2e:
+    name: End-to-End
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build application and offline workshop
+        run: npm run build
+
+      - name: Run Playwright end-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failure-artifacts
+          path: .local/test-results
+          if-no-files-found: ignore
+          retention-days: 7

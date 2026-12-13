@@ -10,6 +10,7 @@
     "start": "node server/local.ts",
     "gedcom": "node scripts/gedcom.ts",
     "test": "node --test src/*/*.test.ts server/*.test.ts",
+    "test:e2e": "playwright test",
     "build:workshop": "vite build --config vite.offline.ts && node scripts/pack-workshop.mjs",
     "predev": "npm run build:workshop"
   },

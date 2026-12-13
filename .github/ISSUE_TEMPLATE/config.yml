@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security or privacy vulnerability
+    url: https://github.com/thierrycoopman/patroniem/security/advisories/new
+    about: Privately report security flaws, auth bypasses or living-person visibility leaks.
+  - name: Request removal of personal data from a family site
+    url: https://github.com/thierrycoopman/patroniem/blob/main/SECURITY.md
+    about: This repository holds software only, not family records. Contact the site operator.
