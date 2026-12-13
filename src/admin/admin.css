@@ -931,31 +931,52 @@ html:has(.ad-sticky) {
   }
 }
 
+/* Paper. The guide prints as a booklet: every chapter starts a page, then the word list. Other
+   administration pages print their content without the menu. */
 @media print {
-  .admin:has(.guide) :is(.ad-navigation, .guide-menu, button, a, .ad-main > .ad-note),
+  .admin .ad-navigation,
+  .admin:has(.guide) :is(.guide-menu, button, a, .ad-main > .ad-note),
   .shell:has(.guide) main > button {
     display: none !important;
   }
-  .admin:has(.guide) :is(.ad-layout, .ad-main, .guide, .guide article.print-only, .guide article) {
+  .admin :is(.ad-layout, .ad-main) {
     display: block;
     border: 0;
     padding: 0;
     box-shadow: none;
   }
-  .admin .guide article {
+  .admin .guide article,
+  .admin .guide article.print-only {
+    display: grid;
+    gap: var(--space-3);
     break-before: page;
   }
   .admin .guide article:first-of-type {
     break-before: auto;
   }
   .admin .guide li {
+    padding-block: var(--space-3);
     break-inside: avoid;
+  }
+  .admin .guide li::before,
+  .admin .ad-steps > li::before {
+    top: var(--space-3);
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--edge);
+  }
+  /* A tip keeps its place beside the steps as a ruled note. */
+  .admin .ad-note,
+  .admin [role='alert'] {
+    max-width: var(--measure-reading);
+    padding: 0 0 0 var(--space-4);
+    border-left: 2px solid var(--edge);
+    border-radius: 0;
   }
   .admin .ad-sticky {
     position: static;
   }
   .admin:has(.guide) .guide-words {
-    display: block;
     break-before: page;
   }
 }

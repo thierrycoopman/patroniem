@@ -364,21 +364,29 @@ export function BranchExplorer({
                       {isList ? (
                         renderPerson(node)
                       ) : (
-                        <p>
-                          {[
-                            node.parent &&
-                              charts.memberRelation(
-                                relation(node.parent.person, node.person),
-                                fullName(node.parent.person),
-                              ),
-                            fullName(node.person),
-                            lifespan(node.person),
-                            node.person.birthPlace,
-                            node.person.deathPlace,
-                            family.sourceCount(graph.sourcesOf(node.person).length),
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
+                        <p className="pf-entry">
+                          <strong>{fullName(node.person)}</strong>
+                          <span>
+                            {[
+                              lifespan(node.person),
+                              ...new Set([node.person.birthPlace, node.person.deathPlace]),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                          <small>
+                            {[
+                              node.parent &&
+                                charts.memberRelation(
+                                  relation(node.parent.person, node.person),
+                                  fullName(node.parent.person),
+                                ),
+                              graph.sourcesOf(node.person).length > 0 &&
+                                family.sourceCount(graph.sourcesOf(node.person).length),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </small>
                         </p>
                       )}
                       {node.remaining > 0 && isList && showMore(node)}

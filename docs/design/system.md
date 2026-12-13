@@ -61,6 +61,29 @@ A page starts with `PageHead`: the way back when there is one, the title, and an
 | Context column | `.with-rail`             | Main column with related material on the right                                        |
 | Header slot    | `InMast`                 | Lets a signed-in screen place its own name and controls in the site header            |
 
+## Paper
+
+People print a person's record, a story or a chart to take to a family gathering or an archive. Every page
+therefore has a printed form, and it follows the same rules as the screen.
+
+- **One ink.** `tokens.css` switches the colour tokens to black on white for `@media print` and sets the root
+  size in points. Components need no print colours of their own. The reading size chosen in Leesvoorkeuren
+  still applies, so someone who reads large also prints large.
+- **Letterhead.** The header prints as the name of the website above a hairline. Menus, search, tabs, buttons,
+  back links and the footer stay on the screen.
+- **No screen affordances.** A link prints as plain text. The arrow at the end of a link or row is left out,
+  and so is anything marked `.no-print` or, on a person's pages, `.pf-screen`.
+- **Whole units.** A heading stays with what follows it. A row, a figure, a step or a person is never split
+  over two sheets.
+- **The record, not the widget.** A diagram that pans and zooms prints as a list by generation (`.pf-entry`).
+  The fan chart prints in outline with its numbered list below it. A long list prints the page that is open
+  and says which page that is. Content that only exists on paper is marked `.pf-print-only`.
+- **The guide is a booklet.** Each chapter of the administration guide starts on a new sheet, followed by the
+  word list.
+
+Check a change on paper with the print preview of the browser at A4, with and without the larger reading
+sizes. Print rules live in the `@media print` block at the end of the stylesheet that owns the component.
+
 ## Adding to the system
 
 Compose a new page from `PageHead`, sections and the components above before writing new CSS. When something new is needed, add it to `components.css` with a comment that says when to use it, and add a row to the table. A new size or colour is a new token, with a reason; prefer the nearest existing step.

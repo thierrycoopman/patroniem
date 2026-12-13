@@ -355,14 +355,23 @@ main.wrap:has(> p[role='status']:only-child) + footer {
   }
 }
 
+/* Paper. The header becomes a letterhead: the name of the website above a hairline. Menus, tools and
+   everything that only works on a screen stay off the page. */
 @media print {
-  .mast,
   .foot,
   .skip,
   .preview,
   button,
-  .no-print {
+  .no-print,
+  .mast :is(nav, .mast-tools, .mast-slot),
+  .mast:has(.mast-slot),
+  .section-title > :is(.link, small) {
     display: none !important;
+  }
+  .shell {
+    display: block;
+    min-height: 0;
+    background: none;
   }
   .wrap {
     max-width: none;
@@ -371,10 +380,31 @@ main.wrap:has(> p[role='status']:only-child) + footer {
   main.wrap {
     padding-top: 0;
   }
-  .shell {
-    background: white;
+  .mast {
+    position: static;
+    margin-bottom: var(--space-5);
+    background: none;
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: none;
+  }
+  .mast .wrap {
+    display: block;
+    min-height: 0;
+    padding: 0 0 var(--space-2);
+  }
+  .mast .wordmark {
+    display: inline-flex;
+    min-height: 0;
+    font-size: var(--text-sm);
+  }
+  .mast .wordmark svg {
+    width: 1.2em;
+    height: 1.2em;
   }
   .with-rail {
     display: block;
+  }
+  .section-title {
+    margin-bottom: var(--space-3);
   }
 }

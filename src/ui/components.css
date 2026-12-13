@@ -270,13 +270,36 @@
   }
 }
 
+/* Paper. Actions and arrows are left out; rows close up; initials keep their circle without a fill. */
 @media print {
-  a.btn {
-    color: black;
-    background: transparent;
-    border: 0;
-    padding: 0;
-    min-height: auto;
-    text-decoration: underline;
+  .btn,
+  .back,
+  .eyebrow::before {
+    display: none !important;
+  }
+  /* A long list prints one page of it; the page number says so. */
+  .paging {
+    justify-content: flex-start;
+    margin-top: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  .link {
+    min-height: 0;
+    min-width: 0;
+  }
+  .avatar {
+    border: 1px solid var(--line);
+  }
+  .person {
+    min-height: 0;
+    padding-block: var(--space-2);
+    break-inside: avoid;
+  }
+  .rows > * {
+    break-inside: avoid;
+  }
+  .card {
+    break-inside: avoid;
   }
 }

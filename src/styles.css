@@ -946,17 +946,44 @@
   }
 }
 
+/* Paper. Search, filters and comparison controls stay on the screen; photographs keep a sensible size. */
 @media print {
   .finder,
   .indexfilter,
-  .paging,
   .compare-target,
   .resulthead,
-  .correction {
+  .correction,
+  .article-trail {
     display: none !important;
   }
+  /* Bars are drawn with a fill, which a browser leaves out on paper unless it is asked to keep it. */
+  .centuries .bar {
+    border: 1px solid var(--edge);
+  }
+  .centuries .bar i {
+    print-color-adjust: exact;
+  }
+  .hero-photo {
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+  .hero-photo img {
+    height: auto;
+    max-height: 85mm;
+    border-radius: var(--radius-md);
+  }
+  .hero-photo span {
+    position: static;
+    padding: var(--space-2) 0 0;
+    background: none;
+  }
   .article-copy {
-    font-size: 11pt;
+    margin-bottom: var(--space-6);
+  }
+  .reading-main > img,
+  .article-media img {
+    width: auto;
+    max-height: 100mm;
   }
   .article-inserts:has(figure:nth-child(3)) .article-media a {
     grid-template-rows: auto auto;

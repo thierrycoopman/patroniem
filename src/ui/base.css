@@ -133,3 +133,28 @@ time,
     box-shadow: none;
   }
 }
+
+/* Paper. Links cannot be followed, so they read as plain text; headings stay with what follows them. */
+@media print {
+  @page {
+    margin: 16mm 15mm 18mm;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* The arrow at the end of a link says "go there"; on paper there is nowhere to go. */
+  a > svg:last-child:not(:first-child) {
+    display: none;
+  }
+  :is(h1, h2, h3, h4, dt) {
+    break-after: avoid;
+  }
+  :is(figure, img, li, tr, blockquote) {
+    break-inside: avoid;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+}

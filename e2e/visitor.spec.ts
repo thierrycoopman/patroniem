@@ -91,6 +91,32 @@ test('follows a kinship path and changes between pedigree and fan without losing
   )
 })
 
+test('a printed page keeps the record and leaves the screen controls out', async ({ page }) => {
+  await page.goto('/persoon/marie')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.mast .wordmark')).toBeVisible()
+  await expect(page.locator('.mast nav')).toBeHidden()
+  await expect(page.locator('.pf-tabs')).toBeHidden()
+  await expect(page.locator('main button:visible')).toHaveCount(0)
+  await expect(page.locator('main .person svg:last-child:not(:first-child):visible')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Marie de Wilde', level: 1 })).toBeVisible()
+  await expect(page.locator('main')).toContainText('Huwelijksakte van Marie en Jozef')
+  await page.emulateMedia({ media: 'screen' })
+
+  // A wide screen shows the diagram and a phone the list; paper always gets the list by generation.
+  await page.goto('/stamboom/marie')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.pf-canvas')).toBeHidden()
+  await expect(page.locator('.pf-generation:visible')).toHaveCount(3)
+  await expect(page.locator('.pf-generation').last()).toContainText('Leonie Vermeulen')
+  await page.emulateMedia({ media: 'screen' })
+
+  await page.goto('/stamboom/marie?weergave=waaier')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.pf-fan svg')).toBeVisible()
+  await expect(page.locator('.pf-pedigree ol li')).toHaveCount(7)
+})
+
 test('discovers collections, places, surnames and public-only statistics', async ({ page, request }) => {
   await page.goto('/collecties')
   await expect(page.getByRole('heading', { name: 'Familiealbum' })).toBeVisible()

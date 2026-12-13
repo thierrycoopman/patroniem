@@ -134,3 +134,34 @@
 [data-text-size='extra-large'] {
   font-size: 143.75%;
 }
+
+/* Paper. A printed page uses one black ink on white, hairlines for structure and type sized in points.
+   The reading size chosen in Leesvoorkeuren still applies, so a visitor who reads large also prints large. */
+@media print {
+  :root,
+  [data-theme] {
+    --ink: #000;
+    --muted: #444;
+    --brand: #000;
+    --on-brand: #000;
+    --accent: #000;
+    --paper: #fff;
+    --surface: #fff;
+    --line: #b8b8b8;
+    --edge: #767676;
+    --tint: transparent;
+    --tint-strong: transparent;
+    --brand-line: #767676;
+    --shadow-1: none;
+    --shadow-2: none;
+    --page-top: 0rem;
+    --section-gap: var(--space-6);
+    font-size: 10pt;
+  }
+  [data-text-size='large'] {
+    font-size: 11.5pt;
+  }
+  [data-text-size='extra-large'] {
+    font-size: 13pt;
+  }
+}

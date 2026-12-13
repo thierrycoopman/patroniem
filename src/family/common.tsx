@@ -23,13 +23,18 @@ export function PeopleList({ members, from, graph }: { members: Person[]; from: 
     <>
       <ul className="rows">
         {members.map((person, index) => {
-          const places = [...new Set([person.birthPlace, person.deathPlace].filter(Boolean))]
+          // On paper a row cannot be opened, so it adds what the row leaves out.
+          const sources = graph.sourcesOf(person).length
+          const detail = [
+            person.deathPlace && person.deathPlace !== person.birthPlace
+              ? family.deceased + ' ' + person.deathPlace
+              : '',
+            sources ? family.sourceCount(sources) : '',
+          ].filter(Boolean)
           return (
             <li key={person.id} className={!showAll && index >= 6 ? 'pf-print-only' : undefined}>
               <PersonLink person={person} from={from} />
-              <small className="pf-print-only">
-                {[...places, family.sourceCount(graph.sourcesOf(person).length)].join(' · ')}
-              </small>
+              {detail.length > 0 && <small className="pf-print-only">{detail.join(' · ')}</small>}
             </li>
           )
         })}
