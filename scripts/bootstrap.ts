@@ -1,5 +1,4 @@
 import { DatabaseSync } from 'node:sqlite'
-import { readFileSync } from 'node:fs'
 import { normalizeEmail } from '../server/auth.ts'
 import { authSchema } from '../server/auth-schema.ts'
 
@@ -10,7 +9,13 @@ if (mode === 'schema') {
 }
 if (!['d1', 'sqlite'].includes(mode) || !target || (apply && apply !== '--apply'))
   throw Error('Use bootstrap.ts schema or bootstrap.ts d1|sqlite <database-id-or-path> [--apply]')
-const email = normalizeEmail(readFileSync(0, 'utf8'))
+// Accept exactly one address. Reject oversized input before contacting the database.
+let input = ''
+for await (const chunk of process.stdin.setEncoding('utf8')) {
+  if (input.length + chunk.length > 512) throw Error('Expected one administrator address')
+  input += chunk
+}
+const email = normalizeEmail(input)
 if (!email) throw Error('Provide one valid administrator address on standard input')
 const sql =
   "INSERT INTO users(email,role,status,created) SELECT ?,'admin','invited',? WHERE NOT EXISTS (SELECT 1 FROM users WHERE role='admin') ON CONFLICT(email) DO NOTHING"

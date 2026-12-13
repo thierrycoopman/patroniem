@@ -1,4 +1,24 @@
-export const usersCopy = {
+export const loginMail = {
+  subject: 'Aanmelden bij Patroniem',
+  action: 'Aanmelden',
+  instructions: 'Open de link en bevestig uw aanmelding. De link werkt één keer en is 15 minuten geldig.',
+  ignore: 'Hebt u deze link niet aangevraagd? Dan kunt u dit bericht negeren.',
+}
+export const login = {
+  title: 'Aanmelden',
+  confirm: 'Bevestig uw aanmelding',
+  label: 'E-mailadres',
+  send: 'Stuur mij een aanmeldlink',
+  intro: 'Vul het e-mailadres in waarmee u bent uitgenodigd.',
+  help: 'De link is 15 minuten geldig en werkt één keer.',
+  sent: 'Als dit adres is uitgenodigd, ontvangt u een e-mail met een aanmeldlink.',
+  invalid: 'Deze link is verlopen of al gebruikt. Vraag een nieuwe link aan.',
+  again: 'Nieuwe link aanvragen',
+  error: 'Aanmelden lukt nu niet. Probeer het later opnieuw.',
+  logout: 'Afmelden',
+  denied: 'U hebt geen toegang tot het beheer.',
+}
+export const users = {
   title: 'Gebruikers',
   add: 'Lezers toevoegen',
   instructions:

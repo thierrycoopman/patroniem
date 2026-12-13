@@ -1,3 +1,4 @@
+import { server } from '../src/locale/nl/server.ts'
 import type { Store } from './api.ts'
 import { project } from './publication.ts'
 
@@ -25,15 +26,15 @@ export async function media(request: Request, store: Store, admin: boolean, stor
     'Content-Security-Policy': "default-src 'none'; sandbox",
     'Cross-Origin-Resource-Policy': 'same-origin',
   })
-  const fail = (status = 404, message = 'Bestand niet beschikbaar.') =>
+  const fail = (status = 404, message = server.media.unavailable) =>
     new Response(message, { status, headers })
   const key = new URL(request.url).pathname.slice('/api/media/'.length)
-  if (!storage) return fail(503, 'De mediabibliotheek is nog niet aangesloten.')
+  if (!storage) return fail(503, server.media.notConnected)
   if (request.method === 'POST' && !key) {
     if (!admin) return fail(401)
     const limit = 25 * 1024 * 1024
     if (!request.body || Number(request.headers.get('content-length')) > limit)
-      return fail(413, 'Kies een bestand tot 25 MB.')
+      return fail(413, server.media.tooLarge)
     const reader = request.body.getReader()
     const chunks: Uint8Array[] = []
     let size = 0
@@ -43,7 +44,7 @@ export async function media(request: Request, store: Store, admin: boolean, stor
       size += value.length
       if (size > limit) {
         await reader.cancel()
-        return fail(413, 'Kies een bestand tot 25 MB.')
+        return fail(413, server.media.tooLarge)
       }
       chunks.push(value)
     }
@@ -54,7 +55,7 @@ export async function media(request: Request, store: Store, admin: boolean, stor
       offset += chunk.length
     }
     const ext = extension(bytes)
-    if (!ext) return fail(415, 'Kies een JPG-, PNG-, WebP- of PDF-bestand.')
+    if (!ext) return fail(415, server.media.wrongFormat)
     const digest = await crypto.subtle.digest('SHA-256', bytes)
     const id = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('') + '.' + ext
     await storage.put(id, bytes)

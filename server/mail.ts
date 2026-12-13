@@ -1,11 +1,11 @@
-import { nl } from '../src/nl.ts'
+import { loginMail } from '../src/locale/nl/login.ts'
 import { normalizeEmail } from './auth.ts'
 
 export function emailMessage(email: string, link: string, from: string) {
   // Both providers accept address lists. A login link must have exactly one recipient.
   if (!normalizeEmail(email) || !normalizeEmail(from) || !/^https?:\/\//.test(link))
     throw new Error('Invalid login email')
-  const { subject, instructions, action, ignore } = nl.loginMail
+  const { subject, instructions, action, ignore } = loginMail
   const href = link
     .replaceAll('&', '&amp;')
     .replaceAll('"', '&quot;')

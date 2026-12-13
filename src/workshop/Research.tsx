@@ -7,6 +7,7 @@ import { indexTree } from '../family/graph'
 import { IndexView, Search } from '../visitors'
 import { readTree } from './bridge'
 import type { Dataset } from './codec'
+import { workshop } from './nl.ts'
 
 function Browse({ tree }: { tree: Tree }) {
   const graph = useMemo(() => indexTree(tree, 'private-workspace'), [tree])
@@ -20,17 +21,17 @@ function Browse({ tree }: { tree: Tree }) {
       <div className="wk-actions">
         <button className="btn" onClick={() => navigate(-1)}>
           <ArrowLeft size={18} />
-          Vorige
+          {workshop.research.back}
         </button>
         <Link to="/zoeken" className="btn">
           <Lens size={18} />
-          Zoeken
+          {workshop.research.search}
         </Link>
         <Link to="/familienamen" className="btn">
-          Familienamen
+          {workshop.research.surnames}
         </Link>
         <Link to="/plaatsen" className="btn">
-          Plaatsen
+          {workshop.research.places}
         </Link>
       </div>
       <Routes>
@@ -54,7 +55,7 @@ export default function Research({ dataset }: { dataset: Dataset }) {
         ...data,
         stories: [],
         site: {
-          title: 'Privéonderzoek',
+          title: workshop.research.siteTitle,
           version: 1,
           language: 'nl',
           theme: 'linde',
@@ -70,12 +71,7 @@ export default function Research({ dataset }: { dataset: Dataset }) {
       return null
     }
   }, [dataset])
-  if (!result)
-    return (
-      <p role="alert">
-        Dit bestand kan niet als stamboom worden weergegeven. Controleer de persoonsnummers en verwijzingen.
-      </p>
-    )
+  if (!result) return <p role="alert">{workshop.research.unreadable}</p>
   return (
     <MemoryRouter initialEntries={['/zoeken']}>
       <Browse tree={result} />

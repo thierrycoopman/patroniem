@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { Person, Correction } from './model'
 import { fullName } from './family/graph'
+import { t } from './locale/index.ts'
 
 export function Suggestion({ person }: { person: Person }) {
   const [message, setMessage] = useState('')
@@ -9,9 +10,9 @@ export function Suggestion({ person }: { person: Person }) {
   const [sending, setSending] = useState(false)
   return (
     <details className="correction pf-screen">
-      <summary>Een verbetering of verwijdering aanvragen</summary>
+      <summary>{t.site.corrections.summary}</summary>
       {sent ? (
-        <p role="status">Uw melding is voorgelegd aan de beheerder.</p>
+        <p role="status">{t.site.corrections.sent}</p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -27,26 +28,33 @@ export function Suggestion({ person }: { person: Person }) {
               if (!response.ok) throw Error()
               setSent(true)
             } catch {
-              setMessage('Uw melding kon niet worden bewaard. Probeer het later opnieuw.')
+              setMessage(t.site.corrections.notSent)
             } finally {
               setSending(false)
             }
           }}
         >
-          <p>Alleen de beheerder ontvangt deze melding. Vermeld geen gevoelige gegevens.</p>
+          <p>{t.site.corrections.privacy}</p>
           <label>
-            Soort melding
+            {t.site.corrections.kind}
             <select name="kind">
-              <option>Verbetering</option>
-              <option>Verwijdering</option>
+              <option value="Verbetering">{t.site.corrections.kindImprove}</option>
+              <option value="Verwijdering">{t.site.corrections.kindRemove}</option>
             </select>
           </label>
           <label>
-            Wat wilt u laten aanpassen aan {fullName(person)}?
-            <textarea required minLength={5} maxLength={1500} name="text" rows={4} />
+            {t.site.corrections.whatShouldChange(fullName(person))}
+            <textarea
+              required
+              minLength={5}
+              maxLength={1500}
+              name="text"
+              rows={4}
+              placeholder={t.site.corrections.textPlaceholder}
+            />
           </label>
           <button className="btn primary" disabled={sending}>
-            Melding indienen
+            {sending ? t.site.corrections.sending : t.site.corrections.send}
           </button>
           {message && <p role="alert">{message}</p>}
         </form>
@@ -64,7 +72,7 @@ export function Inbox({ people }: { people: Person[] }) {
       id ? { method: 'DELETE', body: JSON.stringify({ id }) } : {},
     )
     if (!response.ok) {
-      setError('Meldingen konden niet worden geladen.')
+      setError(t.site.corrections.inbox.loadFailed)
       return
     }
     setItems(await response.json())
@@ -74,20 +82,24 @@ export function Inbox({ people }: { people: Person[] }) {
   }, [])
   return (
     <>
-      <h2>Meldingen</h2>
+      <h2>{t.site.corrections.inbox.title}</h2>
+      <p>{t.site.corrections.inbox.intro}</p>
       {error && <p role="alert">{error}</p>}
-      {items?.length === 0 && <p>Er zijn geen openstaande meldingen.</p>}
+      {items?.length === 0 && <p className="ad-note">{t.site.corrections.inbox.empty}</p>}
       {items?.map((item) => {
         const person = people.find((p) => p.id === item.personId)
         return (
           <article className="card" key={item.id}>
             <strong>
-              {item.kind} · {new Date(item.date).toLocaleDateString('nl-BE')}
+              {t.site.corrections.inbox.heading(
+                item.kind === 'Verwijdering',
+                new Date(item.date).toLocaleDateString('nl-BE', { dateStyle: 'long' }),
+              )}
             </strong>
             <p>
               {person && (
                 <Link to={'/beheer/personen/' + encodeURIComponent(person.id)}>
-                  {fullName(person)} bewerken
+                  {t.site.corrections.inbox.openPerson(fullName(person))}
                 </Link>
               )}
             </p>
@@ -95,10 +107,10 @@ export function Inbox({ people }: { people: Person[] }) {
             <button
               className="btn"
               onClick={() => {
-                if (confirm('Deze afgehandelde melding verwijderen?')) void load(item.id)
+                if (confirm(t.site.corrections.inbox.confirmDone)) void load(item.id)
               }}
             >
-              Afgehandeld en verwijderen
+              {t.site.corrections.inbox.done}
             </button>
           </article>
         )

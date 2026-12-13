@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { TreeDeciduous } from 'lucide-react'
-import { nl } from './nl'
+import { t } from './locale/index.ts'
 
-const copy = nl.login
+const copy = t.login
 export type Session = {
   role?: 'admin' | 'reader' | 'guest'
   magic?: boolean
@@ -76,7 +76,7 @@ export function Login({ token }: { token: string | null }) {
             )}
             <p>{copy.help}</p>
             <button className="btn primary" disabled={busy}>
-              {busy ? nl.waiting : token ? copy.title : copy.send}
+              {busy ? t.common.waiting : token ? copy.title : copy.send}
             </button>
           </form>
         )}

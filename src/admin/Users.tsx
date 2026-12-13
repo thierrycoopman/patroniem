@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { usersCopy as copy } from './usersCopy'
+import { t } from '../locale/index.ts'
+
+const copy = t.users
 
 type User = {
   email: string

@@ -1,0 +1,47 @@
+// Shared Dutch vocabulary. Use one word for one idea across the visitor site, the
+// private administration and the guide. See "Voice and vocabulary" in docs/design/experience.md.
+export const common = {
+  // Read aloud after a link that opens another tab.
+  newTab: '(opent in een nieuw tabblad)',
+  required: '(verplicht)',
+  // Announced to screen readers after moving to another page.
+  pageOpened: (title: string) => 'Pagina geopend: ' + title,
+  pageTitle: (page: string, site: string) => page + ' · ' + site,
+  home: 'Start',
+  branches: 'Familietakken',
+  statistics: 'Statistieken',
+  people: 'Familienamen',
+  places: 'Plaatsen',
+  collections: 'Verzamelingen',
+  admin: 'Beheer',
+  workshop: 'Werkplaats',
+  search: 'Zoeken',
+  more: 'Uitgebreid zoeken',
+  placeholder: 'Voornaam of familienaam',
+  searchTip: 'Tip: voeg een jaartal toe, bijvoorbeeld ‘Marie de Wilde 1874’.',
+  tree: 'Stamboom',
+  viewTree: 'Stamboom bekijken',
+  stories: 'Verhalen',
+  persons: 'Personen',
+  sources: 'Bronnen',
+  portrait: 'Familieportretten',
+  all: 'Alle personen',
+  missing: 'Deze pagina bestaat niet of is niet openbaar.',
+  missingWhy:
+    'Misschien is het adres veranderd. Levende personen en documenten die nog niet zijn nagekeken, staan niet op deze website.',
+  back: 'Terug naar de startpagina',
+  findPeople: 'Personen zoeken',
+  waiting: 'Even geduld…',
+  print: 'Afdrukken',
+  unknown: 'onbekend',
+  // Administration: the two states an editor needs to tell apart.
+  private: 'Privé',
+  visible: 'Zichtbaar voor bezoekers',
+  saveDraft: 'Concept opslaan',
+  saved: 'Opgeslagen als concept. Bezoekers zien dit pas nadat u publiceert.',
+  cancel: 'Annuleren',
+  busy: 'Bezig…',
+  preview: 'Voorbeeld bekijken',
+  discard: 'U hebt wijzigingen die nog niet zijn opgeslagen. Wilt u ze weggooien?',
+  dateHint: 'Bijvoorbeeld 12 mei 1874, alleen 1874 of ‘rond 1874’. Weet u het niet? Laat het vak dan leeg.',
+}

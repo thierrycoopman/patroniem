@@ -1,4 +1,5 @@
 import { unzipSync } from 'fflate'
+import { workshop } from './nl.ts'
 
 const limit = 64 * 1024 * 1024
 const accents = new Map<number, string>([
@@ -59,30 +60,30 @@ function decodeAnsel(bytes: Uint8Array) {
     }
     const character = byte < 128 ? String.fromCharCode(byte) : spacing[byte]
     if (!character || (marks && byte < 32)) {
-      throw new Error('Onbekend ANSEL-teken op byte ' + position + '. Exporteer als UTF-8.')
+      throw new Error(workshop.errors.unknownAnsel(position))
     }
     result += character + marks
     marks = ''
   }
-  if (marks) throw new Error('Onvolledig ANSEL-teken aan het einde van het bestand.')
+  if (marks) throw new Error(workshop.errors.incompleteAnsel)
   return result.normalize('NFC')
 }
 
 export function decodeFile(bytes: Uint8Array): string {
-  if (bytes.length > limit) throw new Error('Het bestand is groter dan 64 MB.')
+  if (bytes.length > limit) throw new Error(workshop.errors.tooLarge)
   if (bytes[0] === 80 && bytes[1] === 75) {
     let count = 0
     const entries = unzipSync(bytes, {
       filter(entry) {
         if (!/\.ged(com)?$/i.test(entry.name)) return false
         if (++count > 1 || /[\\/:]/.test(entry.name) || entry.originalSize > limit) {
-          throw new Error('Kies een archief met één GEDCOM-bestand in de hoofdmap van maximaal 64 MB.')
+          throw new Error(workshop.errors.archiveLayout)
         }
         return true
       },
     })
     const [file] = Object.values(entries)
-    if (!file) throw new Error('Geen GEDCOM-bestand gevonden in het archief.')
+    if (!file) throw new Error(workshop.errors.archiveEmpty)
     bytes = file
   }
 
@@ -96,16 +97,16 @@ export function decodeFile(bytes: Uint8Array): string {
   if (encoding === 'ANSEL') return decodeAnsel(bytes)
   if (encoding === 'ANSI' || encoding === 'WINDOWS-1252') return new TextDecoder('windows-1252').decode(bytes)
   if (encoding && !['UTF-8', 'UTF8', 'ASCII'].includes(encoding))
-    throw new Error('Onbekende tekenset: ' + encoding + '. Exporteer als UTF-8.')
+    throw new Error(workshop.errors.unknownEncoding(encoding))
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
-    throw new Error('De tekenset komt niet overeen met het bestand. Exporteer als UTF-8.')
+    throw new Error(workshop.errors.encodingMismatch)
   }
 }
 
 export async function readFile(file: File) {
-  if (file.size > limit) throw new Error('Het bestand is groter dan 64 MB.')
+  if (file.size > limit) throw new Error(workshop.errors.tooLarge)
   return decodeFile(new Uint8Array(await file.arrayBuffer()))
 }
 
@@ -164,11 +165,10 @@ export function parse(text: string) {
   let line = 0
   for (const match of text.replace(/^\uFEFF/, '').matchAll(/([^\n\r]*)(?:\r\n|\n\r|\r|\n|$)/g)) {
     if (!match[0]) break
-    if (++line > 2_500_000) throw new Error('Het bestand heeft meer dan 2,5 miljoen regels.')
+    if (++line > 2_500_000) throw new Error(workshop.errors.tooManyLines)
     const parts = /^(\d{1,2}) +(?:(@[^@\s]+@) +)?([\w-]+)(?: (.*))?$/u.exec(match[1])
     if (!parts || Number(parts[1]) > stack.length) {
-      if (errors.length < 100)
-        errors.push({ line, blocking: true, message: 'Controleer de regel en het inspringniveau.' })
+      if (errors.length < 100) errors.push({ line, blocking: true, message: workshop.issues.malformedLine })
       stack.length = 0
       continue
     }
@@ -180,7 +180,7 @@ export function parse(text: string) {
     stack[depth] = child
     stack.length = depth + 1
   }
-  if (roots[0]?.tag !== 'HEAD') throw new Error('Het bestand begint niet met een GEDCOM-kop (0 HEAD).')
+  if (roots[0]?.tag !== 'HEAD') throw new Error(workshop.errors.noHeader)
   return index(roots, errors)
 }
 
@@ -202,12 +202,10 @@ export function index(records: Field[], errors: Issue[] = []) {
     issueCount++
     if (issues.length < 200) issues.push({ message, line: record.line, blocking })
   }
-  if (!/^(5\.5(\.1)?|7\.0(\.\d+)?)$/.test(version))
-    report(head, 'Deze versie is onbekend. Kies GEDCOM 5.5, 5.5.1 of 7.0.')
-  if (records.at(-1)?.tag !== 'TRLR') report(records.at(-1)!, 'De afsluitregel (0 TRLR) ontbreekt.')
+  if (!/^(5\.5(\.1)?|7\.0(\.\d+)?)$/.test(version)) report(head, workshop.issues.unknownVersion)
+  if (records.at(-1)?.tag !== 'TRLR') report(records.at(-1)!, workshop.issues.noTrailer)
   const tags = records.filter((record) => record.tag === 'TRLR' || record.tag === 'HEAD')
-  if (tags.length > 2 || tags[1]?.tag === 'HEAD')
-    report(tags[1], 'Het bestand bevat meerdere koppen of afsluitregels.')
+  if (tags.length > 2 || tags[1]?.tag === 'HEAD') report(tags[1], workshop.issues.repeatedHeader)
   const expected: Record<string, string> = {
     CHIL: 'INDI',
     HUSB: 'INDI',
@@ -225,8 +223,7 @@ export function index(records: Field[], errors: Issue[] = []) {
     if (record.tag === 'INDI') people.push(record)
     if (record.tag === 'FAM') families.push(record)
     if (!record.id) continue
-    if (byId.has(record.id) || record.id === '@VOID@')
-      report(record, 'Dubbel of ongeldig nummer ' + record.id)
+    if (byId.has(record.id) || record.id === '@VOID@') report(record, workshop.issues.duplicateId(record.id))
     byId.set(record.id, record)
   }
   visit(records, (record) => {
@@ -234,12 +231,11 @@ export function index(records: Field[], errors: Issue[] = []) {
     if (record.tag.startsWith('_')) extensions.set(record.tag, (extensions.get(record.tag) ?? 0) + 1)
     if (isPointer(record.value)) {
       const target = byId.get(record.value)
-      if (!target) report(record, 'Verwijzing naar ontbrekend gegeven ' + record.value, false)
+      if (!target) report(record, workshop.issues.missingTarget(record.value), false)
       else if (Object.hasOwn(expected, record.tag) && target.tag !== expected[record.tag])
-        report(record, 'Onjuist type verwijzing bij ' + record.tag + ' naar ' + record.value)
+        report(record, workshop.issues.wrongTargetType(record.tag, record.value))
     }
-    if (record.tag === 'CONC' && version.startsWith('7'))
-      report(record, 'Samengevoegde regel (CONC) is verouderd in GEDCOM 7.', false)
+    if (record.tag === 'CONC' && version.startsWith('7')) report(record, workshop.issues.obsoleteConc, false)
   })
   for (const family of families) {
     if (!family.id) continue
@@ -248,7 +244,7 @@ export function index(records: Field[], errors: Issue[] = []) {
       const person = byId.get(relation.value)
       const inverse = relation.tag === 'CHIL' ? 'FAMC' : 'FAMS'
       if (person && !person.children.some((child) => child.tag === inverse && child.value === family.id))
-        report(relation, 'De persoon mist een koppeling terug naar gezin ' + family.id, false)
+        report(relation, workshop.issues.missingBackLink(family.id), false)
     }
   }
   const blocked = blockingCount > 0

@@ -1,6 +1,7 @@
 import { membership } from './membership.ts'
 import { authSchema } from './auth-schema.ts'
 import { smtpMailer } from './smtp.ts'
+import { server } from '../src/locale/nl/server.ts'
 import { media } from './media.ts'
 import { writeFileSync } from 'node:fs'
 import { corrections, createInbox, type InboxStore } from './corrections.ts'
@@ -81,7 +82,7 @@ const store: Store = {
 if (!hosted && !(await store.read()))
   await store.insert({
     id: 1,
-    label: 'Voorbeeldfamilie',
+    label: server.revision.example,
     live: 1,
     date: new Date().toISOString(),
     data: demo(),
@@ -117,7 +118,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       for await (const part of req) {
         size += part.length
         if (size > 128 * 1024 * 1024) {
-          res.writeHead(413).end('Bestand te groot.')
+          res.writeHead(413).end(server.media.uploadTooLarge)
           return
         }
         parts.push(part)
@@ -164,7 +165,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       }
       if (url.pathname === '/api/werkplaats') {
         if (!auth) {
-          res.writeHead(401).end('Aanmelden vereist.')
+          res.writeHead(401).end(server.signInRequired)
           return
         }
         if (url.searchParams.has('download'))
@@ -214,7 +215,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       .writeHead(200, { 'Content-Type': mime[extname(file)], 'Referrer-Policy': 'same-origin' })
       .end(readFileSync(file))
   } catch {
-    res.writeHead(400).end('De aanvraag kon niet worden verwerkt. Controleer uw gegevens.')
+    res.writeHead(400).end(server.requestFailed)
   }
 }
 if (import.meta.main)

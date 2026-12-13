@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Plus } from 'lucide-react'
 import type { Story, Tree, MediaFile } from '../model'
 import { Field, SearchBox } from './fields'
+import { t } from '../locale/index.ts'
 export async function upload(file: Blob) {
   const response = await fetch('/api/media/', { method: 'POST', body: file })
-  if (!response.ok) throw Error('Uploaden is niet gelukt. Controleer het bestand en uw aanmelding.')
+  if (!response.ok) throw Error(t.adminSite.media.uploadFailed)
   return (await response.json()).id as string
 }
 
@@ -13,7 +15,7 @@ async function prepare(file: File): Promise<MediaFile> {
     file.size > 25 * 1024 * 1024 ||
     !['image/jpeg', 'image/webp', 'image/png', 'application/pdf'].includes(file.type)
   )
-    throw Error('Kies een JPG-, PNG-, WebP- of PDF-bestand tot 25 MB.')
+    throw Error(t.adminSite.media.unusable(file.name))
   const original = await upload(file)
   if (original.endsWith('.pdf')) return { original, view: original, caption: '' }
   const bitmap = await createImageBitmap(file)
@@ -24,7 +26,11 @@ async function prepare(file: File): Promise<MediaFile> {
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
   const display = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(Error('Afbeelding mislukt.'))), 'image/webp', 0.84),
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(Error(t.adminSite.media.cannotProcess))),
+      'image/webp',
+      0.84,
+    ),
   )
   return { original, view: await upload(display), caption: '' }
 }
@@ -45,44 +51,42 @@ export function Files({
     try {
       const next = [...files]
       for (const file of selected) {
-        setMessage('Bezig met ' + file.name + '…')
+        setMessage(t.adminSite.media.adding(file.name))
         next.push(await prepare(file))
       }
       change(next)
-      setMessage('Bestanden klaar. Bewaar dit concept om ze aan de bibliotheek toe te voegen.')
+      setMessage(t.adminSite.media.ready)
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Het bestand kan niet worden geopend.')
+      setMessage(err instanceof Error ? err.message : t.adminSite.media.cannotOpen)
     } finally {
       setLoading(false)
     }
   }
   return (
     <fieldset>
-      <legend>Bestanden bij deze bron</legend>
-      <p>
-        Kies bijvoorbeeld de voor- en achterkant van één bidprentje. Bewaar afzonderlijke documenten als
-        aparte bronnen.
-      </p>
+      <legend>{t.adminSite.media.filesLegend}</legend>
+      <p>{t.adminSite.media.filesIntro}</p>
       {files.map((f, i) => (
         <div className="ad-paired" key={i}>
           {!f.view.endsWith('.pdf') && (
             <img loading="lazy" width="125" src={'/api/media/' + f.view} alt={f.caption} />
           )}
           <Field
-            label={'Bijschrift ' + (i + 1)}
+            label={t.adminSite.media.caption(i + 1)}
+            placeholder={t.adminSite.media.captionPlaceholder}
             value={f.caption}
             onChange={(caption) => change(files.map((item, n) => (i === n ? { ...item, caption } : item)))}
           />
           <a href={'/api/media/' + f.original} download>
-            Origineel downloaden
+            {t.adminSite.media.downloadOriginal}
           </a>
           <button type="button" className="btn" onClick={() => change(files.filter((_, n) => n !== i))}>
-            Loskoppelen
+            {t.adminSite.media.remove}
           </button>
         </div>
       ))}
       <label className="ad-field">
-        Bestanden toevoegen (tot 25 MB per stuk)
+        {t.adminSite.media.chooseFiles}
         <input
           type="file"
           multiple
@@ -114,16 +118,21 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
   return (
     <>
       <div className="ad-heading">
-        <h2>Mediabibliotheek</h2>
+        <h2>{t.adminSite.media.heading}</h2>
         <Link className="btn primary" to="/beheer/bronnen/nieuw">
-          Bestand toevoegen
+          <Plus size={19} />
+          {t.adminSite.media.add}
         </Link>
       </div>
-      <p>Open een kaart om de beschrijving, personen en toestemming te controleren.</p>
+      <p>{t.adminSite.media.intro}</p>
       <div className="ad-controls">
-        <SearchBox label="Zoeken op titel" value={query} change={search} />
-        <select aria-label="Verzameling" value={group} onChange={(e) => select(e.target.value)}>
-          <option value="">Alle verzamelingen</option>
+        <SearchBox label={t.adminSite.media.searchByTitle} value={query} change={search} />
+        <select
+          aria-label={t.adminSite.media.collection}
+          value={group}
+          onChange={(e) => select(e.target.value)}
+        >
+          <option value="">{t.adminSite.media.allCollections}</option>
           {tree.site.collections.map((c) => (
             <option key={c.id} value={c.id}>
               {c.title}
@@ -133,25 +142,31 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
       </div>
       <label className="ad-check">
         <input type="checkbox" checked={privateOnly} onChange={(e) => filter(e.target.checked)} />
-        Alleen nog te controleren
+        {t.adminSite.media.privateOnly}
       </label>
-      <p role="status">{items.length} resultaten</p>
+      <p role="status">
+        {items.length
+          ? t.adminSite.media.count(items.length)
+          : query || group || privateOnly
+            ? t.adminSite.media.nothingFound
+            : t.adminSite.media.empty}
+      </p>
       <div className="media-grid">
         {items.slice(0, limit).map((s) => {
           const preview = s.files?.find((f) => !f.view.endsWith('.pdf'))
           const image = preview ? '/api/media/' + preview.view : s.image
           return (
             <Link key={s.id} to={'/beheer/bronnen/' + encodeURIComponent(s.id)}>
-              {image ? <img loading="lazy" src={image} alt="" /> : <b>PDF</b>}
+              {image ? <img loading="lazy" src={image} alt="" /> : <b>{t.adminSite.media.pdf}</b>}
               <strong>{s.title}</strong>
-              <small>{s.approved ? 'Gecontroleerd' : 'Privé · nakijken'}</small>
+              <small>{s.approved ? t.common.visible : t.adminSite.media.privateToReview}</small>
             </Link>
           )
         })}
       </div>
       {items.length > limit && (
         <button className="btn" onClick={() => more(limit + 24)}>
-          Meer tonen
+          {t.adminSite.media.showNext(Math.min(24, items.length - limit))}
         </button>
       )}
     </>
@@ -170,8 +185,9 @@ export function Related({
   const [filter, set] = useState('')
   return (
     <details>
-      <summary>Bronnen en familietakken verbinden</summary>
-      <SearchBox label="Zoek een bron" value={filter} change={set} />
+      <summary>{t.adminSite.media.relatedSummary}</summary>
+      <p>{t.adminSite.media.relatedIntro}</p>
+      <SearchBox label={t.adminSite.media.searchSource} value={filter} change={set} />
       {tree.sources
         .filter(
           (s) => story.relatedSources?.includes(s.id) || s.title.toLowerCase().includes(filter.toLowerCase()),
@@ -197,7 +213,7 @@ export function Related({
             {s.title}
           </label>
         ))}
-      <h3>Familietakken</h3>
+      <h3>{t.common.branches}</h3>
       {tree.site.branches?.map((b) => (
         <label key={b.id} className="ad-check">
           <input
@@ -211,7 +227,7 @@ export function Related({
               })
             }
           />
-          {b.title} {b.place}
+          {[b.title, b.place].filter(Boolean).join(' · ')}
         </label>
       ))}
     </details>

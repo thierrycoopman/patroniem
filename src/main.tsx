@@ -1,6 +1,6 @@
 import { Login, logout, type Session } from './Login'
 import { Appearance } from './ui/Appearance'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   BrowserRouter,
@@ -17,7 +17,8 @@ import '@fontsource-variable/source-serif-4/index.css'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
 import { getPublic, preview } from './adminApi'
-import { nl } from './nl'
+import { t } from './locale/index.ts'
+import { rich } from './locale/rich.tsx'
 import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from './visitors'
 import type { Tree } from './model'
 
@@ -25,6 +26,7 @@ const Family = lazy(() => import('./family/Family'))
 const Admin = lazy(() => import('./admin/Admin'))
 
 function Access({ onPublish }: { onPublish: () => void }) {
+  const [leaving, setLeaving] = useState(false)
   const [session, setSession] = useState<Session>()
   const [error, setError] = useState('')
   async function check(method = 'GET') {
@@ -33,55 +35,53 @@ function Access({ onPublish }: { onPublish: () => void }) {
       if (!response.ok) throw Error()
       setSession(await response.json())
     } catch {
-      setError('Beheer is op deze installatie niet beschikbaar.')
+      setError(t.site.access.unavailable)
     }
   }
   useEffect(() => {
     void check()
   }, [])
   if (error) return <p role="alert">{error}</p>
-  if (!session) return <p>{nl.waiting}</p>
+  if (!session) return <p>{t.common.waiting}</p>
   if (session.magic && session.role !== 'admin')
-    return session.authenticated ? <p>{nl.login.denied}</p> : <Login token={null} />
+    return session.authenticated ? <p>{t.login.denied}</p> : <Login token={null} />
   if (!session.authenticated)
     return (
       <section className="entry card">
         <Settings2 />
-        <h1>Privébeheer</h1>
+        <h1>{t.site.access.title}</h1>
         {session.local ? (
           <>
-            <p>
-              In dit lokale voorbeeld kunt u de familiegegevens bewerken, bestanden inlezen en wijzigingen
-              publiceren op uw eigen computer.
-            </p>
+            <p>{t.site.access.localIntro}</p>
             <button className="btn primary" onClick={() => check('POST')}>
-              Lokaal beheer openen
+              {t.site.access.openLocal}
             </button>
           </>
         ) : (
-          <p>Meld u aan via de beheerder van deze website.</p>
+          <p>{t.site.access.adminsOnly}</p>
         )}
       </section>
     )
   return (
-    <>
-      <Admin usersEnabled={session.magic} onPublish={onPublish} archive={session.archive} />
-      {!session.magic && (
-        <button
-          className="btn"
-          onClick={async () => {
-            for (const key of Object.keys(sessionStorage))
-              if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
-            if (session.local) {
-              await check('DELETE')
-              location.assign('/')
-            } else location.assign('/cdn-cgi/access/logout')
-          }}
-        >
-          <LogOut size={18} /> Afmelden
-        </button>
-      )}
-    </>
+    <Admin
+      usersEnabled={session.magic}
+      onPublish={onPublish}
+      archive={session.archive}
+      leaving={leaving}
+      signOut={async () => {
+        setLeaving(true)
+        if (session.magic) {
+          await logout().catch(() => setError(t.login.error))
+          return
+        }
+        for (const key of Object.keys(sessionStorage))
+          if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
+        if (session.local) {
+          await check('DELETE')
+          location.assign('/')
+        } else location.assign('/cdn-cgi/access/logout')
+      }}
+    />
   )
 }
 
@@ -102,9 +102,9 @@ function Entry() {
       .then(setSession)
       .catch(() => setError(true))
   }, [])
-  if (error) return <p role="alert">{nl.login.error}</p>
+  if (error) return <p role="alert">{t.login.error}</p>
   if (loginToken) return <Login token={loginToken} />
-  if (!session) return <p>{nl.waiting}</p>
+  if (!session) return <p>{t.common.waiting}</p>
   if (session.magic && !session.authenticated && (session.inviteOnly || location.pathname === '/aanmelden'))
     return <Login token={null} />
 
@@ -125,42 +125,88 @@ function App({ session }: { session: Session }) {
   useEffect(() => {
     refresh()
   }, [admin])
+  const main = useRef<HTMLElement>(null)
+  const arrived = useRef(false)
+  const [announcement, setAnnouncement] = useState('')
   useEffect(() => {
     setMenu(false)
     if (!location.hash && navigation !== 'POP') window.scrollTo(0, 0)
-    document.title = (tree?.site.title || 'Familiegeschiedenis') + ' · Patroniem'
-  }, [pathname, tree?.site.title])
+    // After the first page, start each new page at its content: a keyboard user continues from there and a
+    // screen reader hears the page name instead of silence.
+    if (arrived.current && !location.hash) main.current?.focus({ preventScroll: true })
+  }, [pathname])
+  useEffect(() => {
+    const content = main.current
+    if (!content) return
+    const site = t.site.shell.documentTitle(tree?.site.title || t.site.shell.defaultTitle)
+    let announced = false
+    // Every page names itself in its heading; the tab title and the announcement follow that heading.
+    const name = () => {
+      const found = (admin && content.querySelector('h2')) || content.querySelector('h1')
+      const heading =
+        (pathname !== '/' && (found?.getAttribute('data-title') || found?.textContent?.trim())) || ''
+      document.title = heading ? t.common.pageTitle(heading, site) : site
+      if (announced || !tree || (pathname !== '/' && !heading)) return
+      announced = true
+      if (arrived.current) setAnnouncement(t.common.pageOpened(heading || site))
+      arrived.current = true
+    }
+    const watcher = new MutationObserver(name)
+    watcher.observe(content, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ['data-title'],
+    })
+    name()
+    return () => watcher.disconnect()
+  }, [pathname, tree?.site.title, admin])
   const routes: Record<string, [string, string]> = {
-    home: ['/', nl.home],
-    branches: ['/takken', nl.branches],
-    search: ['/zoeken', nl.search],
-    statistics: ['/statistieken', nl.statistics],
-    people: ['/familienamen', nl.people],
-    places: ['/plaatsen', nl.places],
-    collections: ['/collecties', nl.collections],
+    home: ['/', t.common.home],
+    branches: ['/takken', t.common.branches],
+    search: ['/zoeken', t.common.search],
+    statistics: ['/statistieken', t.common.statistics],
+    people: ['/familienamen', t.common.people],
+    places: ['/plaatsen', t.common.places],
+    collections: ['/collecties', t.common.collections],
   }
   for (const page of tree?.site.pages || []) routes['page:' + page.id] = ['/pagina/' + page.id, page.title]
   const nav = tree?.site.navigation || ['home']
   return (
     <div data-theme={(!draft && theme) || tree?.site.theme || 'linde'} className="shell">
       <a className="skip" href="#inhoud">
-        Naar de inhoud
+        {t.site.shell.skipToContent}
       </a>
       {draft && (
         <div className="preview">
-          Voorbeeld van het concept · <a href="/beheer">Terug naar beheer</a>
+          {rich(t.site.shell.previewNotice, {
+            link: <a href="/beheer/publiceren">{t.site.shell.previewBack}</a>,
+          })}
         </div>
       )}
-      <header className="mast">
+      <header
+        className="mast"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !menu) return
+          setMenu(false)
+          event.currentTarget.querySelector<HTMLElement>('.burger')?.focus()
+        }}
+      >
         <div className="wrap">
           <Link to="/" className="wordmark">
             <TreeDeciduous strokeWidth={1.6} size={36} />
-            {tree?.site.brand || tree?.site.title || nl.home}
+            {tree?.site.brand || tree?.site.title || t.common.home}
           </Link>
-          <button className="burger btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            {menu ? <X /> : <Menu />}Menu
+          <button
+            className="burger btn"
+            aria-expanded={menu}
+            aria-controls="hoofdmenu"
+            onClick={() => setMenu(!menu)}
+          >
+            {menu ? <X /> : <Menu />}
+            {t.site.shell.menu}
           </button>
-          <nav aria-label="Hoofdnavigatie" className={menu ? 'open' : ''}>
+          <nav id="hoofdmenu" aria-label={t.site.shell.mainNavigation} className={menu ? 'open' : ''}>
             {nav.map(
               (key) =>
                 routes[key] && (
@@ -172,31 +218,35 @@ function App({ session }: { session: Session }) {
             {(!session.magic || session.role === 'admin') && (
               <NavLink className="tool" to="/beheer">
                 <Settings2 size={18} />
-                {nl.admin}
+                {t.common.admin}
               </NavLink>
             )}
             {session.magic &&
+              !(admin && session.role === 'admin') &&
               (session.authenticated ? (
-                <button className="btn" onClick={() => void logout().catch(() => setError(nl.login.error))}>
+                <button className="btn" onClick={() => void logout().catch(() => setError(t.login.error))}>
                   <LogOut size={18} />
-                  {nl.login.logout}
+                  {t.login.logout}
                 </button>
               ) : (
-                <a href="/aanmelden">{nl.login.title}</a>
+                <a href="/aanmelden">{t.login.title}</a>
               ))}
           </nav>
           <Appearance onTheme={setTheme} />
         </div>
       </header>
-      <main className="wrap" id="inhoud">
-        <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
+      <main className="wrap" id="inhoud" tabIndex={-1} ref={main}>
+        <Suspense fallback={<p role="status">{t.common.waiting}</p>}>
           {error ? (
             <section className="entry card">
               <p role="alert">{error}</p>
-              <a href="/">{nl.back}</a>
+              <a href="/">{t.common.back}</a>
             </section>
           ) : !tree ? (
-            <p>{nl.waiting}</p>
+            <p>{t.common.waiting}</p>
           ) : (
             <Routes>
               <Route path="/aanmelden" element={<Navigate to="/" replace />} />
@@ -226,10 +276,10 @@ function App({ session }: { session: Session }) {
       <footer className="wrap">
         <span>
           <BookOpenText size={18} />
-          {tree?.site.title} · Mogelijk gemaakt met Patroniem
+          {t.site.shell.madeWith(tree?.site.title || '')}
         </span>
         <button onClick={() => window.print()}>
-          <Printer size={16} /> Afdrukken
+          <Printer size={16} /> {t.common.print}
         </button>
       </footer>
     </div>

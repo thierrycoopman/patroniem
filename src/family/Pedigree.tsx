@@ -4,8 +4,8 @@ import { Printer } from 'lucide-react'
 import type { Person } from '../model'
 import { ancestors, fullName, lifespan, relation, type Ancestor, type Graph } from './graph'
 import { profile } from './common'
+import { t } from '../locale/index.ts'
 
-const titles = ['Vertrekpunt', 'Ouders', 'Grootouders', 'Overgrootouders', 'Betovergrootouders']
 const innerRadius = 104
 const band = 116
 
@@ -22,7 +22,7 @@ function Fan({ rows, generations }: { rows: Ancestor[]; generations: number }) {
       <svg
         viewBox={[-outer, -outer, outer * 2, outer + 22].join(' ')}
         role="group"
-        aria-label="Kwartierwaaier. Open een naam om de persoon te bekijken. Onder de waaier staat de volledige lijst."
+        aria-label={t.family.pedigree.fanLabel}
       >
         {rows.map(({ number, generation, person }) => {
           const count = 2 ** (generation - 1)
@@ -112,11 +112,13 @@ export function Pedigree({
     <section className="pf-pedigree">
       <div className="pf-toolbar">
         <h2>
-          {fan ? 'Kwartierwaaier' : 'Kwartierstaat'} van {fullName(person)}
+          {fan
+            ? t.family.pedigree.fanTitle(fullName(person))
+            : t.family.pedigree.chartTitle(fullName(person))}
         </h2>
         <div className="pf-tools pf-screen">
           <label>
-            Generaties{' '}
+            {t.family.pedigree.depth}{' '}
             <select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
               {[2, 3, 4, 5].map((level) => (
                 <option value={level} key={level}>
@@ -127,18 +129,14 @@ export function Pedigree({
           </label>
           <button className="pf-action" onClick={() => window.print()}>
             <Printer size={16} />
-            Kwartierstaat afdrukken
+            {fan ? t.family.pedigree.printFan : t.family.pedigree.printChart}
           </button>
         </div>
       </div>
-      <p>
-        Het vertrekpunt is nummer 1. De vader krijgt het dubbele nummer, de moeder één hoger dan de vader.
-      </p>
-      {hasUnnumbered && (
-        <p>Voor sommige ouders is er geen eenduidig kwartiernummer. Bekijk alle ouders via ‘Voorouders’.</p>
-      )}
+      <p className="pf-hint">{t.family.pedigree.hint(fullName(person))}</p>
+      {hasUnnumbered && <p className="pf-hint">{t.family.pedigree.unnumbered}</p>}
       {fan && <Fan rows={rows} generations={depth} />}
-      {titles.map((title, index) => {
+      {t.family.pedigree.generations.map((title, index) => {
         const generation = rows.filter((row) => row.generation === index + 1)
         return (
           generation.length > 0 && (
@@ -155,22 +153,18 @@ export function Pedigree({
                             {fullName(member)}
                           </Link>
                           {child && (
-                            <small>
-                              {relation(child, member)} van {fullName(child)}
-                            </small>
+                            <small>{t.family.relationOf(relation(child, member), fullName(child))}</small>
                           )}
-                          {repeated && <a href={'#kwartier-' + repeated}>Ook op nummer {repeated}</a>}
+                          {repeated && (
+                            <a href={'#kwartier-' + repeated}>{t.family.pedigree.samePerson(repeated)}</a>
+                          )}
                         </span>
                         <span>
                           {(member.birth || member.birthPlace) && (
-                            <small>
-                              Geboren {member.birth} {member.birthPlace}
-                            </small>
+                            <small>{t.family.pedigree.born(member.birth, member.birthPlace)}</small>
                           )}
                           {(member.death || member.deathPlace) && (
-                            <small>
-                              Overleden {member.death} {member.deathPlace}
-                            </small>
+                            <small>{t.family.pedigree.died(member.death, member.deathPlace)}</small>
                           )}
                           {evidence.map((source) => (
                             <small key={source.id}>
