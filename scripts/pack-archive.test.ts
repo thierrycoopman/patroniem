@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, truncateSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  fstatSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test, { type TestContext } from 'node:test'
@@ -33,9 +44,14 @@ test('packages exact fictional bytes into D1-sized parts and can retry a partial
   writeFileSync(input, original)
   const result = invocation(input, output)
   assert.equal(result.status, 0, result.stderr)
-  assert.equal(statSync(output).mode & 0o077, 0)
-
-  const sql = readFileSync(output, 'utf8')
+  const descriptor = openSync(output, 'r')
+  let sql: string
+  try {
+    assert.equal(fstatSync(descriptor).mode & 0o077, 0)
+    sql = readFileSync(descriptor, 'utf8')
+  } finally {
+    closeSync(descriptor)
+  }
   assert.ok(sql.trimEnd().split('\n').at(-1)?.startsWith('INSERT INTO archive_manifest'))
   assert.ok(sql.split('\n').every((line) => Buffer.byteLength(line) <= 100_000))
   assert.ok(!result.stdout.includes(digest))

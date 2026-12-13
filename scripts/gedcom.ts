@@ -1,4 +1,4 @@
-import { closeSync, constants, fstatSync, openSync, readSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, constants, fstatSync, openSync, readSync, writeFileSync } from 'node:fs'
 import {
   branch,
   candidates,
@@ -67,9 +67,6 @@ function id(input: string) {
 }
 
 function open(path: string) {
-  const initial = statSync(path)
-  if (!initial.isFile() || initial.size > maxGedcomBytes)
-    throw new Error('Kies een gewoon bestand van maximaal 64 MB.')
   const descriptor = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK)
   try {
     const stat = fstatSync(descriptor)

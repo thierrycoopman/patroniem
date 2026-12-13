@@ -8,7 +8,6 @@ import {
   openSync,
   readSync,
   rmSync,
-  statSync,
   writeFileSync,
   type Stats,
 } from 'node:fs'
@@ -29,7 +28,6 @@ function originalFile(path: string) {
       throw new ArchiveError('Kies een gewoon GEDCOM-bestand van hoogstens 64 MiB.')
   }
 
-  checkFile(statSync(path))
   const source = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK)
   try {
     const stat = fstatSync(source)
