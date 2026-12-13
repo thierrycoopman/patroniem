@@ -1,3 +1,4 @@
+import { storyCover } from './storyCover'
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight } from 'lucide-react'
@@ -102,7 +103,13 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
         if (type === 'story') {
           const story = tree.stories.find((item) => item.id === ref)
           return (
-            story && link('/verhaal/' + encodeURIComponent(ref), story.title, storyTeaser(story), story.image)
+            story &&
+            link(
+              '/verhaal/' + encodeURIComponent(ref),
+              story.title,
+              storyTeaser(story),
+              storyCover(story, tree),
+            )
           )
         }
         const person = graph.people.get(ref)

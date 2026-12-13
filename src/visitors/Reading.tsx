@@ -29,7 +29,7 @@ function StoryPage({ story, tree }: { story: Story; tree: Tree }) {
       <h1>{story.title}</h1>
       {image && <img src={image} alt="" />}
       <Suspense fallback={<p role="status">{nl.waiting}</p>}>
-        <Article story={story} />
+        <Article story={story} tree={tree} />
       </Suspense>
       {tree.site.branches
         ?.filter((branch) => story.branches?.includes(branch.id))

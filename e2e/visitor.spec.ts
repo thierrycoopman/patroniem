@@ -132,3 +132,32 @@ test('a visitor correction reaches the signed-in inbox and can be resolved there
   await notification.getByRole('button', { name: 'Afgehandeld en verwijderen' }).click()
   await expect(page.getByText('Er zijn geen openstaande meldingen.')).toBeVisible()
 })
+
+test('article photographs link to a reviewed detail and disappear when it is withdrawn', async ({
+  page,
+  baseURL,
+}) => {
+  await login(page.request, baseURL!)
+  const { draft, revision } = await draftState(page.request)
+  const story = draft.stories.find((s) => s.id === 'hoeve')!
+  story.placements = [
+    { type: 'source', ref: 'gezin', detail: 'huwelijk', after: 1 },
+    { type: 'story', ref: 'atelier', after: 2 },
+  ]
+  story.relatedSources = ['gezin']
+  const saved = await saveDraft(page.request, baseURL!, draft, revision)
+  await publish(page.request, baseURL!, saved.revision)
+  await page.goto('/verhaal/hoeve')
+  const photo = page.locator('.article-media a')
+  await expect(photo).toHaveAttribute('href', '/bron/huwelijk')
+  await expect(photo.locator('img')).toHaveAttribute('src', '/familie.webp')
+  await expect(page.locator('.article-copy a[href="/verhaal/atelier"]')).toBeVisible()
+  await expect(page.locator('.reading a[href="/bron/gezin"]')).toHaveCount(0)
+  const current = await draftState(page.request)
+  current.draft.sources.find((s) => s.id === 'huwelijk')!.withdrawn = true
+  await saveDraft(page.request, baseURL!, current.draft, current.revision)
+  await page.reload()
+  await expect(page.locator('.article-copy')).toBeVisible()
+  await expect(photo).toHaveCount(0)
+  await expect(page.locator('.reading a[href="/bron/gezin"]')).toHaveCount(0)
+})
