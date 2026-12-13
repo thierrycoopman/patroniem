@@ -151,6 +151,9 @@
   align-items: start;
   gap: clamp(24px, 4vw, 60px);
 }
+.admin :is(.ad-menu-bar, .ad-help-short) {
+  display: none;
+}
 .admin .ad-nav {
   display: grid;
   gap: 4px;
@@ -391,27 +394,66 @@
   background: var(--green);
 }
 @media (max-width: 900px) {
+  .admin {
+    padding-block-start: 16px;
+  }
+  .admin .ad-top {
+    margin-bottom: 12px;
+    gap: 8px 12px;
+  }
   .admin .ad-layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .admin .ad-menu-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .admin .ad-menu-bar > span {
+    font-weight: 650;
+    min-width: 0;
   }
   .admin .ad-nav {
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    display: none;
+    margin-top: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin .ad-nav-open {
+    display: grid;
   }
 }
 @media (max-width: 650px) {
   .admin .ad-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .admin .ad-nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .admin .ad-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
   }
-  .admin .ad-nav a {
+  .admin .ad-top h1 {
+    grid-column: 1 / -1;
+    gap: 8px;
+    font-size: 1.65rem;
+  }
+  .admin .ad-top .ad-status {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .admin .ad-help-full {
+    display: none;
+  }
+  .admin .ad-help-short {
+    display: inline;
+  }
+  .admin .ad-top .btn {
     gap: 6px;
-    padding: 9px 5px;
-    font-size: 0.91rem;
+    padding-inline: 8px;
   }
-  .admin .ad-nav svg {
-    width: 16px;
+  .admin .ad-nav {
+    grid-template-columns: minmax(0, 1fr);
   }
   .admin fieldset {
     padding: 12px;
@@ -574,7 +616,7 @@
   pointer-events: none;
 }
 @media print {
-  .admin:has(.guide) :is(.ad-top, .ad-nav, .guide-menu, button, a, .ad-main > .ad-note),
+  .admin:has(.guide) :is(.ad-top, .ad-navigation, .guide-menu, button, a, .ad-main > .ad-note),
   .shell:has(.guide) main > button {
     display: none !important;
   }
@@ -602,11 +644,6 @@
   border-top: 1px solid var(--line);
   margin-top: 8px;
   grid-column: 1/-1;
-}
-@media (max-width: 900px) {
-  .admin .menu-heading {
-    display: none;
-  }
 }
 
 .ad-picture {
@@ -714,6 +751,9 @@ html:has(.ad-sticky) {
 }
 /* On a phone or a zoomed screen the save bar must leave room for the form. */
 @media (max-width: 650px) {
+  .admin .ad-form:has(.writer):not(:focus-within) .ad-sticky {
+    position: static;
+  }
   .admin .ad-sticky {
     padding-block: 10px;
     gap: 8px;

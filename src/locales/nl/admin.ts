@@ -664,6 +664,8 @@ export const admin = {
     saveFailed:
       'Opslaan is niet gelukt. Controleer uw internetverbinding en probeer het opnieuw. Uw invoer staat nog op het scherm.',
     helpForScreen: 'Uitleg bij dit scherm',
+    helpShort: 'Uitleg',
+    mobileMenu: 'Menu van Beheer',
     notPublished: 'Nog niet gepubliceerd: nakijken',
     allOnline: 'Alles staat online',
     signOut: 'Afmelden',

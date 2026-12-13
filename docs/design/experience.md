@@ -16,7 +16,7 @@ Each screen should answer three questions at a glance. Whose record am I reading
 
 Start with a person's close family. Keep a second generation within reach, with full evidence one step deeper. A sprawling diagram makes a poor starting point for someone holding a marriage certificate and trying to identify a great-grandmother. A household gives them names, places and dates they can recognise. A diagram earns its space when they want to follow a branch.
 
-Use the family name and an unobtrusive site mark in the header. Public navigation reads **Zoeken**, **Familienamen**, **Plaatsen**, **Verhalen**. Keep **Beheer** separate. In administration, keep a visible **Beheer · Privé** marker with the signed-in identity when shown, the publication state and **Afmelden** in the top bar. Use **Opgeslagen als concept**, **Wacht op nakijken** and **Gepubliceerd** as distinct states with timestamps. The visitor preview renders the actual public data projection.
+Use the family name and an unobtrusive site mark in the header. Public navigation reads **Zoeken**, **Familienamen**, **Plaatsen**, **Verhalen**. Keep **Beheer** separate. In administration, keep a visible **Beheer · Privé** marker with the signed-in identity when shown, the publication state and **Afmelden** in the top bar. Use **Opgeslagen als concept**, **Wacht op nakijken** and **Gepubliceerd** as distinct states with timestamps. The visitor preview renders the actual public data projection. On narrow screens, **Menu** shows the current administration section and opens the grouped navigation. Selecting a destination returns focus to the page content. Escape closes the menu and returns focus to its button.
 
 ## Walk through a family
 

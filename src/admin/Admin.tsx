@@ -6,7 +6,7 @@ import { Guide } from './Guide'
 import { MediaLibrary } from './Editorial'
 import { Images, BookOpenCheck, Archive } from 'lucide-react'
 import { Inbox } from '../Corrections'
-import { Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import {
   BookOpen,
@@ -19,11 +19,13 @@ import {
   LayoutGrid,
   LockKeyhole,
   LogOut,
+  Menu,
   Send,
   Shield,
   Upload,
   Users,
   Wrench,
+  X,
 } from 'lucide-react'
 import * as api from '../adminApi'
 import { nl } from '../nl'
@@ -100,6 +102,78 @@ const headings: Record<string, string> = {
   website: copy.websiteAndAdmin,
 }
 
+function AdminNavigation({
+  section,
+  administrator,
+  usersEnabled,
+  clearFeedback,
+}: {
+  section: string
+  administrator: boolean
+  usersEnabled?: boolean
+  clearFeedback: () => void
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const navigation = useRef<HTMLDivElement>(null)
+  const navigationId = useId()
+  const available = sections.filter(
+    ({ path }) =>
+      (administrator || !['reservekopie', 'meldingen'].includes(path)) &&
+      (path !== 'gebruikers' || (administrator && usersEnabled)),
+  )
+  const current = available.find(({ path }) => path === section)?.label ?? t.admin.shell.unknownScreen
+
+  useEffect(() => {
+    if (!expanded) return
+    function closeOnEscape(event: KeyboardEvent) {
+      const button = toggle.current
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        !navigation.current?.contains(document.activeElement) ||
+        !button?.getClientRects().length
+      )
+        return
+      setExpanded(false)
+      button.focus()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [expanded])
+
+  return (
+    <div className="ad-navigation" ref={navigation}>
+      <div className="ad-menu-bar">
+        <button
+          className="btn"
+          type="button"
+          ref={toggle}
+          aria-expanded={expanded}
+          aria-controls={navigationId}
+          aria-label={t.admin.shell.mobileMenu}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <X size={19} aria-hidden /> : <Menu size={19} aria-hidden />}
+          {t.site.shell.menu}
+        </button>
+        <span>{current}</span>
+      </div>
+      <nav id={navigationId} aria-label={nl.admin} className={expanded ? 'ad-nav ad-nav-open' : 'ad-nav'}>
+        {available.map(({ path, label, icon: Icon }) => (
+          <Fragment key={path}>
+            {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
+            <NavLink end={!path} to={path ? '/beheer/' + path : '/beheer'} onClick={clearFeedback}>
+              <Icon size={20} aria-hidden />
+              {label}
+            </NavLink>
+          </Fragment>
+        ))}
+      </nav>
+    </div>
+  )
+}
+
 export default function Admin({
   onPublish,
   archive,
@@ -158,6 +232,15 @@ export default function Admin({
   }
   const pending = state.publishedRevision !== state.revision
   const administrator = state.role === 'admin'
+  const section = location.pathname.split('/')[2] ?? ''
+  const archiveLink = archive && (
+    <div className="ad-note">
+      <a className="btn primary" href="/api/werkplaats?archief=1" target="_blank" rel="noopener noreferrer">
+        {t.admin.shell.openArchive}
+        <span className="sr-only"> {t.common.newTab}</span>
+      </a>
+    </div>
+  )
   return (
     <div className="admin">
       <div className="ad-top">
@@ -171,11 +254,12 @@ export default function Admin({
           className="btn"
           target="_blank"
           rel="noopener"
-          to={'/beheer/handleiding/' + (help[location.pathname.split('/')[2]] ?? 'begin')}
+          aria-label={t.admin.shell.helpForScreen + ' ' + t.common.newTab}
+          to={'/beheer/handleiding/' + (help[section] ?? 'begin')}
         >
           <BookOpenCheck size={18} />
-          {t.admin.shell.helpForScreen}
-          <span className="sr-only"> {t.common.newTab}</span>
+          <span className="ad-help-full">{t.admin.shell.helpForScreen}</span>
+          <span className="ad-help-short">{t.admin.shell.helpShort}</span>
         </Link>
         <Link to="/beheer/publiceren" className="ad-status">
           {pending ? <Clock3 size={18} /> : <Check size={18} />}
@@ -187,23 +271,13 @@ export default function Admin({
         </button>
       </div>
       <div className="ad-layout">
-        <nav aria-label={nl.admin} className="ad-nav">
-          {sections
-            .filter(
-              ({ path }) =>
-                (administrator || !['reservekopie', 'meldingen'].includes(path)) &&
-                (path !== 'gebruikers' || (administrator && usersEnabled)),
-            )
-            .map(({ path, label, icon: Icon }) => (
-              <Fragment key={path}>
-                {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
-                <NavLink end={!path} to={path ? '/beheer/' + path : '/beheer'} onClick={clearFeedback}>
-                  <Icon size={20} />
-                  {label}
-                </NavLink>
-              </Fragment>
-            ))}
-        </nav>
+        <AdminNavigation
+          key={location.key}
+          section={section}
+          administrator={administrator}
+          usersEnabled={usersEnabled}
+          clearFeedback={clearFeedback}
+        />
         <div className="ad-main">
           {error && (
             <div role="alert">
@@ -264,19 +338,6 @@ export default function Admin({
               </span>
             </p>
           )}
-          {archive && ['/beheer', '/beheer/werkplaats'].includes(location.pathname) && (
-            <div className="ad-note">
-              <a
-                className="btn primary"
-                href="/api/werkplaats?archief=1"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t.admin.shell.openArchive}
-                <span className="sr-only"> {t.common.newTab}</span>
-              </a>
-            </div>
-          )}
           <Routes>
             <Route path="handleiding/:id?" element={<Guide />} />
             <Route path="media" element={<MediaLibrary tree={state.draft} />} />
@@ -303,7 +364,7 @@ export default function Admin({
                 )
               }
             />
-            <Route index element={<Dashboard {...props} />} />
+            <Route index element={<Dashboard {...props} archiveLink={archiveLink} />} />
             {(['people', 'sources', 'stories'] as const).map((kind) => (
               <Route
                 key={kind}
@@ -332,6 +393,7 @@ export default function Admin({
               element={
                 <>
                   <h2>{t.admin.nav.workshop}</h2>
+                  {archiveLink}
                   <p>{t.admin.workshop.intro}</p>
                   <p className="ad-note">
                     <LockKeyhole size={20} />

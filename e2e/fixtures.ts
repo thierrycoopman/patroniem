@@ -133,6 +133,14 @@ export async function openAdmin(page: Page, path = '/beheer') {
   await expect(page.locator('.ad-main')).toBeVisible()
 }
 
+export async function openAdminMenu(page: Page) {
+  const button = page.getByRole('button', { name: 'Menu van Beheer', exact: true })
+  if ((await button.isVisible()) && (await button.getAttribute('aria-expanded')) === 'false') {
+    await button.click()
+  }
+  return page.getByRole('navigation', { name: 'Beheer', exact: true })
+}
+
 export async function login(request: APIRequestContext, baseURL: string) {
   const response = await request.post('/api/session', { headers: { Origin: baseURL } })
   expect(response.ok()).toBe(true)
