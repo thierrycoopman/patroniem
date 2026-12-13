@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-175440)](LICENSE)
 [![CI](https://github.com/thierrycoopman/patroniem/actions/workflows/ci.yml/badge.svg)](https://github.com/thierrycoopman/patroniem/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/thierrycoopman/patroniem/actions/workflows/codeql.yml/badge.svg)](https://github.com/thierrycoopman/patroniem/actions/workflows/codeql.yml)
-[![Node.js 24.2 or newer](https://img.shields.io/badge/Node.js-24.2%2B-376844?logo=nodedotjs&logoColor=white)](package.json)
+[![Node.js 26 or newer](https://img.shields.io/badge/Node.js-26%2B-376844?logo=nodedotjs&logoColor=white)](package.json)
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-C55415?logo=cloudflare&logoColor=white)](docs/architecture/hosting.md)
 [![Human authored](https://img.shields.io/badge/Human-authored-175440)](#contributing-and-license)
 [![AI built](https://img.shields.io/badge/AI-built-485C91)](#contributing-and-license)
@@ -27,7 +27,7 @@ A visitor can start with a grandparent’s name, follow a branch to another town
 
 ## Try the preview
 
-Install **Node.js 24.2 or newer** and npm. From the repository root, run these commands in order.
+Install **Node.js 26 or newer** and npm. From the repository root, run these commands in order.
 
 ```sh
 npm ci
@@ -67,7 +67,7 @@ The editor uses the same [configuration model](docs/architecture/configuration.m
 
 ## Development
 
-Use `npm run dev` for live editing. The local server stores its database in `.local/preview.sqlite` and uploaded files in `.local/media/`.
+Use `nvm use` to select Node 26 if you use nvm. Use `npm run dev` for live editing. The local server stores its database in `.local/preview.sqlite` and uploaded files in `.local/media/`.
 
 | Code                                             | Responsibility                                                                            |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -94,6 +94,8 @@ node scripts/bench-50k.ts
 npm audit --audit-level=high
 git diff --check
 ```
+
+The root build and type checks use TypeScript 7. The private [lint workspace](tooling/lint/package.json) keeps TypeScript 6 for `typescript-eslint` and its `ts-api-utils` dependency, which still use the older compiler API. A single `npm ci` installs both. Remove the workspace and the `ts-api-utils` override together when the linter supports TypeScript 7.
 
 Playwright uses the built site and fictional data. CI installs Chromium with its system dependencies. The release rehearsal repeats the browser suite with `npm run test:e2e -- --repeat-each=2`.
 

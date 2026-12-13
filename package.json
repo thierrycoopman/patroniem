@@ -22,7 +22,7 @@
     "gedcom": "node scripts/gedcom.ts"
   },
   "engines": {
-    "node": ">=24.2.0"
+    "node": ">=26.0.0"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
@@ -34,7 +34,7 @@
     "fflate": "^0.8.4",
     "jose": "^6.3.1",
     "lucide-react": "^1.91.0",
-    "nodemailer": "^10.6.6",
+    "nodemailer": "^10.6.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -44,23 +44,25 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@cloudflare/workers-types": "^5.20261210.1",
-    "@eslint/js": "^9.39.1",
     "@playwright/test": "^1.66.0",
-    "@types/node": "^24",
-    "@types/nodemailer": "^8.0.2",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "ajv": "^8.20.0",
-    "eslint": "^9.39.5",
-    "eslint-plugin-jsx-a11y": "^6.10.2",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.0.0",
+    "eslint": "^10.17.0",
     "parse5": "^8.1.1",
     "prettier": "^3.10.2",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0",
+    "typescript": "~7.0.2",
     "vite": "^8.4.2",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "workspaces": [
+    "tooling/lint"
+  ],
+  "overrides": {
+    "ts-api-utils": {
+      "typescript": "^6.0.3"
+    }
   }
 }

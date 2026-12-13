@@ -191,6 +191,8 @@ test('living, unknown and withdrawn people are omitted together with their links
   expect(names).not.toContain(withdrawn.id)
   expect(data.people.find(({ id }) => id === 'marie')?.partners).toEqual(['jozef'])
   expect(data.sources.some(({ id }) => id === hidden.id)).toBe(false)
+  const response = JSON.stringify(data)
+  for (const id of ['privaat', unknown.id, withdrawn.id]) expect(response).not.toContain(JSON.stringify(id))
   await page.goto('/zoeken?q=ingetrokken-fixture')
   await expect(page.getByText('Geen personen gevonden.')).toBeVisible()
 })

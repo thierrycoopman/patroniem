@@ -27,7 +27,7 @@ if (!apply) {
   )
   process.exit(0)
 }
-let changes = 0
+let changes: number
 if (mode === 'sqlite') {
   const db = new DatabaseSync(target)
   db.exec(authSchema)
