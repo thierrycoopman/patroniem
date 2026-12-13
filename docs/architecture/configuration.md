@@ -41,3 +41,9 @@ The short masthead uses `brand` with `title` as fallback. The optional `introduc
 The site schema defines ordered page blocks and optional homepage highlights. The editor uses [block definitions](../../src/blocks.ts) and local, stable identifiers. Person blocks include profiles, families, trees, timelines and relationships. A text or quote block stores literal text in `ref`. The latest-articles block uses an optional category in `ref`. Directories, search and statistics use an empty string. The public projection strips references to unavailable records.
 
 Article content uses Markdown and a [front matter schema](../../schemas/article.v1.schema.json). The visitor renderer supports the allowed text formatting. Media and genealogical links are managed separately, and approval is managed in the editor. Each saved draft retains its content in the versioned database snapshot. YAML, Markdown and media are available through administrator export. Temporary article and source recovery uses session storage in the active tab and explicit sign-out clears it.
+
+### Article illustrations and links
+
+Use the ordered `placements` list in article metadata. A position of zero precedes the text. A positive `after` counts blank-line-separated text blocks, including headings. Positions beyond the end render last. Items at the same position use list order. Recheck positions after editing the text.
+
+A source entry references a library record. Its optional `detail` opens another source, for example a complete scan behind a crop. Both must be visible. A story entry opens a different article. The server filters references against the current visitor projection. Labels and images come from projected targets, so there is no duplicate caption, HTML, external URL or original file key in the placement. Private editor previews can show pending material. Review the visitor preview before publication.

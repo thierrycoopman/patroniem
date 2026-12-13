@@ -31,3 +31,20 @@ test('plain stories escape Markdown syntax when offered as an article file', () 
   const original = { ...tree.stories[0], format: 'plain' as const, text: '# **Fictief**' }
   assert.equal(readArticle(articleFile(original), tree).text, '\\# \\*\\*Fictief\\*\\*')
 })
+
+test('positioned media and internal story references survive export and are validated', () => {
+  const tree = demo()
+  const original = {
+    ...tree.stories[0],
+    placements: [
+      { type: 'source' as const, after: 1, ref: 'gezin', detail: 'huwelijk' },
+      { type: 'story' as const, after: 2, ref: 'atelier' },
+    ],
+  }
+  const raw = articleFile(original)
+  assert.deepEqual(readArticle(raw, tree).placements, original.placements)
+  for (const invalid of ['after: -1', 'after: 1.2', 'after: 2, url: example'])
+    assert.throws(() => readArticle(raw.replace('after: 1', invalid), tree))
+  for (const id of ['gezin', 'huwelijk', 'atelier'])
+    assert.throws(() => readArticle(raw.replace(id, 'missing'), tree))
+})

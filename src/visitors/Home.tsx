@@ -1,3 +1,4 @@
+import { storyCover } from './storyCover'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import {
@@ -49,8 +50,8 @@ export function Home({ tree }: { tree: Tree }) {
   const { graph, names, places } = useFigures(tree)
   const people = [...graph.people.values()].slice(0, 4)
   const root = people[0]
-  const featured = stories.find((story) => safeImageUrl(story.image))
-  const photo = safeImageUrl(featured?.image)
+  const featured = stories.find((story) => storyCover(story, tree))
+  const photo = featured && storyCover(featured, tree)
   const shortcuts = [
     { label: nl.persons, to: '/zoeken', icon: Users, value: graph.people.size },
     { label: nl.people, to: '/familienamen', icon: BookOpen, value: names },

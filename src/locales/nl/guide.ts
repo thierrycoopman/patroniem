@@ -45,6 +45,7 @@ export const guide = {
         'Kies Verhalen en daarna Verhaal schrijven. Wilt u een bestaand verhaal aanpassen? Kies dan de titel in de lijst.',
         'Geef het verhaal een herkenbare titel. Kies eventueel een foto. Een rubriek, bijvoorbeeld Nieuws of Reünies, en een datum mogen, maar hoeven niet.',
         'Schrijf in het grote tekstvak. Selecteer enkele woorden en kies Vet of Cursief. Klik in een alinea en kies Tussenkop om een lang verhaal in te delen. Met Ongedaan maken zet u een stap terug.',
+        'Open Foto’s, documenten en verhalen in de tekst. Zoek op titel en kies waar het stuk komt. Kies In de tekst plaatsen. Met Aanpassen kiest u eventueel een grotere afbeelding die bij het aanklikken opent. Kijk na een wijziging van de tekst de plaats opnieuw na.',
         'Zoek onder Betrokken personen wie in het verhaal voorkomt. Hoort er een foto of akte bij? Open dan Bronnen en familietakken verbinden en vink ze aan.',
         'Open Voorbeeld: zo lezen bezoekers het verhaal. Lees de tekst na. Vink het vakje ‘Toon dit aan bezoekers’ pas aan als u zeker bent van de privacy en van de rechten op de foto.',
         'Kies Concept opslaan. Wilt u het verhaal op een pagina of op de startpagina zetten? Dat doet u bij Website. Publiceer daarna via Publiceren.',

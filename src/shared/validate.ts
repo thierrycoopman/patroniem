@@ -24,7 +24,7 @@ export interface ImportProfile {
 
 export type ArticleMeta = Pick<
   Tree['stories'][number],
-  'title' | 'category' | 'date' | 'branches' | 'relatedSources'
+  'title' | 'category' | 'date' | 'branches' | 'relatedSources' | 'placements'
 > & {
   people?: string[]
 }
@@ -133,6 +133,24 @@ const story = fields({
   format: optional(choice('plain', 'markdown')),
   branches: optional(ids),
   relatedSources: optional(ids),
+  placements: optional(
+    (value) =>
+      Array.isArray(value) &&
+      value.length <= 500 &&
+      value.every(
+        (item) =>
+          record(item) &&
+          typeof item.after === 'number' &&
+          Number.isInteger(item.after) &&
+          item.after >= 0 &&
+          item.after <= 100000 &&
+          id(item.ref) &&
+          (item.type === 'story'
+            ? item.detail === undefined
+            : item.type === 'source' && optional(id)(item.detail)) &&
+          Object.keys(item).every((k) => ['type', 'ref', 'detail', 'after'].includes(k)),
+      ),
+  ),
   people: ids,
   approved: boolean,
   withdrawn: optional(boolean),
@@ -226,6 +244,10 @@ export function checkReferences(site: Site, data?: Records) {
   for (const row of data.stories) {
     for (const ref of row.people) check(people, ref, '/stories/people')
     for (const ref of row.branches ?? []) check(branches, ref, '/stories/branches')
+    for (const entry of row.placements ?? []) {
+      check(entry.type === 'source' ? sources : stories, entry.ref, '/stories/placements')
+      if (entry.type === 'source' && entry.detail) check(sources, entry.detail, '/stories/placements')
+    }
     for (const ref of row.relatedSources ?? []) check(sources, ref, '/stories/relatedSources')
   }
 }

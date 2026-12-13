@@ -11,11 +11,17 @@ export function articleFile({
   people,
   branches,
   relatedSources,
+  placements,
   text,
   format,
 }: Story) {
   const body = format === 'markdown' ? text : text.replace(/([\\`*_[\]{}()<>#+.!~|-])/g, '\\$1')
-  return '---\n' + stringify({ title, category, date, people, branches, relatedSources }) + '---\n' + body
+  return (
+    '---\n' +
+    stringify({ title, category, date, people, branches, relatedSources, placements }) +
+    '---\n' +
+    body
+  )
 }
 export function readArticle(raw: string, tree: Tree) {
   const lines = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
@@ -41,7 +47,16 @@ function article(tree: Tree, frontmatter: string, body: string) {
     const known = new Set(rows.map(({ id }) => id))
     if (ids?.some((id) => !known.has(id))) throw Error(text.articleReference)
   }
+  for (const entry of meta.placements ?? []) {
+    const targets = entry.type === 'story' ? tree.stories : tree.sources
+    if (
+      !targets.some((t) => t.id === entry.ref) ||
+      (entry.type === 'source' && entry.detail && !tree.sources.some((s) => s.id === entry.detail))
+    )
+      throw Error(text.articleReference)
+  }
   return {
+    placements: meta.placements ?? [],
     title: meta.title,
     category: meta.category ?? '',
     date: meta.date ?? '',

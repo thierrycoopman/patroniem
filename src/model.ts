@@ -41,7 +41,11 @@ export interface Source {
   /** Withdrawn records stay in the draft for provenance but are never published. */
   withdrawn?: boolean
 }
+export type Placement = { after: number } & (
+  { type: 'source'; ref: string; detail?: string } | { type: 'story'; ref: string }
+)
 export interface Story {
+  placements?: Placement[]
   category?: string
   date?: string
   format?: 'markdown' | 'plain'

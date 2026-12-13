@@ -331,7 +331,8 @@
   border-radius: 0.6rem;
 }
 .pf-scan img {
-  width: 100%;
+  width: auto;
+  margin-inline: auto;
   display: block;
 }
 .pf-scan .pf-enlarged {

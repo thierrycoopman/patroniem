@@ -234,7 +234,17 @@ export function project(tree: Tree, current: Tree = tree): Tree {
       approved: true,
       image: allowedImage(story.image),
       people: story.people.slice(),
-      relatedSources: story.relatedSources?.filter((id) => sourceIds.has(id)),
+      placements: story.placements?.flatMap((entry): NonNullable<Story['placements']> => {
+        const { after, ref } = entry
+        if (entry.type === 'story') return storyIds.has(ref) ? [{ after, type: 'story', ref }] : []
+        if (!sourceIds.has(ref) || (entry.detail && !sourceIds.has(entry.detail))) return []
+        return [{ after, type: 'source', ref, detail: entry.detail }]
+      }),
+      relatedSources: story.relatedSources?.filter(
+        (id) =>
+          sourceIds.has(id) &&
+          !story.placements?.some((p) => p.type === 'source' && (p.ref === id || p.detail === id)),
+      ),
       branches: story.branches?.filter((id) => branchIds.has(id)),
     })),
     people: people.map((person) => ({

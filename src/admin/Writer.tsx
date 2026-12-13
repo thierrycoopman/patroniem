@@ -3,9 +3,10 @@ import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { Bold, Italic, Heading2, List, Quote, Undo2, Redo2 } from 'lucide-react'
 import { useEffect } from 'react'
-import type { Story } from '../model'
+import type { Story, Tree } from '../model'
 import { writerText as text } from '../locales/nl/admin'
 import { Field } from './fields'
+import { Placements } from './Placements'
 import { Article } from '../Article'
 import * as t from '../locales/index.ts'
 
@@ -43,10 +44,12 @@ function plainDocument(contents: string) {
 
 export default function Writer({
   story,
+  tree,
   change,
   disabled,
 }: {
   story: Story
+  tree: Tree
   change: (patch: Partial<Story>) => void
   disabled: boolean
 }) {
@@ -127,9 +130,10 @@ export default function Writer({
         </div>
         <EditorContent editor={editor} />
       </div>
+      <Placements story={story} tree={tree} disabled={disabled} change={change} />
       <details>
         <summary>{t.admin.writer.preview}</summary>
-        <Article story={story} />
+        <Article story={story} tree={tree} />
       </details>
     </>
   )
