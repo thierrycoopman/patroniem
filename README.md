@@ -2,6 +2,8 @@
 
 [![Status: Preview](https://img.shields.io/badge/status-preview-976526)](docs/roadmap.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-175440)](LICENSE)
+[![CI](https://github.com/thierrycoopman/patroniem/actions/workflows/ci.yml/badge.svg)](https://github.com/thierrycoopman/patroniem/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/thierrycoopman/patroniem/actions/workflows/codeql.yml/badge.svg)](https://github.com/thierrycoopman/patroniem/actions/workflows/codeql.yml)
 [![Node.js 24.2 or newer](https://img.shields.io/badge/Node.js-24.2%2B-376844?logo=nodedotjs&logoColor=white)](package.json)
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-C55415?logo=cloudflare&logoColor=white)](docs/architecture/hosting.md)
 [![Human authored](https://img.shields.io/badge/Human-authored-175440)](#contributing-and-license)
@@ -79,7 +81,10 @@ npm run check
 npm test
 npm run build
 uv run scripts/check-examples.py
+npm run test:e2e
 ```
+
+`npm run test:e2e` runs the Playwright suite against the built preview (run `npx playwright install chromium` once if Chromium is not installed locally).
 
 The [roadmap](docs/roadmap.md) distinguishes planned work from the current preview. Design notes cover the [visitor and editor experience](docs/design/experience.md), [themes](docs/design/themes.md) and [GEDCOM architecture](docs/architecture/gedcom.md).
 
