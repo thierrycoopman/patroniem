@@ -1,3 +1,4 @@
+import { Login, logout, type Session } from './Login'
 import { Appearance } from './ui/Appearance'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -11,7 +12,7 @@ import {
   useLocation,
   useNavigationType,
 } from 'react-router'
-import { BookOpenText, Menu, TreeDeciduous, Settings2, X, Printer } from 'lucide-react'
+import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Printer } from 'lucide-react'
 import '@fontsource-variable/source-serif-4/index.css'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
@@ -26,7 +27,7 @@ const Admin = lazy(() => import('./admin/Admin'))
 
 function Access({ onPublish }: { onPublish: () => void }) {
   const [leaving, setLeaving] = useState(false)
-  const [session, setSession] = useState<{ authenticated: boolean; local: boolean; archive?: boolean }>()
+  const [session, setSession] = useState<Session>()
   const [error, setError] = useState('')
   async function check(method = 'GET') {
     try {
@@ -42,6 +43,8 @@ function Access({ onPublish }: { onPublish: () => void }) {
   }, [])
   if (error) return <p role="alert">{error}</p>
   if (!session) return <p>{t.common.waiting}</p>
+  if (session.magic && session.role !== 'admin')
+    return session.authenticated ? <p>{t.login.denied}</p> : <Login token={null} />
   if (!session.authenticated)
     return (
       <section className="entry card">
@@ -61,11 +64,16 @@ function Access({ onPublish }: { onPublish: () => void }) {
     )
   return (
     <Admin
+      usersEnabled={session.magic}
       onPublish={onPublish}
       archive={session.archive}
       leaving={leaving}
       signOut={async () => {
         setLeaving(true)
+        if (session.magic) {
+          await logout().catch(() => setError(t.login.error))
+          return
+        }
         for (const key of Object.keys(sessionStorage))
           if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
         if (session.local) {
@@ -77,7 +85,32 @@ function Access({ onPublish }: { onPublish: () => void }) {
   )
 }
 
-function App() {
+const loginToken =
+  location.pathname === '/aanmelden' ? new URLSearchParams(location.hash.slice(1)).get('token') : null
+if (loginToken) history.replaceState(null, '', '/aanmelden')
+
+function Entry() {
+  const [session, setSession] = useState<Session>()
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    if (loginToken) return
+    fetch('/api/session', { cache: 'no-store' })
+      .then((response) => {
+        if (!response.ok) throw Error()
+        return response.json()
+      })
+      .then(setSession)
+      .catch(() => setError(true))
+  }, [])
+  if (error) return <p role="alert">{t.login.error}</p>
+  if (loginToken) return <Login token={loginToken} />
+  if (!session) return <p>{t.common.waiting}</p>
+  if (session.magic && !session.authenticated && (session.inviteOnly || location.pathname === '/aanmelden'))
+    return <Login token={null} />
+
+  return <App session={session} />
+}
+function App({ session }: { session: Session }) {
   const { pathname } = useLocation()
   const navigation = useNavigationType()
   const [tree, setTree] = useState<Tree>()
@@ -182,10 +215,22 @@ function App() {
                   </NavLink>
                 ),
             )}
-            <NavLink className="tool" to="/beheer">
-              <Settings2 size={18} />
-              {t.common.admin}
-            </NavLink>
+            {(!session.magic || session.role === 'admin') && (
+              <NavLink className="tool" to="/beheer">
+                <Settings2 size={18} />
+                {t.common.admin}
+              </NavLink>
+            )}
+            {session.magic &&
+              !(admin && session.role === 'admin') &&
+              (session.authenticated ? (
+                <button className="btn" onClick={() => void logout().catch(() => setError(t.login.error))}>
+                  <LogOut size={18} />
+                  {t.login.logout}
+                </button>
+              ) : (
+                <a href="/aanmelden">{t.login.title}</a>
+              ))}
           </nav>
           <Appearance onTheme={setTheme} />
         </div>
@@ -204,6 +249,7 @@ function App() {
             <p>{t.common.waiting}</p>
           ) : (
             <Routes>
+              <Route path="/aanmelden" element={<Navigate to="/" replace />} />
               <Route path="/" element={<Home tree={tree} />} />
               {['/werkplaats', '/werkplaats.html'].map((path) => (
                 <Route key={path} path={path} element={<Navigate replace to="/beheer/werkplaats" />} />
@@ -241,6 +287,6 @@ function App() {
 }
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
-    <App />
+    <Entry />
   </BrowserRouter>,
 )

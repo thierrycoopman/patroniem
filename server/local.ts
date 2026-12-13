@@ -1,3 +1,6 @@
+import { membership } from './membership.ts'
+import { authSchema } from './auth-schema.ts'
+import { smtpMailer } from './smtp.ts'
 import { server } from '../src/locale/nl/server.ts'
 import { media } from './media.ts'
 import { writeFileSync } from 'node:fs'
@@ -10,9 +13,29 @@ import { resolve, extname } from 'node:path'
 import { api, type Store, type Revision } from './api.ts'
 import { demo } from './demo.ts'
 
-mkdirSync('.local/media', { recursive: true })
-mkdirSync('.local', { recursive: true })
-const db = new DatabaseSync(process.env.PATRONIEM_TEST === '1' ? ':memory:' : '.local/preview.sqlite')
+const hosted = process.argv.includes('--hosted')
+const { SITE_URL, SITE_ACCESS, SMTP_URL, EMAIL_FROM } = process.env
+if (
+  hosted &&
+  (!SITE_URL ||
+    new URL(SITE_URL).origin !== SITE_URL ||
+    !SITE_URL.startsWith('https://') ||
+    !SITE_ACCESS ||
+    !['invite-only', 'public'].includes(SITE_ACCESS) ||
+    !SMTP_URL ||
+    !EMAIL_FROM)
+)
+  throw Error('Hosted mode requires SITE_URL (HTTPS origin), SITE_ACCESS, SMTP_URL and EMAIL_FROM')
+const directory = hosted ? '.local/hosted' : '.local'
+mkdirSync(directory + '/media', { recursive: true })
+const db = new DatabaseSync(
+  hosted
+    ? directory + '/site.sqlite'
+    : process.env.PATRONIEM_TEST === '1'
+      ? ':memory:'
+      : '.local/preview.sqlite',
+)
+if (hosted) db.exec(authSchema)
 db.exec(
   'CREATE TABLE IF NOT EXISTS versions(id INTEGER PRIMARY KEY, label TEXT, date TEXT, live INTEGER, data TEXT)',
 )
@@ -56,7 +79,7 @@ const store: Store = {
     return result.changes === 1
   },
 }
-if (!(await store.read()))
+if (!hosted && !(await store.read()))
   await store.insert({
     id: 1,
     label: server.revision.example,
@@ -69,16 +92,16 @@ const cookie = 'patroniem=' + token
 export async function handle(req: IncomingMessage, res: ServerResponse) {
   try {
     const host = req.headers.host || ''
-    const origin = 'http://' + host
+    const origin = hosted ? SITE_URL! : 'http://' + host
     if (
-      !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ||
+      (hosted ? host !== new URL(origin).host : !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) ||
       (req.method !== 'GET' && req.headers.origin !== origin)
     ) {
       res.writeHead(403).end()
       return
     }
     const url = new URL(req.url!, origin)
-    if (url.pathname === '/api/session') {
+    if (!hosted && url.pathname === '/api/session') {
       const loggedIn = req.headers.cookie?.split('; ').includes(cookie) ?? false
       const login = req.method === 'POST'
       if (login) res.setHeader('Set-Cookie', cookie + '; HttpOnly; SameSite=Strict; Path=/')
@@ -87,18 +110,6 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       res
         .writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
         .end(JSON.stringify({ local: true, authenticated: login || loggedIn }))
-      return
-    }
-    if (url.pathname === '/api/werkplaats') {
-      if (!req.headers.cookie?.split('; ').includes(cookie)) {
-        res.writeHead(401).end(server.signInRequired)
-        return
-      }
-      if (url.searchParams.has('download'))
-        res.setHeader('Content-Disposition', 'attachment; filename="Patroniem-werkplaats.html"')
-      res
-        .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' })
-        .end(readFileSync('build/werkplaats.html'))
       return
     }
     if (url.pathname.startsWith('/api/')) {
@@ -114,17 +125,69 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       }
       const request = new Request(url, {
         method: req.method,
-        headers: { 'Content-Type': req.headers['content-type'] || '' },
+        headers: {
+          'Content-Type': req.headers['content-type'] || '',
+          Cookie: req.headers.cookie || '',
+          Origin: req.headers.origin || '',
+        },
         body: parts.length ? Buffer.concat(parts) : undefined,
       })
-      const auth = req.headers.cookie?.split('; ').includes(cookie) ?? false
+      let auth = req.headers.cookie?.split('; ').includes(cookie) ?? false
+      if (hosted) {
+        const result = await membership(
+          request,
+          {
+            async all<T>(sql: string, ...args: (string | number)[]) {
+              return db.prepare(sql).all(...args) as T[]
+            },
+            async first<T>(sql: string, ...args: (string | number)[]) {
+              return (db.prepare(sql).get(...args) as T | undefined) ?? null
+            },
+            async run(sql, ...args) {
+              return Number(db.prepare(sql).run(...args).changes)
+            },
+          },
+          {
+            origin,
+            access: SITE_ACCESS!,
+            ip: String(req.headers['x-real-ip'] || req.socket.remoteAddress),
+            send: smtpMailer(SMTP_URL!, EMAIL_FROM!),
+            waitUntil: (p) => void p.catch(() => console.error('Authentication task failed')),
+          },
+        )
+        if (result instanceof Response) {
+          res
+            .writeHead(result.status, Object.fromEntries(result.headers))
+            .end(Buffer.from(await result.arrayBuffer()))
+          return
+        }
+        auth = result
+      }
+      if (url.pathname === '/api/werkplaats') {
+        if (!auth) {
+          res.writeHead(401).end(server.signInRequired)
+          return
+        }
+        if (url.searchParams.has('download'))
+          res.setHeader('Content-Disposition', 'attachment; filename="Patroniem-werkplaats.html"')
+        res
+          .writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'private, no-store',
+          })
+          .end(readFileSync('build/werkplaats.html'))
+        return
+      }
+
       const result = url.pathname.startsWith('/api/media/')
         ? await media(request, store, auth, {
             async get(key) {
-              return existsSync('.local/media/' + key) ? readFileSync('.local/media/' + key) : null
+              return existsSync(directory + '/media/' + key)
+                ? readFileSync(directory + '/media/' + key)
+                : null
             },
             async put(key, bytes) {
-              writeFileSync('.local/media/' + key, bytes)
+              writeFileSync(directory + '/media/' + key, bytes)
             },
           })
         : url.pathname === '/api/corrections'

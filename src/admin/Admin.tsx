@@ -1,3 +1,4 @@
+import { Users as UserManagement } from './Users'
 import { Guide } from './Guide'
 import { MediaLibrary } from './Editorial'
 import { Images, BookOpenCheck, Archive } from 'lucide-react'
@@ -62,6 +63,7 @@ const sections = [
   { path: 'media', label: t.admin.nav.media, icon: Images },
   { path: 'bronnen', label: t.common.sources, icon: FileText },
   { path: 'website', label: t.admin.nav.website, icon: Globe2 },
+  { path: 'gebruikers', label: t.users.title, icon: Users },
   { path: 'meldingen', label: t.admin.nav.corrections, icon: InboxIcon },
   { path: 'geschiedenis', label: t.admin.nav.versions, icon: History },
   { path: 'reservekopie', label: t.admin.nav.backup, icon: Archive },
@@ -386,11 +388,13 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
 export default function Admin({
   onPublish,
   archive,
+  usersEnabled,
   signOut,
   leaving,
 }: {
   onPublish: () => void
   archive?: boolean
+  usersEnabled?: boolean
   signOut: () => void
   leaving: boolean
 }) {
@@ -437,6 +441,7 @@ export default function Admin({
     busy,
     save: (tree, label) => action(() => api.save(tree, state.revision, label), t.common.saved),
   }
+  const navigation = usersEnabled ? sections : sections.filter((section) => section.path !== 'gebruikers')
   const pending = state.publishedRevision !== state.revision
   return (
     <div className="admin">
@@ -468,7 +473,7 @@ export default function Admin({
       </div>
       <div className="ad-layout">
         <nav aria-label={t.common.admin} className="ad-nav">
-          {sections.map(({ path, label, icon: Icon }) => (
+          {navigation.map(({ path, label, icon: Icon }) => (
             <Fragment key={path}>
               {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
               <NavLink
@@ -566,6 +571,7 @@ export default function Admin({
                 </>
               }
             />
+            {usersEnabled && <Route path="gebruikers" element={<UserManagement />} />}
             <Route path="meldingen" element={<Inbox people={state.draft.people} />} />
             <Route
               path="geschiedenis"

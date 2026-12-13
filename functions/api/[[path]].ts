@@ -1,5 +1,5 @@
 import { media } from '../../server/media'
-import type { R2Bucket } from '@cloudflare/workers-types'
+import type { R2Bucket, SendEmail } from '@cloudflare/workers-types'
 import { encodeSnapshot, decodeSnapshot } from '../../server/snapshot'
 import { archivePage, archiveChunks } from '../../server/archive'
 import workshop from '../../build/workshop.generated.js'
@@ -10,7 +10,16 @@ import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { api, type Revision, type Store } from '../../server/api'
 import { demo } from '../../server/demo'
 
-interface Environment {
+import { membership } from '../../server/membership'
+import { cloudflareMailer, emailMessage } from '../../server/mail'
+export interface Environment {
+  AUTH_MODE?: string
+  SITE_URL?: string
+  SITE_ACCESS?: string
+  EMAIL_FROM?: string
+  EMAIL_API_TOKEN?: string
+  CLOUDFLARE_ACCOUNT_ID?: string
+  EMAIL?: SendEmail
   MEDIA?: R2Bucket
   PRIVATE_ARCHIVE?: string
   DB?: D1Database
@@ -70,12 +79,80 @@ async function authorised(req: Request, env: Environment) {
   }
 }
 
-export async function onRequest({ request, env }: { request: Request; env: Environment }) {
+export async function onRequest({
+  request,
+  env,
+  waitUntil,
+}: {
+  request: Request
+  env: Environment
+  waitUntil: (p: Promise<void>) => void
+}) {
   const url = new URL(request.url)
   const headers = { 'Cache-Control': 'private, no-store' }
   if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin)
     return new Response('Geen toegang.', { status: 403, headers })
-  const authenticated = url.pathname === '/api/tree' ? false : await authorised(request, env)
+  let authenticated = false
+  if (env.AUTH_MODE === 'magic-link') {
+    const db = env.DB
+    if (
+      !db ||
+      !env.SITE_URL ||
+      !env.SITE_ACCESS ||
+      !env.EMAIL_FROM ||
+      (!env.EMAIL && (!env.EMAIL_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID))
+    )
+      return new Response(null, { status: 503, headers })
+    const binding = env.EMAIL
+    try {
+      const result = await membership(
+        request,
+        {
+          async all<T>(sql: string, ...args: (string | number)[]) {
+            return (
+              await db
+                .prepare(sql)
+                .bind(...args)
+                .all<T>()
+            ).results
+          },
+          first: (sql, ...args) =>
+            db
+              .prepare(sql)
+              .bind(...args)
+              .first(),
+          run: async (sql, ...args) =>
+            (
+              await db
+                .prepare(sql)
+                .bind(...args)
+                .run()
+            ).meta.changes,
+        },
+        {
+          origin: env.SITE_URL,
+          access: env.SITE_ACCESS,
+          archive: env.PRIVATE_ARCHIVE === '1',
+          ip: request.headers.get('CF-Connecting-IP') || 'unknown',
+          waitUntil,
+          send: binding
+            ? async (email, link) => {
+                const delivery = await binding.send(emailMessage(email, link, env.EMAIL_FROM!))
+                if (!delivery.messageId) throw Error('Delivery failed')
+              }
+            : cloudflareMailer(env),
+        },
+      )
+      if (result instanceof Response) return result
+      authenticated = result
+    } catch {
+      return new Response(null, { status: 503, headers })
+    }
+  } else {
+    if ((env.AUTH_MODE && env.AUTH_MODE !== 'cloudflare-access') || env.SITE_ACCESS === 'invite-only')
+      return new Response(null, { status: 503, headers })
+    authenticated = url.pathname !== '/api/tree' && (await authorised(request, env))
+  }
   if (url.pathname === '/api/session') {
     return Response.json(
       { authenticated, local: false, archive: authenticated && env.PRIVATE_ARCHIVE === '1' },

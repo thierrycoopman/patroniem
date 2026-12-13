@@ -975,6 +975,36 @@ footer button {
   }
 }
 
+.entry.login {
+  max-width: 460px;
+  margin-block: clamp(32px, 12vh, 128px);
+  padding: clamp(20px, 5vw, 36px);
+}
+.login form,
+.login label {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.login label {
+  font-weight: 600;
+  gap: 6px;
+}
+.login input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  padding: 12px;
+  border-radius: 8px;
+  font-weight: 400;
+}
+.login svg,
+.login a {
+  color: var(--green);
+}
+.login a {
+  text-decoration: underline;
+}
 .finder-tip {
   color: var(--muted);
   font-size: 0.92rem;
