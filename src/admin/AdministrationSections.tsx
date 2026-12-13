@@ -1,3 +1,4 @@
+import { common } from '../locales/nl/common.ts'
 import { adminCopy as copy } from '../locales/nl/admin'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -136,6 +137,7 @@ export function Publication({ state, busy, activate }: Section & { activate: () 
       <p>{summary || copy.previewUnavailable}</p>
       <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">
         <Eye size={18} /> {copy.openPreview}
+        <span className="sr-only"> {common.newTab}</span>
       </a>
       {state.revision === state.publishedRevision ? (
         <p>{copy.latestOnline}</p>

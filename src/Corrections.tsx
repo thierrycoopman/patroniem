@@ -6,6 +6,7 @@ import { visitor } from './locales/nl/visitor'
 import { nl } from './nl'
 
 const labels = visitor.correction
+import * as t from './locales/index.ts'
 
 export function Suggestion({ person }: { person: Person }) {
   const [message, setMessage] = useState('')
@@ -14,9 +15,9 @@ export function Suggestion({ person }: { person: Person }) {
   const submitting = useRef(false)
   return (
     <details className="correction pf-screen">
-      <summary>{labels.title}</summary>
+      <summary>{t.site.corrections.summary}</summary>
       {sent ? (
-        <p role="status">{labels.sent}</p>
+        <p role="status">{t.site.corrections.sent}</p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -44,27 +45,34 @@ export function Suggestion({ person }: { person: Person }) {
               if (!response.ok) throw new Error(labels.error)
               setSent(true)
             } catch {
-              setMessage(labels.error)
+              setMessage(t.site.corrections.notSent)
             } finally {
               submitting.current = false
               setSending(false)
             }
           }}
         >
-          <p>{labels.privacy}</p>
+          <p>{t.site.corrections.privacy}</p>
           <label>
-            {labels.kind}
+            {t.site.corrections.kind}
             <select name="kind">
-              <option value="Verbetering">{labels.improvement}</option>
-              <option value="Verwijdering">{labels.removal}</option>
+              <option value="Verbetering">{t.site.corrections.kindImprove}</option>
+              <option value="Verwijdering">{t.site.corrections.kindRemove}</option>
             </select>
           </label>
           <label>
-            {labels.question(fullName(person))}
-            <textarea required minLength={5} maxLength={1500} name="text" rows={4} />
+            {t.site.corrections.whatShouldChange(fullName(person))}
+            <textarea
+              required
+              minLength={5}
+              maxLength={1500}
+              name="text"
+              rows={4}
+              placeholder={t.site.corrections.textPlaceholder}
+            />
           </label>
-          <button type="submit" className="btn primary" disabled={sending}>
-            {labels.submit}
+          <button className="btn primary" disabled={sending}>
+            {sending ? t.site.corrections.sending : t.site.corrections.send}
           </button>
           {message && <p role="alert">{message}</p>}
         </form>
@@ -134,7 +142,8 @@ export function Inbox({ people }: { people: Person[] }) {
 
   return (
     <>
-      <h2>{labels.inbox}</h2>
+      <h2>{t.site.corrections.inbox.title}</h2>
+      <p>{t.site.corrections.inbox.intro}</p>
       {error && <p role="alert">{error}</p>}
       {!items && !error && <p role="status">{nl.waiting}</p>}
       {!items && error && (
@@ -152,16 +161,18 @@ export function Inbox({ people }: { people: Person[] }) {
       {items?.length === 0 && <p>{labels.empty}</p>}
       {items?.map((item) => {
         const person = people.find((p) => p.id === item.personId)
-        const kind = item.kind === 'Verbetering' ? labels.improvement : labels.removal
         return (
           <article className="card" key={item.id}>
             <strong>
-              {kind} · {new Date(item.date).toLocaleDateString('nl-BE')}
+              {t.site.corrections.inbox.heading(
+                item.kind === 'Verwijdering',
+                new Date(item.date).toLocaleDateString('nl-BE', { dateStyle: 'long' }),
+              )}
             </strong>
             <p>
               {person ? (
                 <Link to={'/beheer/personen/' + encodeURIComponent(person.id)}>
-                  {labels.edit(fullName(person))}
+                  {t.site.corrections.inbox.openPerson(fullName(person))}
                 </Link>
               ) : (
                 item.personId

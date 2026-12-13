@@ -1,5 +1,6 @@
 import { adminCopy as copy } from '../locales/nl/admin'
 import { BlockEditor } from './Blocks'
+import * as t from '../locales/index.ts'
 import { checkReferences } from '../shared/validate'
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Download, Plus, X } from 'lucide-react'
@@ -275,6 +276,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
         )}
         {section === 'menu' && (
           <>
+            <p>{t.adminSite.settings.menu.intro}</p>
             {site.navigation.map((target, i) => (
               <div key={target} className="ad-paired">
                 <span>{names[target]}</span>
@@ -285,7 +287,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                     disabled={!i}
                     onClick={() => swap(i, -1)}
                   >
-                    <ArrowUp size={18} />
+                    <ArrowUp size={18} /> {t.adminSite.order.up}
                   </button>
                   <button
                     className="ad-icon"
@@ -293,19 +295,23 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                     disabled={i === site.navigation.length - 1}
                     onClick={() => swap(i, 1)}
                   >
-                    <ArrowDown size={18} />
+                    <ArrowDown size={18} /> {t.adminSite.order.down}
                   </button>
                   <button
                     className="ad-icon"
-                    aria-label={names[target] + copy.removeSuffix}
+                    aria-label={t.adminSite.settings.menu.removeLabel(names[target])}
+                    title={t.adminSite.settings.menu.removeTitle}
                     disabled={site.navigation.length === 1}
                     onClick={() => update({ navigation: site.navigation.filter((item) => item !== target) })}
                   >
-                    <X size={18} />
+                    <X size={18} /> {t.adminSite.settings.menu.remove}
                   </button>
                 </div>
               </div>
             ))}
+            {Object.keys(names).some((target) => !site.navigation.includes(target)) && (
+              <h3>{t.adminSite.settings.menu.notInMenu}</h3>
+            )}
             {Object.keys(names)
               .filter((target) => !site.navigation.includes(target))
               .map((target) => (
@@ -315,7 +321,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                   onClick={() => update({ navigation: [...site.navigation, target] })}
                 >
                   <Plus size={18} />
-                  {names[target]}
+                  {t.adminSite.settings.menu.add(names[target])}
                 </button>
               ))}
           </>
@@ -382,14 +388,16 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
             {checked && <p role="status">{copy.settingsValid}</p>}
           </>
         )}
-        {error && <p role="alert">{error}</p>}
-        <div className="ad-actions">
+        <div className="ad-actions ad-sticky">
+          {error && <p role="alert">{error}</p>}
           <button className="btn primary" disabled={busy} onClick={() => void check(true)}>
             {copy.saveDraft}
           </button>
           <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">
             {copy.savedPreview}
+            <span className="sr-only"> {t.common.newTab}</span>
           </a>
+          <small>{t.adminSite.settings.previewHint}</small>
         </div>
       </div>
     </>

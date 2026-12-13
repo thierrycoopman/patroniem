@@ -44,6 +44,10 @@ The Function verifies the signed `Cf-Access-Jwt-Assertion` header and uses the e
 
 Set a Cloudflare WAF rate limiting rule for correction submissions on the visitor zone. Match `POST /api/corrections` where the plan supports method matching. On a path-only plan, test how the rule affects moderation on the staff hostname. Choose thresholds using staging traffic and confirm that ordinary submissions still reach the inbox. Review reachability through alternate hostnames when applying the rule. The app also caps individual submissions and the pending inbox. [Rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/) · [Pages alternate hostnames](https://developers.cloudflare.com/pages/platform/known-issues/)
 
+## Optional email login
+
+See [invite-only access](email-login.md) and the [operator checklist](email-login-cloudflare.md) for staging on Pages, Workers or hosted Node. Apply the publication migrations above and the additive login schema before enabling email login. Cloudflare Access remains the default for existing Pages installations. The email account list has reader and administrator roles. The Access allowlists support editors as well as administrators.
+
 ## Load an optional private research archive
 
 Apply the archive migration and use the packager from a trusted private workspace. It validates one original GEDCOM file up to 64 MiB, preserves the original bytes, verifies the gzip round trip against SHA-256, and writes D1-ready SQL with 70 KiB gzip parts. The manifest is emitted after the numbered chunks. A new digest becomes active when its manifest is imported. Reapplying an import for a completed digest preserves its chunks and activation date. Retrying an incomplete import replaces orphan chunks for that digest. The packager creates a new file with owner-only permissions on filesystems that support them. Keep both inputs and outputs out of Git, logs and support tickets. [Archive packager](../../scripts/pack-archive.ts)

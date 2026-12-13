@@ -113,14 +113,18 @@ test('discovers collections, places, surnames and public-only statistics', async
 
 test('a visitor correction reaches the signed-in inbox and can be resolved there', async ({ page }) => {
   await page.goto('/persoon/marie')
-  await page.getByText('Een verbetering of verwijdering aanvragen', { exact: true }).click()
-  await page.getByLabel(/Wat wilt u laten aanpassen aan Marie/).fill(syntheticNote)
-  await page.getByRole('button', { name: 'Melding indienen' }).click()
-  await expect(page.getByRole('status')).toContainText('Uw melding is voorgelegd aan de beheerder.')
+  await page
+    .getByText('Klopt er iets niet? Meld een fout of vraag een verwijdering aan', { exact: true })
+    .click()
+  await page.getByLabel(/Wat moet er veranderen bij Marie/).fill(syntheticNote)
+  await page.getByRole('button', { name: 'Melding versturen' }).click()
+  await expect(page.locator('.correction').getByRole('status')).toContainText(
+    'De beheerder heeft uw melding ontvangen',
+  )
   await openAdmin(page, '/beheer/meldingen')
   const notification = page.locator('article').filter({ hasText: syntheticNote })
   await expect(notification).toBeVisible()
-  await expect(notification.getByRole('link', { name: 'Marie de Wilde bewerken' })).toHaveAttribute(
+  await expect(notification.getByRole('link', { name: 'Fiche van Marie de Wilde openen' })).toHaveAttribute(
     'href',
     '/beheer/personen/marie',
   )

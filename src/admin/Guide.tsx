@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { ArrowRight, Printer } from 'lucide-react'
 import { SearchBox } from './fields'
 import { simplify } from '../shared/format'
+import * as t from '../locales/index.ts'
 import { guideLessons } from '../locales/nl/admin'
 
 export function Guide() {
@@ -60,6 +61,19 @@ export function Guide() {
           </Link>
         </article>
       ))}
+      {!selected && (
+        <section className="guide-words">
+          <h3>{t.guide.glossaryHeading}</h3>
+          <dl>
+            {t.guide.glossary.map(([word, meaning]) => (
+              <div key={word}>
+                <dt>{word}</dt>
+                <dd>{meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
     </div>
   )
 }

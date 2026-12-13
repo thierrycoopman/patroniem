@@ -1,8 +1,9 @@
 import type { Person, Source, Tree } from '../model'
 import { simplify } from '../shared/format.ts'
+import { family } from '../locales/nl/family.ts'
 
 export function fullName(person: Person) {
-  return [person.first, person.last].filter(Boolean).join(' ') || 'Naam onbekend'
+  return [person.first, person.last].filter(Boolean).join(' ') || family.nameUnknown
 }
 
 function yearMatch(date: string) {
@@ -28,9 +29,9 @@ export function lifespan(person: Person) {
 export const searchText = simplify
 
 export function relation(from: Person, to: Person) {
-  if (from.parents.includes(to.id)) return to.sex === 'M' ? 'Vader' : to.sex === 'F' ? 'Moeder' : 'Ouder'
-  if (to.parents.includes(from.id)) return to.sex === 'M' ? 'Zoon' : to.sex === 'F' ? 'Dochter' : 'Kind'
-  return 'Partner'
+  if (from.parents.includes(to.id)) return family.relation.parent[to.sex] ?? family.relation.parent.U
+  if (to.parents.includes(from.id)) return family.relation.child[to.sex] ?? family.relation.child.U
+  return family.relation.partner
 }
 
 const monthNames = [

@@ -1,4 +1,7 @@
 import { adminCopy as copy } from '../locales/nl/admin'
+import * as t from '../locales/index.ts'
+import { rich } from '../locales/rich.tsx'
+import { Users as UserManagement } from './Users'
 import { Guide } from './Guide'
 import { MediaLibrary } from './Editorial'
 import { Images, BookOpenCheck, Archive } from 'lucide-react'
@@ -15,6 +18,7 @@ import {
   History,
   LayoutGrid,
   LockKeyhole,
+  LogOut,
   Send,
   Shield,
   Upload,
@@ -81,11 +85,12 @@ const sections = [
   { path: 'inlezen', label: copy.importFile, icon: Upload },
   { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench },
   { path: 'verhalen', label: nl.stories, icon: BookOpen },
-  { path: 'media', label: copy.media, icon: Images },
+  { path: 'media', label: t.admin.nav.media, icon: Images },
   { path: 'bronnen', label: copy.sources, icon: FileText },
   { path: 'website', label: copy.website, icon: Globe2 },
+  { path: 'gebruikers', label: t.users.title, icon: Users },
   { path: 'meldingen', label: copy.inbox, icon: Shield },
-  { path: 'geschiedenis', label: copy.history, icon: History },
+  { path: 'geschiedenis', label: t.admin.nav.versions, icon: History },
   { path: 'reservekopie', label: copy.backups, icon: Archive },
   { path: 'publiceren', label: copy.publish, icon: Send },
 ]
@@ -95,7 +100,19 @@ const headings: Record<string, string> = {
   website: copy.websiteAndAdmin,
 }
 
-export default function Admin({ onPublish, archive }: { onPublish: () => void; archive?: boolean }) {
+export default function Admin({
+  onPublish,
+  archive,
+  usersEnabled,
+  signOut,
+  leaving,
+}: {
+  onPublish: () => void
+  archive?: boolean
+  usersEnabled?: boolean
+  signOut: () => void
+  leaving: boolean
+}) {
   const {
     state,
     generation,
@@ -122,6 +139,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
             {error.code === 'session-expired' ? (
               <a className="btn" href="/beheer" target="_blank" rel="noopener">
                 {adminText.signIn}
+                <span className="sr-only"> {t.common.newTab}</span>
               </a>
             ) : null}
             <button type="button" className="btn" disabled={busy} onClick={() => void inspectLatest()}>
@@ -144,9 +162,9 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
     <div className="admin">
       <div className="ad-top">
         <h1>
-          {nl.admin}{' '}
+          {t.common.admin}{' '}
           <span className="ad-private">
-            <LockKeyhole size={16} /> {copy.private}
+            <LockKeyhole size={16} /> {t.common.private}
           </span>
         </h1>
         <Link
@@ -156,18 +174,26 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
           to={'/beheer/handleiding/' + (help[location.pathname.split('/')[2]] ?? 'begin')}
         >
           <BookOpenCheck size={18} />
-          {copy.helpHere}
+          {t.admin.shell.helpForScreen}
+          <span className="sr-only"> {t.common.newTab}</span>
         </Link>
         <Link to="/beheer/publiceren" className="ad-status">
           {pending ? <Clock3 size={18} /> : <Check size={18} />}
-          {pending ? copy.reviewDraft : copy.published}
+          {pending ? t.admin.shell.notPublished : t.admin.shell.allOnline}
           <ChevronRight size={17} />
         </Link>
+        <button className="btn" disabled={leaving} onClick={signOut}>
+          <LogOut size={18} /> {t.admin.shell.signOut}
+        </button>
       </div>
       <div className="ad-layout">
         <nav aria-label={nl.admin} className="ad-nav">
           {sections
-            .filter(({ path }) => administrator || !['reservekopie', 'meldingen'].includes(path))
+            .filter(
+              ({ path }) =>
+                (administrator || !['reservekopie', 'meldingen'].includes(path)) &&
+                (path !== 'gebruikers' || (administrator && usersEnabled)),
+            )
             .map(({ path, label, icon: Icon }) => (
               <Fragment key={path}>
                 {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
@@ -185,6 +211,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
               {error.code === 'session-expired' && (
                 <a className="btn" href="/beheer" target="_blank" rel="noopener">
                   {adminText.signIn}
+                  <span className="sr-only"> {t.common.newTab}</span>
                 </a>
               )}
               {error.code === 'conflict' && (
@@ -229,7 +256,12 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
           {message && (
             <p className="ad-note" role="status">
               <Check size={18} />
-              {message}
+              <span>
+                {message}{' '}
+                {message === adminText.savedDraft && !location.pathname.endsWith('/publiceren') && (
+                  <Link to="/beheer/publiceren">{t.admin.shell.reviewAndPublish}</Link>
+                )}
+              </span>
             </p>
           )}
           {archive && ['/beheer', '/beheer/werkplaats'].includes(location.pathname) && (
@@ -240,7 +272,8 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {copy.openPrivateArchive}
+                {t.admin.shell.openArchive}
+                <span className="sr-only"> {t.common.newTab}</span>
               </a>
             </div>
           )}
@@ -298,17 +331,35 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
               path="werkplaats"
               element={
                 <>
-                  <h2>{copy.workshop}</h2>
-                  <p>{copy.workshopIntro}</p>
-                  <a className="btn primary" href="/api/werkplaats" target="_blank" rel="noopener noreferrer">
-                    {copy.openWorkshop}
-                  </a>
-                  <a className="btn" href="/api/werkplaats?download=1" download="Patroniem-werkplaats.html">
-                    {copy.offlineDownload}
-                  </a>
+                  <h2>{t.admin.nav.workshop}</h2>
+                  <p>{t.admin.workshop.intro}</p>
+                  <p className="ad-note">
+                    <LockKeyhole size={20} />
+                    {t.admin.workshop.sandbox}
+                  </p>
+                  <div className="ad-tools">
+                    <a
+                      className="btn primary"
+                      href="/api/werkplaats"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t.admin.workshop.open}
+                      <span className="sr-only"> {t.common.newTab}</span>
+                    </a>
+                    <a className="btn" href="/api/werkplaats?download=1" download="Patroniem-werkplaats.html">
+                      {t.admin.workshop.download}
+                    </a>
+                  </div>
+                  <p>
+                    {rich(t.admin.workshop.importInstead, {
+                      link: <Link to="/beheer/inlezen">{t.admin.nav.importFile}</Link>,
+                    })}
+                  </p>
                 </>
               }
             />
+            {administrator && usersEnabled && <Route path="gebruikers" element={<UserManagement />} />}
             <Route
               path="meldingen"
               element={
@@ -339,7 +390,17 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                 />
               }
             />
-            <Route path="*" element={<Link to="/beheer">{copy.backToOverview}</Link>} />
+            <Route
+              path="*"
+              element={
+                <>
+                  <h2>{t.admin.shell.unknownScreen}</h2>
+                  <Link className="btn" to="/beheer">
+                    {t.admin.shell.backToOverview}
+                  </Link>
+                </>
+              }
+            />
           </Routes>
         </div>
       </div>

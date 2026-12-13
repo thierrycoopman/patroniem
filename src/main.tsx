@@ -1,3 +1,4 @@
+import { Login, logout, type Session } from './Login'
 import { Appearance } from './ui/Appearance'
 import { readThemePreference } from './ui/preferences'
 import { ErrorBoundary } from './ui/ErrorBoundary'
@@ -22,13 +23,13 @@ import './styles.css'
 import { getPublic, preview } from './adminApi'
 import { nl } from './nl'
 import { visitor } from './locales/nl/visitor'
+import * as t from './locales/index.ts'
+import { rich } from './locales/rich.tsx'
 import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from './visitors'
 import type { Tree } from './model'
 
 const Family = lazy(() => import('./family/Family'))
 const Admin = lazy(() => import('./admin/Admin'))
-
-type Session = { authenticated: boolean; local: boolean; archive?: boolean }
 
 function Access({ onPublish }: { onPublish: () => void }) {
   const [session, setSession] = useState<Session>()
@@ -84,6 +85,17 @@ function Access({ onPublish }: { onPublish: () => void }) {
   }
 
   function signOut() {
+    if (session?.magic) {
+      if (action.current) return
+      action.current = true
+      setBusy(true)
+      void logout().catch(() => {
+        setError(t.login.error)
+        action.current = false
+        setBusy(false)
+      })
+      return
+    }
     try {
       for (const key of Object.keys(sessionStorage)) {
         if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
@@ -115,11 +127,14 @@ function Access({ onPublish }: { onPublish: () => void }) {
     )
   }
 
+  if (session.magic && session.role !== 'admin') {
+    return session.authenticated ? <p role="alert">{t.login.denied}</p> : <Login token={null} embedded />
+  }
   if (!session.authenticated) {
     return (
       <section className="entry card">
         <Settings2 />
-        <h1>{visitor.privateAdmin}</h1>
+        <h1>{t.site.access.title}</h1>
         {session.local ? (
           <>
             <p>{visitor.localAdminInfo}</p>
@@ -133,7 +148,7 @@ function Access({ onPublish }: { onPublish: () => void }) {
             </button>
           </>
         ) : (
-          <p>{visitor.signIn}</p>
+          <p>{t.site.access.adminsOnly}</p>
         )}
         {error && <p role="alert">{error}</p>}
       </section>
@@ -141,18 +156,54 @@ function Access({ onPublish }: { onPublish: () => void }) {
   }
   return (
     <>
-      <Admin onPublish={onPublish} archive={session.archive} />
+      <Admin
+        onPublish={onPublish}
+        archive={session.archive}
+        usersEnabled={session.magic}
+        signOut={signOut}
+        leaving={busy}
+      />
       {error && <p role="alert">{error}</p>}
-      <button type="button" className="btn" disabled={busy} onClick={signOut}>
-        <LogOut size={18} /> {visitor.signOut}
-      </button>
     </>
   )
 }
 
 type LoadResult = { key: string; tree: Tree } | { key: string; error: string }
 
-function App() {
+const loginToken =
+  window.location.pathname === '/aanmelden'
+    ? new URLSearchParams(window.location.hash.slice(1)).get('token')
+    : null
+if (loginToken) window.history.replaceState(window.history.state, '', '/aanmelden')
+
+function Entry() {
+  const { pathname } = useLocation()
+  const [session, setSession] = useState<Session | null>()
+  useEffect(() => {
+    if (loginToken) return
+    const controller = new AbortController()
+    void fetch('/api/session', { signal: controller.signal })
+      .then(async (response) =>
+        response.ok && response.headers.get('content-type')?.includes('application/json')
+          ? ((await response.json()) as Session)
+          : null,
+      )
+      .then((result) => {
+        if (!controller.signal.aborted) setSession(result)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSession(null)
+      })
+    return () => controller.abort()
+  }, [])
+  if (loginToken) return <Login token={loginToken} />
+  if (session?.magic && !session.authenticated && (session.inviteOnly || pathname === '/aanmelden'))
+    return <Login token={null} />
+  if (session?.magic && session.authenticated && pathname === '/aanmelden') return <Navigate to="/" replace />
+  return <App session={session} />
+}
+
+function App({ session }: { session: Session | null | undefined }) {
   const { pathname, search, hash } = useLocation()
   const navigation = useNavigationType()
   const [params] = useSearchParams()
@@ -167,6 +218,8 @@ function App() {
   const menuButton = useRef<HTMLButtonElement>(null)
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef(pathname)
+  const [announcement, setAnnouncement] = useState('')
+  const [logoutError, setLogoutError] = useState(false)
   const loadKey = (draft ? 'preview-' : 'live-') + attempt
   const current = result?.key === loadKey ? result : undefined
   const tree = current && 'tree' in current ? current.tree : undefined
@@ -175,9 +228,10 @@ function App() {
   const effectiveTheme = (!draft && theme) || tree?.site.theme || 'linde'
   const siteTitle = tree?.site.title || visitor.familyHistory
 
+  const ready = session !== undefined
   const refresh = useCallback(() => setAttempt((value) => value + 1), [])
   useEffect(() => {
-    if (admin || workshop) return
+    if (!ready || admin || workshop) return
     const controller = new AbortController()
     const read = draft ? preview : getPublic
     read(controller.signal)
@@ -189,7 +243,7 @@ function App() {
           setResult({ key: loadKey, error: draft ? visitor.previewError : visitor.loadError })
       })
     return () => controller.abort()
-  }, [admin, draft, loadKey, workshop])
+  }, [admin, draft, loadKey, ready, workshop])
 
   useEffect(() => {
     const root = document.documentElement
@@ -198,7 +252,7 @@ function App() {
     const color = window.getComputedStyle(root).getPropertyValue('--green').trim()
     if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
   }, [effectiveTheme, tree?.site.language])
-  usePageTitle(admin ? nl.admin : undefined, siteTitle, admin || !tree)
+  usePageTitle(undefined, siteTitle, !admin && !tree)
 
   useEffect(() => {
     if (previousPath.current === pathname) return
@@ -207,6 +261,25 @@ function App() {
     main.current?.focus({ preventScroll: true })
     if (navigation !== 'POP') window.scrollTo(0, 0)
   }, [hash, navigation, pathname])
+
+  useEffect(() => {
+    const content = main.current
+    if (!content) return
+    let announced = false
+    const reveal = () => {
+      const heading = content.querySelector(admin ? 'h2' : 'h1')
+      const title = heading?.textContent?.trim()
+      if (admin) document.title = [title, t.common.admin, siteTitle].filter(Boolean).join(' · ')
+      if (!announced && title && document.activeElement === content) {
+        announced = true
+        setAnnouncement(t.common.pageOpened(title))
+      }
+    }
+    const observer = new MutationObserver(reveal)
+    observer.observe(content, { childList: true, subtree: true, characterData: true })
+    reveal()
+    return () => observer.disconnect()
+  }, [admin, pathname, siteTitle])
 
   useEffect(() => {
     if (!open) return
@@ -221,13 +294,13 @@ function App() {
   }, [open])
 
   const routes: Record<string, [string, string]> = {
-    home: ['/', nl.home],
-    branches: ['/takken', nl.branches],
-    search: ['/zoeken', nl.search],
-    statistics: ['/statistieken', nl.statistics],
-    people: ['/familienamen', nl.people],
-    places: ['/plaatsen', nl.places],
-    collections: ['/collecties', nl.collections],
+    home: ['/', t.common.home],
+    branches: ['/takken', t.common.branches],
+    search: ['/zoeken', t.common.search],
+    statistics: ['/statistieken', t.common.statistics],
+    people: ['/familienamen', t.common.people],
+    places: ['/plaatsen', t.common.places],
+    collections: ['/collecties', t.common.collections],
   }
   for (const page of tree?.site.pages || [])
     routes['page:' + page.id] = ['/pagina/' + encodeURIComponent(page.id), page.title]
@@ -272,14 +345,16 @@ function App() {
       </a>
       {draft && (
         <div className="preview">
-          {visitor.preview} · <Link to="/beheer">{visitor.backToAdmin}</Link>
+          {rich(t.site.shell.previewNotice, {
+            link: <a href="/beheer/publiceren">{t.site.shell.previewBack}</a>,
+          })}
         </div>
       )}
       <header className="mast">
         <div className="wrap">
           <Link to="/" className="wordmark">
             <TreeDeciduous strokeWidth={1.6} size={36} />
-            {tree?.site.brand || tree?.site.title || nl.home}
+            {tree?.site.brand || tree?.site.title || t.common.home}
           </Link>
           <button
             type="button"
@@ -306,18 +381,39 @@ function App() {
                   </NavLink>
                 ),
             )}
-            <NavLink className="tool" to="/beheer" onClick={() => setMenuRoute('')}>
-              <Settings2 size={18} />
-              {nl.admin}
-            </NavLink>
+            {(!session?.magic || session.role === 'admin') && (
+              <NavLink className="tool" to="/beheer" onClick={() => setMenuRoute('')}>
+                <Settings2 size={18} />
+                {nl.admin}
+              </NavLink>
+            )}
+            {session?.magic &&
+              !admin &&
+              (session.authenticated ? (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => void logout().catch(() => setLogoutError(true))}
+                >
+                  <LogOut size={18} /> {t.login.logout}
+                </button>
+              ) : (
+                <NavLink to="/aanmelden">{t.login.title}</NavLink>
+              ))}
           </nav>
           <Appearance theme={theme} onTheme={setTheme} />
         </div>
       </header>
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
+      {logoutError && <p role="alert">{t.login.error}</p>}
       <main className="wrap" id="inhoud" ref={main} tabIndex={-1}>
         <ErrorBoundary resetKey={route + ':' + attempt}>
           <Suspense fallback={<p role="status">{nl.waiting}</p>}>
-            {admin ? (
+            {!ready ? (
+              <p role="status">{t.common.waiting}</p>
+            ) : admin ? (
               <Routes>
                 <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
               </Routes>
@@ -332,17 +428,17 @@ function App() {
       <footer className="wrap">
         <span>
           <BookOpenText size={18} />
-          {[tree?.site.title, visitor.credit].filter(Boolean).join(' · ')}
+          {t.site.shell.madeWith(tree?.site.title || '')}
         </span>
-        <button type="button" onClick={() => window.print()}>
-          <Printer size={16} /> {visitor.print}
+        <button onClick={() => window.print()}>
+          <Printer size={16} /> {t.common.print}
         </button>
       </footer>
     </div>
   )
 }
 
-const router = createBrowserRouter([{ path: '*', element: <App /> }])
+const router = createBrowserRouter([{ path: '*', element: <Entry /> }])
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider router={router} />

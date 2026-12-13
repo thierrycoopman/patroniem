@@ -1,12 +1,13 @@
 import { adminCopy as copy } from '../locales/nl/admin'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { LockKeyhole } from 'lucide-react'
+import { Check, LockKeyhole } from 'lucide-react'
 import type { Tree } from '../model'
 import { readTree } from '../workshop/bridge'
 import { parse, readInput } from '../workshop/codec'
 import { sha256Hex } from '../shared/hash'
-import { formatNumber } from '../shared/format'
+import * as t from '../locales/index.ts'
+import { rich } from '../locales/rich.tsx'
 import { formatWorkshopError } from '../locales/nl/workshop'
 import { ConfirmAction } from './ConfirmDialog'
 import { useUnsavedGuard } from './useUnsavedGuard'
@@ -100,9 +101,9 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
       <h2>{copy.updateFamilyTree}</h2>
       {suggestions ? (
         <>
-          <h3>{copy.profileSuggestions}</h3>
-          <p>{copy.chooseRules}</p>
-          {!suggestions.options.length && <p>{copy.noRules}</p>}
+          <h3>{t.adminSite.importer.suggestions.heading}</h3>
+          <p>{t.adminSite.importer.suggestions.intro}</p>
+          {!suggestions.options.length && <p>{t.adminSite.importer.suggestions.none}</p>}
           {suggestions.options.map(({ rule, label, entries }, i) => (
             <fieldset key={i}>
               <legend>{label}</legend>
@@ -114,8 +115,7 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                     setAccepted(e.target.checked ? [...accepted, i] : accepted.filter((n) => n !== i))
                   }
                 />
-                {entries.length} {copy.ruleOccurrences}
-                {label.toLowerCase()} {copy.applyRule}
+                {t.adminSite.importer.suggestions.adopt(entries.length, label)}
               </label>
               <details>
                 <summary>{copy.technicalDetails}</summary>
@@ -123,8 +123,11 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
               </details>
               {entries.slice(0, 3).map((entry, n) => (
                 <p key={n}>
-                  {individualName(entry.person)} · {entry.value || entry.date || entry.place}{' '}
-                  {copy.lineNumberPrefix} {entry.line}
+                  {t.adminSite.importer.suggestions.entry(
+                    individualName(entry.person),
+                    entry.value || entry.date || entry.place,
+                    entry.line,
+                  )}
                 </p>
               ))}
             </fieldset>
@@ -151,9 +154,18 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
         </>
       ) : !batch ? (
         <>
-          <p>{copy.importIntro}</p>
+          <p>{t.adminSite.importer.start.intro}</p>
+          <ol className="ad-steps">
+            {t.adminSite.importer.start.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <p className="ad-note">
+            <LockKeyhole size={20} />
+            <span>{t.adminSite.importer.start.privacyNote}</span>
+          </p>
           <label className="ad-field">
-            {copy.pickGedcom}
+            {t.adminSite.importer.start.chooseFile}
             <input
               type="file"
               accept=".ged,.gedcom,.gdz,.zip"
@@ -164,49 +176,56 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
             />
           </label>
           <label className="ad-field">
-            {copy.provenance}
+            {t.adminSite.importer.start.origin}
             <select value={source} onChange={(e) => setSource(e.target.value)}>
-              <option value="">{copy.newImportLineage}</option>
+              <option value="">{t.adminSite.importer.start.firstTime}</option>
               {sources.map((value) => (
                 <option key={value} value={value}>
-                  {value}
+                  {t.adminSite.importer.start.newerVersion(value)}
                 </option>
               ))}
             </select>
           </label>
           {!source && (
             <Field
-              label={copy.importLineageName}
-              hint={copy.importLineageHint}
+              label={t.adminSite.importer.start.originName}
+              hint={t.adminSite.importer.start.originNameHint}
               value={name}
               onChange={setName}
             />
           )}
-          {source && <p>{copy.sameLineageHint}</p>}
+          {source && <p>{t.adminSite.importer.start.newerVersionNote}</p>}
           {tree.importYaml && (
             <label className="ad-check">
               <input type="checkbox" checked={useProfile} onChange={(e) => setUseProfile(e.target.checked)} />
-              {copy.showProfileSuggestions}
+              {t.adminSite.importer.start.useProfile}
             </label>
           )}
           <button className="btn primary" disabled={!file || reading} onClick={() => void inspect()}>
-            {reading ? copy.checkingFile : copy.checkFile}
+            {reading ? t.adminSite.importer.start.reading : t.adminSite.importer.start.check}
           </button>
-          <Link to="/beheer/werkplaats">{copy.standaloneWorkshop}</Link>
+          {!file && <small>{t.adminSite.importer.start.chooseFirst}</small>}
+          <p>
+            {rich(t.adminSite.importer.start.workshop, {
+              link: <Link to="/beheer/werkplaats">{t.adminSite.importer.start.workshopLink}</Link>,
+            })}
+          </p>
         </>
       ) : (
         <>
           <p>
-            {batch.name} · {formatNumber(batch.input.people.length)} {copy.peopleAndSources}{' '}
-            {formatNumber(batch.input.sources.length)} {copy.sourceCount}
+            {t.adminSite.importer.review.contents(
+              batch.name,
+              batch.input.people.length,
+              batch.input.sources.length,
+            )}
           </p>
           {review ? (
             <>
-              <small>
-                {copy.potentialMatch}
-                {index + 1} {copy.ofCount}
-                {batch.reviews.length}
-              </small>
+              <p className="ad-progress" role="status">
+                <strong>{t.adminSite.importer.review.progress(index + 1, batch.reviews.length)}</strong>
+                <progress max={batch.reviews.length} value={index} />
+              </p>
               <Difference
                 key={review.person.id}
                 review={review}
@@ -221,23 +240,25 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
             </>
           ) : (
             <>
-              <h3>{copy.summary}</h3>
+              <h3>{t.adminSite.importer.review.readyHeading}</h3>
               <p>
-                {batch.reviews.length} {copy.allMatchesReviewed}
+                {batch.reviews.length
+                  ? t.adminSite.importer.review.reviewed(batch.reviews.length)
+                  : t.adminSite.importer.review.nothingToReview}
               </p>
               <div className="ad-note">
                 <LockKeyhole size={20} />
-                {copy.importPrivacy}
+                {t.adminSite.importer.review.privacyNote}
               </div>
               <button className="btn primary" disabled={busy} onClick={() => void apply()}>
-                {busy ? copy.saving : copy.applyToDraft}
+                <Check size={18} /> {busy ? t.common.busy : t.adminSite.importer.review.apply}
               </button>
             </>
           )}
           <div className="ad-tools">
             {index > 0 && (
               <button className="btn" disabled={busy} onClick={() => setIndex(index - 1)}>
-                {copy.previousChoice}
+                {t.adminSite.importer.review.previous}
               </button>
             )}
             <ConfirmAction

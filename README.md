@@ -54,12 +54,12 @@ For command-line usage, run `npm run gedcom -- --help`. See the [format referenc
 
 ## Manage a family site
 
-| In administration    | What you can change                                                                                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Website**          | Set the family name, theme, pages, menu and branches. A person can belong to several branches. Choosing a starting person does not assign descendants automatically. |
-| **Verhalen**         | Write articles or exchange [Markdown files with YAML metadata](examples/site/article.md). Review imported text before approving it.                                  |
-| **Mediabibliotheek** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page.                                         |
-| **Reservekopie**     | Download a private, unencrypted archive of the saved draft. Store it securely and keep independent backups of the database and original files.                       |
+| In administration        | What you can change                                                                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Website**              | Set the family name, theme, pages, menu and branches. A person can belong to several branches. Choosing a starting person does not assign descendants automatically. |
+| **Verhalen**             | Write articles or exchange [Markdown files with YAML metadata](examples/site/article.md). Review imported text before approving it.                                  |
+| **Foto’s en documenten** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page.                                         |
+| **Reservekopie**         | Download a private, unencrypted archive of the saved draft. Store it securely and keep independent backups of the database and original files.                       |
 
 Editors prepare drafts and can tighten privacy restrictions. Administrators publish and restore revisions. Approving material updates the draft, and **Meteen offline halen** removes an existing publication and its affected media immediately. [Publication and configuration](docs/architecture/configuration.md#publication-and-withdrawal)
 

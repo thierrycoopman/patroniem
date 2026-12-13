@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import test from 'node:test'
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 import { SignJWT, exportJWK, generateKeyPair } from 'jose'
 import { archiveMarker } from '../../server/archive.ts'
+import { authSchema } from '../../server/auth-schema.ts'
 import { demo } from '../../server/demo.ts'
 import { d1Sql } from '../../server/edge.ts'
 import { sqlStore } from '../../server/sql.ts'
-import { onRequest } from './[[path]].ts'
+import { onRequest, type Environment } from './[[path]].ts'
 import { onRequest as openWorkshop } from './werkplaats.ts'
 
 function database() {
@@ -292,4 +294,69 @@ test('D1 upgrades preserve legacy takedowns but keep new draft approval separate
   const nextTree = await (await guest('tree')).json()
   assert.ok(nextTree.sources.some(({ id }: { id: string }) => id === sourceId))
   assert.ok(nextTree.stories.some(({ id }: { id: string }) => id === storyId))
+})
+
+test('invite-only Pages uses the published projection for readers and preserves administrator attribution', async (t) => {
+  const { local, binding: DB } = database()
+  t.after(() => local.close())
+  local.exec(authSchema)
+  for (const [email, role, value] of [
+    ['reader@example.test', 'reader', 'a'.repeat(64)],
+    ['admin@example.test', 'admin', 'b'.repeat(64)],
+  ]) {
+    local.prepare("INSERT INTO users VALUES (?,?,'active',0)").run(email, role)
+    local
+      .prepare('INSERT INTO sessions VALUES (?,?,?)')
+      .run(createHash('sha256').update(value).digest('hex'), email, Date.now() + 60000)
+  }
+  const env: Environment = {
+    DB,
+    AUTH_MODE: 'magic-link',
+    SITE_URL: base,
+    SITE_ACCESS: 'invite-only',
+    DEMO: '1',
+    EMAIL_FROM: 'login@example.test',
+    PRIVATE_ARCHIVE: '1',
+    EMAIL_API_TOKEN: 'fictional-token',
+    CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    ASSETS: {
+      async fetch() {
+        return new Response('<body>' + archiveMarker + '</body>')
+      },
+    },
+  }
+  async function send(path: string, value?: string, init?: RequestInit) {
+    const headers = new Headers(init?.headers)
+    if (value) headers.set('Cookie', '__Host-patroniem=' + value.repeat(64))
+    const input = request(path, { ...init, headers })
+    const handle = path === 'werkplaats' ? openWorkshop : onRequest
+    return handle({ request: input, env, waitUntil: () => {} })
+  }
+  assert.equal((await send('tree')).status, 401)
+  const publicView = await send('tree', 'a')
+  assert.equal(publicView.status, 200)
+  assert.ok(
+    (await publicView.json()).people.every(
+      ({ status, private: restricted }: { status: string; private?: boolean }) =>
+        status === 'deceased' && !restricted,
+    ),
+  )
+  assert.equal((await send('preview', 'a')).status, 401)
+  assert.equal((await send('archief', 'a')).status, 403)
+  assert.equal((await send('werkplaats', 'a')).status, 401)
+  assert.equal((await send('werkplaats', 'b')).status, 200)
+  const sessionHead = await send('session', 'b', { method: 'HEAD' })
+  assert.equal(sessionHead.status, 200)
+  assert.equal(sessionHead.body, null)
+  const { draft, revision } = await (await send('admin', 'b')).json()
+  const save = await send('save', 'b', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tree: draft, revision, label: 'Fictieve controle' }),
+  })
+  assert.equal(save.status, 200, await save.text())
+  assert.equal(
+    local.prepare('SELECT actor FROM versions ORDER BY id DESC LIMIT 1').get()?.actor,
+    'admin@example.test',
+  )
 })

@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { Plus } from 'lucide-react'
 import type { Story, Tree, MediaFile } from '../model'
 import { mediaText as text } from '../locales/nl/admin'
 import { effectiveCollectionId } from '../shared/collections'
-import { formatNumber, plural, simplify } from '../shared/format'
+import { simplify } from '../shared/format'
+import * as t from '../locales/index.ts'
 import { isValidMediaKey, safeImageUrl } from '../shared/urls'
 import { Field, SearchBox } from './fields'
 import { imageTypes, mediaLimit, resizedImage, upload } from './media'
@@ -59,15 +61,16 @@ export function Files({
   }
   return (
     <fieldset>
-      <legend>{text.files}</legend>
-      <p>{text.documentHint}</p>
+      <legend>{t.adminSite.media.filesLegend}</legend>
+      <p>{t.adminSite.media.filesIntro}</p>
       {files.map((f, i) => (
         <div className="ad-paired" key={i}>
           {isValidMediaKey(f.view) && !f.view.endsWith('.pdf') && (
             <img loading="lazy" width="125" src={'/api/media/' + f.view} alt={f.caption} />
           )}
           <Field
-            label={text.caption(i + 1)}
+            label={t.adminSite.media.caption(i + 1)}
+            placeholder={t.adminSite.media.captionPlaceholder}
             value={f.caption}
             onChange={(caption) => change(files.map((item, n) => (i === n ? { ...item, caption } : item)))}
           />
@@ -75,12 +78,12 @@ export function Files({
             {f.original ? text.original : text.download}
           </a>
           <button type="button" className="btn" onClick={() => change(files.filter((_, n) => n !== i))}>
-            {text.detach}
+            {t.adminSite.media.remove}
           </button>
         </div>
       ))}
       <label className="ad-field">
-        {text.addFiles}
+        {t.adminSite.media.chooseFiles}
         <input
           type="file"
           multiple
@@ -114,16 +117,21 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
   return (
     <>
       <div className="ad-heading">
-        <h2>{text.library}</h2>
+        <h2>{t.adminSite.media.heading}</h2>
         <Link className="btn primary" to="/beheer/bronnen/nieuw">
-          {text.addFile}
+          <Plus size={19} />
+          {t.adminSite.media.add}
         </Link>
       </div>
-      <p>{text.checkConsent}</p>
+      <p>{t.adminSite.media.intro}</p>
       <div className="ad-controls">
-        <SearchBox label={text.searchTitle} value={query} change={search} />
-        <select aria-label={text.collection} value={group} onChange={(e) => select(e.target.value)}>
-          <option value="">{text.allCollections}</option>
+        <SearchBox label={t.adminSite.media.searchByTitle} value={query} change={search} />
+        <select
+          aria-label={t.adminSite.media.collection}
+          value={group}
+          onChange={(e) => select(e.target.value)}
+        >
+          <option value="">{t.adminSite.media.allCollections}</option>
           {tree.site.collections.map((c) => (
             <option key={c.id} value={c.id}>
               {c.title}
@@ -133,10 +141,14 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
       </div>
       <label className="ad-check">
         <input type="checkbox" checked={privateOnly} onChange={(e) => filter(e.target.checked)} />
-        {text.needsReview}
+        {t.adminSite.media.privateOnly}
       </label>
       <p role="status">
-        {formatNumber(items.length)} {plural(items.length, text.result, text.results)}
+        {items.length
+          ? t.adminSite.media.count(items.length)
+          : query || group || privateOnly
+            ? t.adminSite.media.nothingFound
+            : t.adminSite.media.empty}
       </p>
       <div className="media-grid">
         {items.slice(0, limit).map((s) => {
@@ -144,7 +156,7 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
           const image = safeImageUrl(preview ? '/api/media/' + preview.view : s.image)
           return (
             <Link key={s.id} to={'/beheer/bronnen/' + encodeURIComponent(s.id)}>
-              {image ? <img loading="lazy" src={image} alt="" /> : <b>PDF</b>}
+              {image ? <img loading="lazy" src={image} alt="" /> : <b>{t.adminSite.media.pdf}</b>}
               <strong>{s.title}</strong>
               <small>{s.approved && !s.withdrawn ? text.checked : text.privateReview}</small>
             </Link>
@@ -153,7 +165,7 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
       </div>
       {items.length > limit && (
         <button className="btn" onClick={() => more(limit + 24)}>
-          {text.more}
+          {t.adminSite.media.showNext(Math.min(24, items.length - limit))}
         </button>
       )}
     </>
@@ -235,7 +247,7 @@ export function Related({
               })
             }
           />
-          {b.title} {b.place}
+          {[b.title, b.place].filter(Boolean).join(' · ')}
         </label>
       ))}
     </details>

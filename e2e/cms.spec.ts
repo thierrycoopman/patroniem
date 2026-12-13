@@ -23,8 +23,8 @@ test('the mobile guide opens a topic and supports printing every chapter', async
 test('uploads a fictional file through the media library and saves it as a draft', async ({ page }) => {
   await openAdmin(page, '/beheer/media')
   const main = page.locator('.ad-main')
-  await main.getByText('Bestand toevoegen', { exact: true }).click()
-  await main.getByLabel('Titel', { exact: true }).fill('Familieportret uit 1890')
+  await main.getByText('Foto of document toevoegen', { exact: true }).click()
+  await main.getByLabel('Titel (verplicht)', { exact: true }).fill('Familieportret uit 1890')
   await main.locator('input[type=file]').setInputFiles(fictionalImage)
   await expect(main.getByText(/Bestanden klaar/)).toBeVisible()
   await main.getByLabel('Bijschrift 1').fill('Marie in de tuin')
@@ -39,7 +39,7 @@ test('uploads a fictional file through the media library and saves it as a draft
 test('recovers the story editor across a reload and saves the heading', async ({ page }) => {
   await openAdmin(page, '/beheer/verhalen/nieuw')
   const main = page.locator('.ad-main')
-  await main.getByLabel('Titel', { exact: true }).fill('Een feest in de tuin')
+  await main.getByLabel('Titel (verplicht)', { exact: true }).fill('Een feest in de tuin')
   await main.getByRole('textbox', { name: 'Tekst van het verhaal' }).fill('Een bijzonder feest')
   await main.getByRole('button', { name: 'Tussenkop' }).click()
   const warning = page.waitForEvent('dialog')
@@ -89,7 +89,7 @@ test('builds a page with the selected story and publishes it through confirmatio
 
 test('keeps an edited form when in-app navigation is cancelled', async ({ page }) => {
   await openAdmin(page, '/beheer/verhalen/nieuw')
-  const title = page.getByLabel('Titel', { exact: true })
+  const title = page.getByLabel('Titel (verplicht)', { exact: true })
   await title.fill('Nog niet opgeslagen oefenverhaal')
 
   await page
@@ -113,7 +113,7 @@ test('compares a stale draft with the latest revision and reloads after confirma
   baseURL,
 }) => {
   await openAdmin(page, '/beheer/verhalen/nieuw')
-  const title = page.getByLabel('Titel', { exact: true })
+  const title = page.getByLabel('Titel (verplicht)', { exact: true })
   await title.fill('Een lokaal oefenverhaal')
   const latest = await draftState(page.request)
   latest.draft.stories[0].title = 'De nieuwe gedeelde versie'

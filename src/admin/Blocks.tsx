@@ -8,6 +8,7 @@ import { ConfirmAction } from './ConfirmDialog'
 import { adminText, settingsText } from '../locales/nl/admin'
 import { ContentBlocks } from '../visitors'
 import { project } from '../../server/publication'
+import * as t from '../locales/index.ts'
 
 export function BlockEditor({
   items,
@@ -80,21 +81,21 @@ export function BlockEditor({
               <div className="ad-tools">
                 <button
                   type="button"
-                  className="ad-icon"
+                  className="ad-link"
                   disabled={!i}
-                  aria-label={name + copy.raiseSuffix}
+                  aria-label={t.adminSite.order.moveUp(name)}
                   onClick={() => move(i, i - 1)}
                 >
-                  <ArrowUp size={18} />
+                  <ArrowUp size={18} /> {t.adminSite.order.up}
                 </button>
                 <button
                   type="button"
-                  className="ad-icon"
+                  className="ad-link"
                   disabled={i === items.length - 1}
-                  aria-label={name + copy.lowerSuffix}
+                  aria-label={t.adminSite.order.moveDown(name)}
                   onClick={() => move(i, i + 1)}
                 >
-                  <ArrowDown size={18} />
+                  <ArrowDown size={18} /> {t.adminSite.order.down}
                 </button>
                 <ConfirmAction
                   className="ad-icon"
@@ -119,9 +120,9 @@ export function BlockEditor({
               <Field label={name} rows={4} value={block.ref} onChange={set} />
             ) : ['collection', 'source', 'story', 'branch', 'page'].includes(block.type) ? (
               <label className="ad-field">
-                {name} {copy.chooseSuffix}
+                {t.adminSite.blocks.choose(name)}
                 <select value={block.ref} onChange={(e) => set(e.target.value)}>
-                  <option value="">{copy.selectOption}</option>
+                  <option value="">{t.adminSite.blocks.chooseFromList}</option>
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.title}
@@ -136,6 +137,7 @@ export function BlockEditor({
           </div>
         )
       })}
+      {!items.length && <p>{t.adminSite.blocks.empty}</p>}
       <div className="ad-controls">
         <select
           aria-label={copy.blockType}
@@ -155,15 +157,15 @@ export function BlockEditor({
           onClick={() => change([...items, { type, ref: '' }])}
         >
           <Plus size={17} />
-          {copy.addBlock}
+          {t.adminSite.blocks.add}
         </button>
       </div>
       <button type="button" className="ad-link" aria-expanded={preview} onClick={() => toggle(!preview)}>
-        {preview ? copy.closePreview : copy.blockPreview}
+        {preview ? t.adminSite.blocks.hidePreview : t.adminSite.blocks.showPreview}
       </button>
       {view && (
         <div className="block-preview" inert>
-          <p>{copy.approvedPreview}</p>
+          <p>{t.adminSite.blocks.previewNote}</p>
           <ContentBlocks tree={view} items={view.site.highlights ?? []} />
         </div>
       )}

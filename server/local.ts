@@ -10,6 +10,9 @@ import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
 import { isValidMediaKey } from '../src/shared/urls.ts'
 import type { Actor } from './api.ts'
+import { authSchema } from './auth-schema.ts'
+import { membershipRoute } from './membership.ts'
+import { smtpMailer } from './smtp.ts'
 import { demo } from './demo.ts'
 import { errorResponse, methodNotAllowed, reply } from './http.ts'
 import type { MediaStore } from './media.ts'
@@ -174,13 +177,15 @@ function staticFile(request: Request, root: string): Response {
 
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 
-function webRequest(req: IncomingMessage) {
+function webRequest(req: IncomingMessage, hostedOrigin?: string) {
   const host = req.headers.host ?? ''
   const target = req.url ?? ''
   if (
-    !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host) ||
+    (hostedOrigin
+      ? host !== new URL(hostedOrigin).host
+      : !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host)) ||
     !loopback.has(req.socket.remoteAddress ?? '') ||
-    req.headers['x-forwarded-for'] !== undefined ||
+    (!hostedOrigin && req.headers['x-forwarded-for'] !== undefined) ||
     !target.startsWith('/') ||
     target.startsWith('//') ||
     target.includes('\\')
@@ -192,7 +197,7 @@ function webRequest(req: IncomingMessage) {
     else for (const part of value ?? []) headers.append(name, part)
   }
   const method = req.method ?? 'GET'
-  const origin = 'http://' + host
+  const origin = hostedOrigin ?? 'http://' + host
   const url = new URL(target, origin)
   if (url.origin !== new URL(origin).origin) return
   const hasBody =
@@ -231,19 +236,39 @@ async function writeResponse(response: Response, req: IncomingMessage, res: Serv
   await pipeline(Readable.fromWeb(response.body as NodeReadableStream<Uint8Array>), res)
 }
 
-export async function createLocalHandler(fixtures: { archive?: Pick<Sql, 'first' | 'all'> } = {}) {
-  const test = process.env.PATRONIEM_TEST === '1'
-  if (!test) mkdirSync('.local', { recursive: true, mode: 0o700 })
-  const db = new DatabaseSync(test ? ':memory:' : '.local/preview.sqlite')
+function hostedConfiguration() {
+  const { SITE_URL: origin, SITE_ACCESS: access, SMTP_URL: smtp, EMAIL_FROM: sender } = process.env
+  if (
+    !origin ||
+    new URL(origin).origin !== origin ||
+    !origin.startsWith('https://') ||
+    (access !== 'public' && access !== 'invite-only') ||
+    !smtp ||
+    !sender
+  ) {
+    throw new Error('Hosted mode requires SITE_URL (HTTPS origin), SITE_ACCESS, SMTP_URL and EMAIL_FROM')
+  }
+  return { origin, access, send: smtpMailer(smtp, sender) }
+}
+
+export async function createLocalHandler(
+  fixtures: { archive?: Pick<Sql, 'first' | 'all'> } = {},
+  hosted?: ReturnType<typeof hostedConfiguration>,
+) {
+  const test = !hosted && process.env.PATRONIEM_TEST === '1'
+  const directory = hosted ? '.local/hosted' : '.local'
+  if (!test) mkdirSync(directory, { recursive: true, mode: 0o700 })
+  const db = new DatabaseSync(test ? ':memory:' : directory + (hosted ? '/site.sqlite' : '/preview.sqlite'))
   try {
     migrate(db)
+    if (hosted) db.exec(authSchema)
     const sql = sqlite(db)
-    const storage = localMedia(resolve('.local/media'), test)
+    const storage = localMedia(resolve(directory, 'media'), test)
     const store = sqlStore(sql)
     const inbox = sqlInbox(sql)
     const sessions = localSessions()
     const root = resolve('dist')
-    if (!(await store.read()))
+    if (!hosted && !(await store.read()))
       await store.insert({
         id: 1,
         live: 1,
@@ -255,24 +280,39 @@ export async function createLocalHandler(fixtures: { archive?: Pick<Sql, 'first'
     return Object.assign(
       async (req: IncomingMessage, res: ServerResponse) => {
         try {
-          const request = webRequest(req)
+          const request = webRequest(req, hosted?.origin)
           if (!request) {
             await writeResponse(reply(403, serverText.noAccess), req, res)
             return
           }
           const path = new URL(request.url).pathname
-          const response =
-            path.startsWith('/api/') || path === '/api'
-              ? await route(request, {
-                  authenticate: sessions.authenticate,
-                  session: { local: true, change: (action) => sessions.change(request, action) },
-                  store,
-                  storage,
-                  inbox,
-                  archive: test ? fixtures.archive : undefined,
-                  workshop: async () => readFileSync('build/werkplaats.html', 'utf8'),
-                })
-              : staticFile(request, root)
+          const api = path.startsWith('/api/') || path === '/api'
+          let actor: Actor | undefined
+          if (api && hosted) {
+            const result = await membershipRoute(request, sql, {
+              ...hosted,
+              ip: request.headers.get('x-real-ip') ?? req.socket.remoteAddress ?? 'unknown',
+              waitUntil: (work) => void work.catch(() => console.error('Authentication task failed')),
+            })
+            if (result instanceof Response) {
+              await writeResponse(result, req, res)
+              return
+            }
+            actor = result.actor
+          }
+          const response = api
+            ? await route(request, {
+                authenticate: hosted ? () => actor : sessions.authenticate,
+                session: hosted
+                  ? { local: false }
+                  : { local: true, change: (action) => sessions.change(request, action) },
+                store,
+                storage,
+                inbox,
+                archive: test ? fixtures.archive : undefined,
+                workshop: async () => readFileSync('build/werkplaats.html', 'utf8'),
+              })
+            : staticFile(request, root)
           await writeResponse(response, req, res)
         } catch (error) {
           if (!res.headersSent && !res.destroyed) await writeResponse(errorResponse(error), req, res)
@@ -301,7 +341,8 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
 }
 
 async function main() {
-  const local = await createLocalHandler()
+  const hosted = process.argv.includes('--hosted') ? hostedConfiguration() : undefined
+  const local = await createLocalHandler({}, hosted)
   const port = Number(process.env.PORT ?? 4173)
   const server = createServer(local)
   const stop = () => {

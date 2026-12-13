@@ -7,6 +7,7 @@ import type { Story } from '../model'
 import { writerText as text } from '../locales/nl/admin'
 import { Field } from './fields'
 import { Article } from '../Article'
+import * as t from '../locales/index.ts'
 
 const extensions = () => [
   StarterKit.configure({ link: false, heading: { levels: [2] }, underline: false }),
@@ -55,7 +56,7 @@ export default function Writer({
     contentType: story.format === 'markdown' ? 'markdown' : 'json',
     editable: !disabled,
     editorProps: {
-      attributes: { 'aria-label': text.storyText, role: 'textbox', 'aria-multiline': 'true' },
+      attributes: { 'aria-label': t.admin.writer.textLabel, role: 'textbox', 'aria-multiline': 'true' },
     },
     onUpdate: ({ editor }) => change({ text: editor.getMarkdown(), format: 'markdown' }),
     shouldRerenderOnTransaction: true,
@@ -76,9 +77,14 @@ export default function Writer({
   return (
     <>
       <div className="ad-grid">
-        <Field label={text.category} value={story.category} onChange={(category) => change({ category })} />
+        <Field
+          label={t.admin.writer.category}
+          placeholder={t.admin.writer.categoryPlaceholder}
+          value={story.category}
+          onChange={(category) => change({ category })}
+        />
         <label className="ad-field">
-          {text.date}
+          {t.admin.writer.date}
           <input type="date" value={story.date ?? ''} onChange={(e) => change({ date: e.target.value })} />
         </label>
       </div>
@@ -122,7 +128,7 @@ export default function Writer({
         <EditorContent editor={editor} />
       </div>
       <details>
-        <summary>{text.preview}</summary>
+        <summary>{t.admin.writer.preview}</summary>
         <Article story={story} />
       </details>
     </>

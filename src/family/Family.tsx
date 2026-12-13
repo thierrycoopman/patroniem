@@ -1,3 +1,4 @@
+import * as t from '../locales/index.ts'
 import { lazy, Suspense } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, BookOpen, CalendarDays, GitFork, MapPin, Route, Users } from 'lucide-react'
@@ -53,8 +54,14 @@ export default function Family({
     : Object.hasOwn(bySection, section)
       ? bySection[section as keyof typeof bySection]
       : undefined
+  const view = params.get('weergave')
+  const chartTitle =
+    view === 'kwartierstaat' ? t.family.tree.pedigree : view === 'waaier' ? t.family.tree.fan : undefined
   usePageTitle(
-    source?.title || (person && activeSection ? [fullName(person), activeSection].join(' · ') : undefined),
+    source?.title ||
+      (person && activeSection
+        ? [fullName(person), (treeRoute && chartTitle) || activeSection].join(' · ')
+        : undefined),
     tree.site.title,
     !embedded && (sourceRoute ? !!source : !!person && !!activeSection),
   )
@@ -89,7 +96,7 @@ export default function Family({
       <div className="pf-toolbar pf-screen">
         <Link to={back} className="pf-action">
           <ArrowLeft size={17} />
-          {from ? family.backTo(fullName(from)) : discovery.searchPeople}
+          {from ? t.family.backTo(fullName(from)) : t.common.findPeople}
         </Link>
         <PageActions offline={!!workspace} />
       </div>

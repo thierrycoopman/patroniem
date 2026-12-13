@@ -3,11 +3,12 @@ import { Search, X } from 'lucide-react'
 import type { Person, Tree } from '../model'
 import { adminText } from '../locales/nl/admin'
 import { simplify } from '../shared/format'
+import * as t from '../locales/index.ts'
 
 export type Save = (tree: Tree, label: string) => Promise<boolean>
 
 export const individualName = (person: Person) =>
-  [person.first, person.last].filter(Boolean).join(' ') || adminText.unknownName
+  [person.first, person.last].filter(Boolean).join(' ') || t.admin.nameUnknown
 export const lifetime = (person: Person) => [person.birth || '?', person.death || '?'].join(' – ')
 export const showable = (person: Person) =>
   person.status === 'deceased' && !person.private && !person.withdrawn
@@ -32,34 +33,47 @@ type FieldProps = {
   required?: boolean
   rows?: number
   hint?: string
+  placeholder?: string
   list?: string
+  invalid?: boolean
+  error?: string
 }
-export function Field({ label, value, onChange, required, rows, hint, list }: FieldProps) {
-  const inputId = useId()
-  const hintId = hint ? inputId + '-hint' : undefined
+export function Field({
+  label,
+  value,
+  onChange,
+  required,
+  rows,
+  hint,
+  placeholder,
+  list,
+  invalid,
+  error,
+}: FieldProps) {
+  const id = useId()
+  const descriptions = [hint && id + '-hint', error && id + '-error'].filter(Boolean).join(' ')
+  const shared = {
+    id,
+    value: value ?? '',
+    required,
+    placeholder,
+    'aria-invalid': invalid || undefined,
+    'aria-describedby': descriptions || undefined,
+    onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+  }
   return (
     <div className="ad-field">
-      <label htmlFor={inputId}>{label}</label>
-      {rows ? (
-        <textarea
-          id={inputId}
-          rows={rows}
-          aria-describedby={hint ? hintId : undefined}
-          value={value ?? ''}
-          required={required}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      ) : (
-        <input
-          id={inputId}
-          list={list}
-          aria-describedby={hint ? hintId : undefined}
-          value={value ?? ''}
-          required={required}
-          onChange={(event) => onChange(event.target.value)}
-        />
+      <label htmlFor={id}>
+        {label}
+        {required && <span className="ad-required"> {t.common.required}</span>}
+      </label>
+      {hint && <small id={id + '-hint'}>{hint}</small>}
+      {rows ? <textarea rows={rows} {...shared} /> : <input list={list} {...shared} />}
+      {error && (
+        <small id={id + '-error'} role="alert">
+          {error}
+        </small>
       )}
-      {hint && <small id={hintId}>{hint}</small>}
     </div>
   )
 }
@@ -68,10 +82,12 @@ export function SearchBox({
   label,
   value,
   change,
+  name,
 }: {
   label: string
   value: string
   change: (value: string) => void
+  name?: string
 }) {
   return (
     <label className="ad-search">
@@ -79,7 +95,7 @@ export function SearchBox({
       <input
         type="search"
         value={value}
-        aria-label={label}
+        aria-label={name ?? label}
         placeholder={label}
         onChange={(event) => change(event.target.value)}
       />
@@ -93,12 +109,16 @@ export function PeoplePicker({
   title,
   change,
   exclude = [],
+  hint,
+  single = false,
 }: {
   people: Person[]
   selected: string[]
   title: string
   change: (ids: string[]) => void
   exclude?: string[]
+  hint?: string
+  single?: boolean
 }) {
   const [query, setQuery] = useState('')
   const options = query.trim()
@@ -108,7 +128,8 @@ export function PeoplePicker({
     : []
   return (
     <div className="ad-picker">
-      <h4>{title}</h4>
+      <h3 className="ad-sub">{title}</h3>
+      {hint && <small>{hint}</small>}
       {selected.map((id) => {
         const person = people.find((p) => p.id === id)
         const name = person ? individualName(person) : id
@@ -126,10 +147,11 @@ export function PeoplePicker({
             <button
               type="button"
               className="ad-icon"
-              aria-label={adminText.detachPerson(name)}
+              aria-label={t.admin.picker.removeNamed(name)}
+              title={t.admin.picker.removeTitle}
               onClick={() => change(selected.filter((other) => other !== id))}
             >
-              <X size={19} />
+              <X size={17} /> {t.admin.picker.remove}
             </button>
           </div>
         )
@@ -137,13 +159,13 @@ export function PeoplePicker({
       <SearchBox label={adminText.searchPeople(title)} value={query} change={setQuery} />
       {query.trim() && (
         <div className="ad-suggestions">
-          {!options.length && <p>{adminText.noPeopleFound}</p>}
+          {!options.length && <p>{t.admin.picker.nobody}</p>}
           {options.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => {
-                change([...selected, p.id])
+                change(single ? [p.id] : [...selected, p.id])
                 setQuery('')
               }}
             >
@@ -161,19 +183,24 @@ export function FormActions({
   busy,
   cancel,
   label = adminText.saveDraft,
+  error,
 }: {
   busy: boolean
   cancel: () => void
   label?: string
+  error?: string
 }) {
+  // The message sits in the save bar, which is always on screen, so it is seen where the button was pressed.
   return (
-    <div className="ad-actions">
+    <div className="ad-actions ad-sticky">
+      {error && <p role="alert">{error}</p>}
       <button className="btn primary" type="submit" disabled={busy}>
-        {busy ? adminText.busy : label}
+        {busy ? t.common.busy : label}
       </button>
       <button className="btn" type="button" disabled={busy} onClick={cancel}>
-        {adminText.cancel}
+        {t.common.cancel}
       </button>
+      <small>{t.admin.form.publishReminder}</small>
     </div>
   )
 }

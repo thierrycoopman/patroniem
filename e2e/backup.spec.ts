@@ -16,7 +16,7 @@ import {
 
 async function downloadZip(page: Page) {
   const started = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Concept downloaden als ZIP' }).click()
+  await page.getByRole('button', { name: 'Reservekopie downloaden' }).click()
   const download = await started
   expect(download.suggestedFilename()).toMatch(/^familie-prive-\d{4}-\d{2}-\d{2}\.zip$/)
   return readFileSync(await download.path())

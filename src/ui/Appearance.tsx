@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
+import * as t from '../locales/index.ts'
 import { ALargeSmall, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { visitor } from '../locales/nl/visitor'
@@ -37,19 +38,24 @@ export function Appearance({
 
   return (
     <Dialog.Root>
-      <Dialog.Trigger className="btn appearance" title={visitor.appearance} aria-label={visitor.appearance}>
+      <Dialog.Trigger
+        className="btn appearance"
+        title={t.site.appearance.tooltip}
+        aria-label={t.site.appearance.title}
+      >
         <ALargeSmall size={22} />
+        <span>{t.site.appearance.title}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="veil" />
         <Dialog.Content className="preferences card">
           <div className="section-title">
-            <Dialog.Title>{visitor.appearance}</Dialog.Title>
-            <Dialog.Close className="btn" aria-label={visitor.close}>
+            <Dialog.Title>{t.site.appearance.title}</Dialog.Title>
+            <Dialog.Close className="btn" aria-label={t.site.appearance.close}>
               <X size={20} />
             </Dialog.Close>
           </div>
-          <Dialog.Description>{visitor.appearanceHelp}</Dialog.Description>
+          <Dialog.Description>{t.site.appearance.description}</Dialog.Description>
           <fieldset>
             <legend>{visitor.fontSize}</legend>
             {sizes.map(([value, label]) => (
@@ -80,7 +86,7 @@ export function Appearance({
               </label>
             ))}
           </fieldset>
-          <Dialog.Close className="btn primary">{visitor.done}</Dialog.Close>
+          <Dialog.Close className="btn primary">{t.site.appearance.done}</Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { Download, LockKeyhole } from 'lucide-react'
+import * as t from '../locales/index.ts'
 import { stringify } from 'yaml'
 import { ApiError, apiResponse } from '../adminApi'
 import { adminText, backupText as text } from '../locales/nl/admin'
@@ -170,17 +172,21 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
   }
   return (
     <>
-      <h2>{text.title}</h2>
-      <p>{text.summary}</p>
-      <p>{text.scope}</p>
-      {archive && <p>{text.archiveScope}</p>}
+      <h2>{t.adminSite.backup.heading}</h2>
+      <p>{t.adminSite.backup.intro}</p>
+      <p>{t.adminSite.backup.habit}</p>
+      <p className="ad-note">
+        <LockKeyhole size={20} />
+        {t.adminSite.backup.privacyNote}
+      </p>
+      {archive && <p>{t.adminSite.backup.archiveNote}</p>}
       <button
         type="button"
         className="btn primary"
         disabled={busy}
         onClick={() => void run(() => exportSite(tree, archive, notify))}
       >
-        {text.download}
+        <Download size={18} /> {t.adminSite.backup.download}
       </button>
       <p role="status">{status}</p>
       {error && (

@@ -15,6 +15,8 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
     tree.people.filter((p) => p.parents.includes(person.id)).map((p) => p.id),
   )
   const [error, setError] = useState('')
+  const [invalidName, setInvalidName] = useState(false)
+  const nameFields = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(false)
   const [dirty, setDirty] = useState(false)
   const guard = useUnsavedGuard(dirty || loading)
@@ -22,6 +24,10 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
   const patch = (change: Partial<Person>) => {
     setDirty(true)
     setPerson((previous) => ({ ...previous, ...change }))
+  }
+  function clearNameError() {
+    setInvalidName(false)
+    setError((message) => (message === copy.nameError ? '' : message))
   }
   const patchEvent = (index: number, change: Partial<Person['events'][number]>) => {
     setDirty(true)
@@ -32,7 +38,12 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
   }
   async function submit() {
     if (running.current || busy || loading) return
-    if (!person.first.trim() && !person.last.trim()) return setError(copy.nameError)
+    if (!person.first.trim() && !person.last.trim()) {
+      setInvalidName(true)
+      setError(copy.nameError)
+      nameFields.current?.querySelector('input')?.focus()
+      return
+    }
     if (person.status === 'living' && person.death) return setError(copy.livingDeathError)
     if (person.partners.some((id) => children.includes(id) || person.parents.includes(id)))
       return setError(copy.partnerError)
@@ -89,9 +100,25 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           ))}
         </details>
       )}
-      <div className="ad-grid">
-        <Field label={copy.firstNames} value={person.first} onChange={(first) => patch({ first })} />
-        <Field label={copy.lastName} value={person.last} onChange={(last) => patch({ last })} />
+      <div className="ad-grid" ref={nameFields}>
+        <Field
+          label={copy.firstNames}
+          value={person.first}
+          invalid={invalidName}
+          error={invalidName ? error : undefined}
+          onChange={(first) => {
+            if (first.trim()) clearNameError()
+            patch({ first })
+          }}
+        />
+        <Field
+          label={copy.lastName}
+          value={person.last}
+          onChange={(last) => {
+            if (last.trim()) clearNameError()
+            patch({ last })
+          }}
+        />
         <label className="ad-field">
           {copy.sex}
           <select value={person.sex} onChange={(e) => patch({ sex: e.target.value as Person['sex'] })}>
@@ -245,7 +272,6 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           />
         )}
       </fieldset>
-      {error && <p role="alert">{error}</p>}
       {current && (
         <DeleteDraft
           busy={busy || loading || dirty}
@@ -258,7 +284,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           }
         />
       )}
-      <FormActions busy={busy || loading} cancel={cancel} />
+      <FormActions busy={busy || loading} cancel={cancel} error={invalidName ? undefined : error} />
     </form>
   )
 }

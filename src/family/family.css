@@ -316,6 +316,7 @@
 }
 .pf-transcription :is(h2, h3, h4) {
   margin-top: 0;
+  font-size: 1.35rem;
 }
 .pf-transcription p {
   white-space: pre-wrap;
@@ -479,6 +480,7 @@
 }
 .pf-family .pf-generation :is(h2, h3) {
   margin-block: 1.8rem 1rem;
+  font-size: 1.35rem;
 }
 .pf-kin-search {
   display: flex;
@@ -766,4 +768,121 @@
   .pf-scan .pf-enlarged {
     width: 100%;
   }
+}
+.pf-switch {
+  flex-wrap: wrap;
+}
+.pf-pedigree .pf-toolbar {
+  margin-bottom: 0.6rem;
+}
+.pf-pedigree .pf-toolbar h2 {
+  margin: 0;
+}
+.pf-pedigree select {
+  background: var(--pf-panel);
+  color: var(--ink);
+  padding: 0.5rem;
+  border: 1px solid var(--edge);
+  min-height: 44px;
+  border-radius: 0.4rem;
+}
+.pf-pedigree h3 {
+  margin-top: 1.8rem;
+  font-size: 1.6rem;
+}
+.pf-pedigree ol {
+  list-style: decimal;
+  margin-left: 2rem;
+}
+.pf-pedigree li {
+  padding: 0.85rem 0 0.85rem 0.5rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 5rem;
+}
+.pf-pedigree li::marker {
+  color: var(--green);
+  font-weight: 600;
+}
+.pf-pedigree li > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 1rem;
+}
+.pf-pedigree small {
+  display: block;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.pf-fan {
+  max-width: 70rem;
+  margin: 1.5rem auto;
+  overflow: auto;
+  text-align: center;
+}
+.pf-fan svg {
+  width: 100%;
+  min-width: 39rem;
+  display: block;
+  max-width: none;
+}
+.pf-fan p {
+  position: sticky;
+  left: 0;
+  padding: 0.45rem;
+}
+.pf-wedge path {
+  fill: var(--pf-tint);
+  stroke: var(--paper);
+  stroke-width: 3px;
+}
+.pf-wedge text {
+  fill: var(--ink);
+  font-size: 16px;
+}
+.pf-wedge:is(.pf-ring-3, .pf-ring-5) path {
+  fill: color-mix(in srgb, var(--green) 17%, var(--paper));
+}
+.pf-wedge:is(.pf-active, :focus, :hover) path {
+  fill: var(--green);
+}
+.pf-wedge:is(.pf-active, :focus, :hover) text {
+  fill: white;
+}
+@media (max-width: 640px) {
+  .pf-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .pf-pedigree li > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pf-family .pf-hint {
+  color: var(--muted);
+  max-width: 68ch;
+  font-size: 0.97rem;
+}
+.pf-family :is(.pf-transcription, .pf-citation) small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.pf-missing {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  max-width: 62ch;
+  padding-top: 46px;
+}
+
+/* Dates, places and names that open another page are 44 px high targets, also inside a list. */
+.pf-timeline li > a:not(.pf-action),
+.pf-family .pf-meta a,
+.pf-pedigree li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
 }

@@ -1,3 +1,4 @@
+import * as t from '../locales/index.ts'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Check, ChevronRight, Copy, Printer } from 'lucide-react'
@@ -77,19 +78,25 @@ export function PageActions({ offline = false }: { offline?: boolean }) {
   return (
     <div className="pf-tools pf-screen">
       {!offline && (
-        <button type="button" className="pf-action" onClick={copy} aria-live="polite">
+        <button
+          type="button"
+          className="pf-action"
+          onClick={copy}
+          aria-live="polite"
+          title={t.family.actions.copyLinkTitle}
+        >
           {copied ? <Check size={17} /> : <Copy size={17} />}
-          {copied ? visitor.copied : visitor.copy}
+          {copied ? t.family.actions.linkCopied : t.family.actions.copyLink}
         </button>
       )}
       <button type="button" className="pf-action" onClick={() => window.print()}>
         <Printer size={17} />
-        {visitor.print}
+        {t.common.print}
       </button>
       {manual && (
         <input
           readOnly
-          aria-label={visitor.manualCopy}
+          aria-label={t.family.actions.manualCopy}
           value={window.location.href}
           onFocus={(event) => event.currentTarget.select()}
         />

@@ -10,6 +10,7 @@ import { branchLayout, type Branch } from './branchLayout'
 import { fullName, lifespan, relation, type Graph } from './graph'
 import { Pedigree } from './Pedigree'
 import './family.css'
+import * as t from '../locales/index.ts'
 
 export { Kinship } from './Kinship'
 
@@ -155,7 +156,7 @@ export function BranchExplorer({
           setLimits((previous) => ({ ...previous, [node.key]: node.branches.length + 6 }))
         }}
       >
-        {charts.showMore(Math.min(6, node.remaining))}
+        {t.family.tree.showMore(Math.min(6, node.remaining))}
       </button>
     )
   }
@@ -248,29 +249,21 @@ export function BranchExplorer({
     <section className="pf-explorer">
       <div className="pf-toolbar pf-screen">
         <div className="pf-switch">
-          <button
-            type="button"
-            aria-pressed={!descendants && !pedigree}
-            onClick={() => chooseDirection(false)}
-          >
-            {charts.ancestors}
+          <button aria-pressed={!descendants && !pedigree} onClick={() => chooseDirection(false)}>
+            {t.family.tree.ancestors}
           </button>
-          <button type="button" aria-pressed={descendants} onClick={() => chooseDirection(true)}>
-            {charts.descendants}
+          <button aria-pressed={descendants} onClick={() => chooseDirection(true)}>
+            {t.family.tree.descendants}
           </button>
           <button
             type="button"
             aria-pressed={pedigree && view === 'kwartierstaat'}
             onClick={() => showPedigree('kwartierstaat')}
           >
-            {charts.pedigree}
+            {t.family.tree.pedigree}
           </button>
-          <button
-            type="button"
-            aria-pressed={pedigree && view === 'waaier'}
-            onClick={() => showPedigree('waaier')}
-          >
-            {charts.fan}
+          <button aria-pressed={pedigree && view === 'waaier'} onClick={() => showPedigree('waaier')}>
+            {t.family.tree.fan}
           </button>
         </div>
         {!pedigree && (
@@ -303,17 +296,33 @@ export function BranchExplorer({
                 </button>
                 <button type="button" className="pf-action" onClick={fit}>
                   <Maximize size={16} />
-                  {charts.fit}
+                  {t.family.tree.fit}
                 </button>
               </>
             )}
-            <button type="button" className="pf-action" onClick={() => setList(!isList)}>
-              {isList ? <GitFork size={18} /> : <List size={18} />}
-              {isList ? charts.diagram : charts.list}
+            <button className="pf-action" onClick={() => setList(!isList)}>
+              {isList ? (
+                <>
+                  <GitFork size={18} />
+                  {t.family.tree.asChart}
+                </>
+              ) : (
+                <>
+                  <List size={18} />
+                  {t.family.tree.asList}
+                </>
+              )}
             </button>
           </div>
         )}
       </div>
+      {!pedigree && (
+        <p className="pf-hint">
+          {descendants
+            ? t.family.tree.descendantsHint(fullName(person))
+            : t.family.tree.ancestorsHint(fullName(person))}
+        </p>
+      )}
       {pedigree ? (
         <Pedigree
           person={person}
@@ -332,7 +341,7 @@ export function BranchExplorer({
                 ref={container}
                 tabIndex={0}
                 role="region"
-                aria-label={charts.scrollChart}
+                aria-label={t.family.tree.chartRegion}
               >
                 <div
                   className="pf-chart-space"

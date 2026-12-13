@@ -1,4 +1,5 @@
 import type { Person, Source } from '../model.ts'
+import { workshop } from './nl.ts'
 import {
   all,
   content,
@@ -13,51 +14,8 @@ import {
 
 export { restricted } from './codec.ts'
 
-const events: Record<string, string> = {
-  BIRT: 'Geboorte',
-  DEAT: 'Overlijden',
-  CHR: 'Doop',
-  BAPM: 'Doop',
-  BURI: 'Begrafenis',
-  CREM: 'Crematie',
-  RESI: 'Woonplaats',
-  OCCU: 'Beroep',
-  MARR: 'Huwelijk',
-  MARB: 'Ondertrouw',
-  DIV: 'Echtscheiding',
-  EMIG: 'Emigratie',
-  IMMI: 'Immigratie',
-  ADOP: 'Adoptie',
-  CENS: 'Volkstelling',
-  FACT: 'Feit',
-  WILL: 'Testament',
-  PROB: 'Afwikkeling van nalatenschap',
-  ENGA: 'Verloving',
-  EVEN: 'Gebeurtenis',
-}
-const words: Record<string, string> = {
-  JAN: 'januari',
-  FEB: 'februari',
-  MAR: 'maart',
-  APR: 'april',
-  MAY: 'mei',
-  JUN: 'juni',
-  JUL: 'juli',
-  AUG: 'augustus',
-  SEP: 'september',
-  OCT: 'oktober',
-  NOV: 'november',
-  DEC: 'december',
-  ABT: 'rond',
-  CAL: 'berekend',
-  EST: 'geschat',
-  BEF: 'vóór',
-  AFT: 'na',
-  BET: 'tussen',
-  AND: 'en',
-  FROM: 'van',
-  TO: 'tot',
-}
+const events: Record<string, string> = workshop.events
+const words: Record<string, string> = workshop.dateWords
 
 export function formatDate(date: string) {
   let notes = 0

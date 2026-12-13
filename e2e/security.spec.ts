@@ -34,11 +34,11 @@ test('the local workshop requires a signed-in preview session before opening or 
   }
   await page.goto('/beheer/inlezen')
   await page.getByText('Lokaal beheer openen').click()
-  await page.getByText('Naar de zelfstandige GEDCOM-werkplaats').click()
+  await page.getByText('Open de GEDCOM-werkplaats').click()
   await expect(page).toHaveURL(/\/beheer\/werkplaats$/)
   await page.getByText('Werkplaats openen').waitFor()
   const download = page.waitForEvent('download')
-  await page.getByText('Downloaden voor offline gebruik').click()
+  await page.getByText('Downloaden voor gebruik zonder internet').click()
   expect((await download).suggestedFilename()).toBe('Patroniem-werkplaats.html')
   await page.goto('/api/werkplaats')
   await expect(page.getByText('Probeer een voorbeeldbestand')).toBeVisible()

@@ -1,3 +1,4 @@
+import * as t from '../locales/index.ts'
 import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Printer } from 'lucide-react'
@@ -33,7 +34,7 @@ function Fan({ rows, generations, origin }: { rows: Ancestor[]; generations: num
       <svg
         viewBox={[-outer, -outer, outer * 2, outer + 24].join(' ')}
         role="group"
-        aria-label={charts.fanDescription}
+        aria-label={t.family.pedigree.fanLabel}
       >
         {rows.map(({ number, generation, person }) => {
           const count = 2 ** (generation - 1)
@@ -148,7 +149,7 @@ export function Pedigree({
         <Heading>{charts.title(fan ? charts.pedigreeFan : charts.pedigree, fullName(person))}</Heading>
         <div className="pf-tools pf-screen">
           <label>
-            {charts.generations}{' '}
+            {t.family.pedigree.depth}{' '}
             <select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
               {[2, 3, 4, 5].map((level) => (
                 <option value={level} key={level}>
@@ -159,7 +160,7 @@ export function Pedigree({
           </label>
           <button type="button" className="pf-action" onClick={() => window.print()}>
             <Printer size={16} />
-            {charts.printPedigree}
+            {fan ? t.family.pedigree.printFan : t.family.pedigree.printChart}
           </button>
         </div>
       </div>
