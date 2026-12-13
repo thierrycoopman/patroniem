@@ -4,6 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-175440)](LICENSE)
 [![Node.js 24.2 or newer](https://img.shields.io/badge/Node.js-24.2%2B-376844?logo=nodedotjs&logoColor=white)](package.json)
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-C55415?logo=cloudflare&logoColor=white)](docs/architecture/hosting.md)
+[![Human authored](https://img.shields.io/badge/Human-authored-175440)](#contributing-and-license)
+[![AI built](https://img.shields.io/badge/AI-built-485C91)](#contributing-and-license)
 
 **Patroniem is open-source software for publishing a family history website.** Bring your family tree, photographs, documents and stories together under your family’s name. Run your own installation and decide what visitors can see.
 
