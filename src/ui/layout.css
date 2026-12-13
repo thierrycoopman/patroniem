@@ -1,0 +1,410 @@
+/* Page frame: the shell, the site header and footer, and the one left edge every page shares. */
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+}
+.wrap {
+  width: 100%;
+  max-width: calc(var(--frame) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+main.wrap {
+  flex: 1;
+  padding-top: var(--page-top);
+}
+main.wrap:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  top: -200px;
+  z-index: var(--layer-dialog);
+  background: var(--surface);
+  padding: var(--space-3) var(--space-4);
+  font-weight: var(--weight-strong);
+}
+.skip:focus {
+  top: 0;
+}
+.skip:focus-visible {
+  outline-offset: -3px;
+}
+
+.preview {
+  background: var(--brand);
+  color: var(--on-brand);
+  text-align: center;
+  padding: var(--space-2) var(--gutter);
+  font-size: var(--text-sm);
+}
+.preview a {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+/* Site header: family name, menu, and the tools every page needs. */
+.mast {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.mast .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-5);
+  min-height: 4rem;
+  padding-block: var(--space-2);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  max-width: 100%;
+  font: var(--weight-strong) var(--text-xl) / 1.1 var(--font-heading);
+  letter-spacing: var(--heading-tracking);
+  color: var(--brand);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mast nav {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(var(--space-4), 1.6vw, var(--space-5));
+}
+.mast nav a {
+  flex: none;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  min-width: var(--target);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mast nav a:hover,
+.mast nav a.active {
+  color: var(--brand);
+}
+.mast nav a.active {
+  font-weight: var(--weight-strong);
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+.mast nav .only-menu {
+  display: none;
+}
+.mast-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.mast-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  min-width: var(--target);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+  text-decoration: none;
+}
+.mast-tool:hover {
+  background: var(--tint);
+  color: var(--brand);
+}
+.mast .burger {
+  display: none;
+}
+/* A signed-in screen may put its own name and controls in the header instead of the site's. */
+.mast-slot {
+  display: contents;
+}
+.mast-slot:not(:empty) + .wordmark {
+  display: none;
+}
+
+/* Site footer: where the site says who made it and keeps the links few people need. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-6);
+  margin-top: var(--section-gap);
+  padding-block: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.foot > span,
+.foot nav,
+.foot nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.foot nav {
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+.foot nav a {
+  min-height: var(--target);
+  color: var(--muted);
+  text-decoration: none;
+}
+.foot nav a:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+/* The loading message is much shorter than the page that replaces it. */
+main.wrap:has(> p[role='status']:only-child) + footer {
+  visibility: hidden;
+}
+
+/* A page: one heading block, then sections at an even distance. */
+.page-head {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin-bottom: var(--space-6);
+}
+.page-head > :is(h1, h2) {
+  margin-top: var(--space-1);
+}
+.introduction {
+  max-width: var(--measure-reading);
+  color: var(--muted);
+  font-size: var(--text-lg);
+  white-space: pre-line;
+}
+.shelf {
+  margin-top: var(--section-gap);
+}
+.section-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-5);
+}
+.section-title > * {
+  min-width: 0;
+}
+.section-title small {
+  color: var(--muted);
+}
+
+/* Main column with a context column beside it. The context column follows the text on a narrow screen. */
+.with-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail);
+  column-gap: var(--space-8);
+  align-items: start;
+}
+.with-rail > aside :is(h2, h3, h4) {
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 960px) {
+  .with-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* When the menu no longer fits beside the name it gets a row of its own, so every link stays in view.
+   Larger reading sizes need that room sooner. */
+@media (max-width: 1240px) {
+  .mast nav {
+    order: 5;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 1700px) {
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast nav {
+    order: 5;
+    flex-basis: 100%;
+  }
+}
+
+/* On a phone the menu folds behind a button. */
+@media (max-width: 760px) {
+  .mast .wrap {
+    column-gap: var(--space-2);
+  }
+  .wordmark {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .mast .burger {
+    display: inline-flex;
+    padding-inline: var(--space-3);
+  }
+  .mast nav {
+    display: none;
+  }
+  .mast nav.open {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    flex-basis: 100%;
+    order: 5;
+    gap: 0 var(--space-5);
+    margin-top: var(--space-2);
+    padding-block: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--line);
+  }
+  .mast nav.open a {
+    justify-content: start;
+    min-height: 3rem;
+    font-size: var(--text-md);
+    box-shadow: none;
+  }
+  .mast nav .only-menu {
+    display: inline-flex;
+  }
+  .mast-tools .mast-tool span {
+    display: none;
+  }
+}
+@media (max-width: 1240px) {
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast .wrap {
+    column-gap: var(--space-2);
+  }
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .wordmark {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast .burger {
+    display: inline-flex;
+    padding-inline: var(--space-3);
+  }
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast nav {
+    display: none;
+  }
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast nav.open {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    flex-basis: 100%;
+    order: 5;
+    gap: 0 var(--space-5);
+    margin-top: var(--space-2);
+    padding-block: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--line);
+  }
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast nav.open a {
+    justify-content: start;
+    min-height: 3rem;
+    font-size: var(--text-md);
+    box-shadow: none;
+  }
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast nav .only-menu {
+    display: inline-flex;
+  }
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast-tools .mast-tool span {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast-tools .mast-search {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .wordmark {
+    font-size: var(--text-lg);
+  }
+  .wordmark svg {
+    width: 1.5rem;
+  }
+}
+@media (max-width: 350px) {
+  .mast-tools .mast-search {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .mast .burger {
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (forced-colors: active) {
+  .mast nav a.active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* Paper. The header becomes a letterhead: the name of the website above a hairline. Menus, tools and
+   everything that only works on a screen stay off the page. */
+@media print {
+  .foot,
+  .skip,
+  .preview,
+  button,
+  .no-print,
+  .mast :is(nav, .mast-tools, .mast-slot),
+  .mast:has(.mast-slot),
+  .section-title > :is(.link, small) {
+    display: none !important;
+  }
+  .shell {
+    display: block;
+    min-height: 0;
+    background: none;
+  }
+  .wrap {
+    max-width: none;
+    padding: 0;
+  }
+  main.wrap {
+    padding-top: 0;
+  }
+  .mast {
+    position: static;
+    margin-bottom: var(--space-5);
+    background: none;
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: none;
+  }
+  .mast .wrap {
+    display: block;
+    min-height: 0;
+    padding: 0 0 var(--space-2);
+  }
+  .mast .wordmark {
+    display: inline-flex;
+    min-height: 0;
+    font-size: var(--text-sm);
+  }
+  .mast .wordmark svg {
+    width: 1.2em;
+    height: 1.2em;
+  }
+  .with-rail {
+    display: block;
+  }
+  .section-title {
+    margin-bottom: var(--space-3);
+  }
+}

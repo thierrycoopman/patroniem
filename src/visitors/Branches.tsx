@@ -1,13 +1,15 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { ArrowRight, GitFork } from 'lucide-react'
+import { ArrowRight, BookOpen, GitFork } from 'lucide-react'
 import { fullName, lifespan, searchText } from '../family/graph'
 import { discovery, visitor } from '../locales/nl/visitor'
 import type { Person, Tree } from '../model'
 import { nl } from '../nl'
-import { familyTree, profile } from '../ui/familyPaths'
+import { familyTree } from '../ui/familyPaths'
 import { Missing } from '../ui/Missing'
+import { PageHead } from '../ui/PageHead'
 import { usePageTitle } from '../ui/PageTitle'
+import { PersonRow } from '../ui/PersonRow'
 import { Results } from './Results'
 import { useVisitorGraph } from './graph'
 
@@ -49,18 +51,17 @@ export function BranchCards({ tree, compact = false }: { tree: Tree; compact?: b
     [indexed, members, query],
   )
   return (
-    <section className="shelf">
+    <section className={compact ? 'shelf' : 'directory'}>
       {compact ? (
         <div className="section-title">
           <h2>{discovery.discoverBranch}</h2>
-          <Link to="/takken">
-            {discovery.branches(indexed.length)} <ArrowRight size={17} />
+          <Link className="link" to="/takken">
+            {discovery.branches(indexed.length)} <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
       ) : (
         <>
-          <h1>{nl.branches}</h1>
-          <p>{discovery.branchSearchHelp}</p>
+          <PageHead title={nl.branches} lead={discovery.branchSearchHelp} />
           <input
             className="indexfilter"
             aria-label={discovery.branchSearch}
@@ -75,11 +76,7 @@ export function BranchCards({ tree, compact = false }: { tree: Tree; compact?: b
           const root = graph.people.get(branch.root ?? '')
           return (
             <Link key={branch.id} to={'/takken/' + encodeURIComponent(branch.id)}>
-              <span className="branch-label">
-                <GitFork size={19} />
-                {branch.title}
-                <ArrowRight size={18} />
-              </span>
+              <span className="branch-label">{branch.title}</span>
               <strong>
                 {branch.place ||
                   (root ? fullName(root) : branch.description?.split('. ')[0] || discovery.viewMembers)}
@@ -87,7 +84,10 @@ export function BranchCards({ tree, compact = false }: { tree: Tree; compact?: b
               {root && branch.place && (
                 <span>{[fullName(root), lifespan(root)].filter(Boolean).join(' · ')}</span>
               )}
-              <small>{visitor.countPeople(members.get(branch.id)?.length ?? 0)}</small>
+              <small>
+                {visitor.countPeople(members.get(branch.id)?.length ?? 0)}
+                <ArrowRight size={18} aria-hidden />
+              </small>
             </Link>
           )
         })}
@@ -115,19 +115,32 @@ export function Branches({ tree }: { tree: Tree }) {
   if (!id) return <BranchCards tree={tree} />
   if (!branch) return <Missing site={tree.site.title} />
   const root = graph.people.get(branch.root ?? '')
+  const stories = tree.stories.filter((story) => story.branches?.includes(id))
   return (
     <section className="directory">
-      <Link to="/takken">← {discovery.allBranches}</Link>
-      <h1>{heading}</h1>
-      {branch.description && <p className="introduction">{branch.description}</p>}
+      <PageHead
+        title={heading}
+        lead={branch.description}
+        back={{ to: '/takken', label: discovery.allBranches }}
+      />
       {root && (
         <div className="branch-root">
-          <Link to={profile(root)}>{[fullName(root), lifespan(root)].filter(Boolean).join(' · ')}</Link>
+          <PersonRow person={root} showPortrait={tree.site.charts.showPortraits} large />
           <Link className="btn primary" to={familyTree(root)}>
-            <GitFork size={18} />
+            <GitFork size={18} aria-hidden />
             {discovery.branchTree}
           </Link>
         </div>
+      )}
+      {stories.length > 0 && (
+        <p className="chips">
+          {stories.map((story) => (
+            <Link className="btn" key={story.id} to={'/verhaal/' + encodeURIComponent(story.id)}>
+              <BookOpen size={18} aria-hidden />
+              {story.title}
+            </Link>
+          ))}
+        </p>
       )}
       <input
         className="indexfilter"
@@ -143,13 +156,6 @@ export function Branches({ tree }: { tree: Tree }) {
           setParams(next, { replace: true })
         }}
       />
-      {tree.stories
-        .filter((story) => story.branches?.includes(id))
-        .map((story) => (
-          <Link className="btn" key={story.id} to={'/verhaal/' + encodeURIComponent(story.id)}>
-            {story.title}
-          </Link>
-        ))}
       <Results key={id} people={people} graph={graph} />
     </section>
   )

@@ -1,9 +1,10 @@
 import { Search as Lens, SlidersHorizontal } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { discovery } from '../locales/nl/visitor'
 import { nl } from '../nl'
 
-export function SearchForm({ advanced = false }: { advanced?: boolean }) {
+export function SearchForm({ advanced = false, extra }: { advanced?: boolean; extra?: ReactNode }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const preview = params.get('preview') === '1'
@@ -24,7 +25,7 @@ export function SearchForm({ advanced = false }: { advanced?: boolean }) {
     >
       {preview && <input type="hidden" name="preview" value="1" />}
       <div className="query">
-        <Lens size={21} />
+        <Lens size={20} aria-hidden />
         <input
           aria-label={discovery.name}
           name="q"
@@ -51,10 +52,13 @@ export function SearchForm({ advanced = false }: { advanced?: boolean }) {
           </label>
         </div>
       ) : (
-        <Link to={preview ? '/zoeken?preview=1' : '/zoeken'}>
-          <SlidersHorizontal size={16} />
-          {nl.more}
-        </Link>
+        <div className="finder-links">
+          <Link className="link" to={preview ? '/zoeken?preview=1' : '/zoeken'}>
+            <SlidersHorizontal size={18} aria-hidden />
+            {nl.more}
+          </Link>
+          {extra}
+        </div>
       )}
     </form>
   )

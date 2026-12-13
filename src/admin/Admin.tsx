@@ -31,6 +31,7 @@ import * as api from '../adminApi'
 import { nl } from '../nl'
 import { adminText, conflictText, editorText, publicationText } from '../locales/nl/admin'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
+import { InMast } from '../ui/InMast'
 import { ConfirmAction } from './ConfirmDialog'
 import { Dashboard, History as HistoryPanel, Publication, type Section } from './AdministrationSections'
 import { groups, Records } from './Records'
@@ -174,6 +175,40 @@ function AdminNavigation({
   )
 }
 
+/** The administration's own part of the site header: its name, the way out and the way to help. */
+function AdminHead({
+  signOut,
+  leaving,
+  children,
+}: {
+  signOut: () => void
+  leaving: boolean
+  children?: ReactNode
+}) {
+  return (
+    <>
+      <InMast slot="lead">
+        <h1 className="wordmark">
+          <LockKeyhole size={24} strokeWidth={1.6} aria-hidden />
+          {t.common.admin} <span className="ad-private">{t.common.private}</span>
+        </h1>
+        <div className="ad-mast-links">
+          <Link className="mast-tool" to="/">
+            <Globe2 size={18} aria-hidden />
+            {t.admin.shell.viewWebsite}
+          </Link>
+          {children}
+        </div>
+      </InMast>
+      <InMast slot="trail">
+        <button type="button" className="mast-tool" disabled={leaving} onClick={signOut}>
+          <LogOut size={18} aria-hidden /> {t.admin.shell.signOut}
+        </button>
+      </InMast>
+    </>
+  )
+}
+
 export default function Admin({
   onPublish,
   archive,
@@ -207,6 +242,7 @@ export default function Admin({
   if (!state)
     return (
       <div className="admin">
+        <AdminHead signOut={signOut} leaving={leaving} />
         {error ? (
           <div role="alert">
             <p>{error.message}</p>
@@ -243,33 +279,24 @@ export default function Admin({
   )
   return (
     <div className="admin">
-      <div className="ad-top">
-        <h1>
-          {t.common.admin}{' '}
-          <span className="ad-private">
-            <LockKeyhole size={16} /> {t.common.private}
-          </span>
-        </h1>
+      <AdminHead signOut={signOut} leaving={leaving}>
         <Link
-          className="btn"
+          className="mast-tool"
           target="_blank"
           rel="noopener"
           aria-label={t.admin.shell.helpForScreen + ' ' + t.common.newTab}
           to={'/beheer/handleiding/' + (help[section] ?? 'begin')}
         >
-          <BookOpenCheck size={18} />
+          <BookOpenCheck size={18} aria-hidden />
           <span className="ad-help-full">{t.admin.shell.helpForScreen}</span>
           <span className="ad-help-short">{t.admin.shell.helpShort}</span>
         </Link>
-        <Link to="/beheer/publiceren" className="ad-status">
-          {pending ? <Clock3 size={18} /> : <Check size={18} />}
+        <Link to="/beheer/publiceren" className={'mast-tool ad-status' + (pending ? ' ad-pending' : '')}>
+          {pending ? <Clock3 size={18} aria-hidden /> : <Check size={18} aria-hidden />}
           {pending ? t.admin.shell.notPublished : t.admin.shell.allOnline}
-          <ChevronRight size={17} />
+          <ChevronRight size={17} aria-hidden />
         </Link>
-        <button className="btn" disabled={leaving} onClick={signOut}>
-          <LogOut size={18} /> {t.admin.shell.signOut}
-        </button>
-      </div>
+      </AdminHead>
       <div className="ad-layout">
         <AdminNavigation
           key={location.key}

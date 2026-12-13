@@ -66,14 +66,14 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
                     <>
                       <button
                         type="button"
-                        className="pf-action pf-wide pf-screen"
+                        className="link pf-wide pf-screen"
                         aria-expanded={open === index}
                         onClick={() => setOpen(open === index ? undefined : index)}
                       >
                         <FileText size={17} />
                         {open === index ? family.closeSource : source.title}
                       </button>
-                      <Link className="pf-action pf-small" to={sourcePath(source, person, index)}>
+                      <Link className="link pf-small" to={sourcePath(source, person, index)}>
                         <FileText size={17} /> {source.title}
                       </Link>
                     </>
@@ -87,7 +87,7 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
       {selected && (
         <aside className="pf-source-pane pf-wide pf-screen" aria-label={family.selectedSource}>
           <Heading>{selected.title}</Heading>
-          <Link className="pf-action" to={sourcePath(selected, person, open)}>
+          <Link className="link" to={sourcePath(selected, person, open)}>
             {family.openSource} <ArrowRight size={17} />
           </Link>
           <Evidence

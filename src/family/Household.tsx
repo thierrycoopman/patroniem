@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
-import { ArrowRight, BookOpen, GitFork } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronRight } from 'lucide-react'
 import { discovery, family } from '../locales/nl/visitor'
 import type { Person, Tree } from '../model'
 import { nl } from '../nl'
-import { familyTree, profile } from '../ui/familyPaths'
+import { safeImageUrl } from '../shared/urls'
+import { profile } from '../ui/familyPaths'
 import { PeopleList, PersonLink, Place } from './common'
 import { SourceLink } from './Evidence'
 import { fullName, type Graph } from './graph'
@@ -21,133 +22,141 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
   const sources = graph.sourcesOf(person)
   const Heading = embedded ? 'h3' : 'h2'
   const Subheading = embedded ? 'h4' : 'h3'
+  const photo = tree.site.charts.showPortraits ? safeImageUrl(person.photo) : undefined
+  const kin = parents.length > 0 || siblings.length > 0
   return (
-    <div className="pf-household">
-      <div>
-        {(parents.length > 0 || siblings.length > 0) && (
-          <section>
-            {parents.length > 0 && (
+    <div className={'pf-household' + (kin || photo ? ' with-rail' : '')}>
+      <section className="pf-about">
+        <Heading>{family.about(person.first || fullName(person))}</Heading>
+        {person.bio && <p className="pf-bio">{person.bio}</p>}
+        {(person.birth ||
+          person.birthPlace ||
+          person.death ||
+          person.deathPlace ||
+          person.occupation ||
+          !!person.aliases?.length) && (
+          <dl className="pf-facts">
+            {(person.birth || person.birthPlace) && (
               <>
-                <Heading>{discovery.parents}</Heading>
-                <PeopleList members={parents} from={person} graph={graph} />
+                <dt>{family.born}</dt>
+                <dd>
+                  {person.birth}
+                  {person.birthPlace && (
+                    <>
+                      {' '}
+                      {person.birth && family.atPlace + ' '}
+                      <Place name={person.birthPlace} />
+                    </>
+                  )}
+                </dd>
               </>
             )}
-            {siblings.length > 0 && (
+            {(person.death || person.deathPlace) && (
               <>
-                <Heading>{family.siblings}</Heading>
-                <PeopleList members={siblings} from={person} graph={graph} />
+                <dt>{family.deceased}</dt>
+                <dd>
+                  {person.death}
+                  {person.deathPlace && (
+                    <>
+                      {' '}
+                      {person.death && family.atPlace + ' '}
+                      <Place name={person.deathPlace} />
+                    </>
+                  )}
+                </dd>
               </>
             )}
-          </section>
+            {person.occupation && (
+              <>
+                <dt>{family.occupation}</dt>
+                <dd>{person.occupation}</dd>
+              </>
+            )}
+            {!!person.aliases?.length && (
+              <>
+                <dt>{family.alias}</dt>
+                <dd>{person.aliases.join(', ')}</dd>
+              </>
+            )}
+          </dl>
         )}
-        <Link className="btn primary pf-screen" to={familyTree(person)}>
-          <GitFork size={18} /> {family.viewTree}
+        {!(
+          person.bio ||
+          person.birth ||
+          person.birthPlace ||
+          person.death ||
+          person.deathPlace ||
+          person.occupation ||
+          person.aliases?.length
+        ) && <p>{family.noFacts}</p>}
+        <Link className="link pf-screen" to={profile(person) + '/levensloop'}>
+          {family.fullTimeline} <ArrowRight size={18} aria-hidden />
         </Link>
-      </div>
-      <div>
-        <section>
-          <Heading>{family.about(person.first || fullName(person))}</Heading>
-          {person.bio && <p className="pf-bio">{person.bio}</p>}
-          {(person.birth ||
-            person.birthPlace ||
-            person.death ||
-            person.deathPlace ||
-            person.occupation ||
-            !!person.aliases?.length) && (
-            <dl className="pf-facts">
-              {(person.birth || person.birthPlace) && (
-                <>
-                  <dt>{family.born}</dt>
-                  <dd>
-                    {person.birth}
-                    {person.birthPlace && (
-                      <>
-                        {' '}
-                        {person.birth && family.atPlace + ' '}
-                        <Place name={person.birthPlace} />
-                      </>
-                    )}
-                  </dd>
-                </>
-              )}
-              {(person.death || person.deathPlace) && (
-                <>
-                  <dt>{family.deceased}</dt>
-                  <dd>
-                    {person.death}
-                    {person.deathPlace && (
-                      <>
-                        {' '}
-                        {person.death && family.atPlace + ' '}
-                        <Place name={person.deathPlace} />
-                      </>
-                    )}
-                  </dd>
-                </>
-              )}
-              {person.occupation && (
-                <>
-                  <dt>{family.occupation}</dt>
-                  <dd>{person.occupation}</dd>
-                </>
-              )}
-              {!!person.aliases?.length && (
-                <>
-                  <dt>{family.alias}</dt>
-                  <dd>{person.aliases.join(', ')}</dd>
-                </>
-              )}
-            </dl>
+      </section>
+      {(kin || photo) && (
+        <aside className="pf-rail">
+          {photo && (
+            <figure className="pf-photo pf-screen">
+              <img src={photo} alt="" />
+            </figure>
           )}
-          {!(
-            person.bio ||
-            person.birth ||
-            person.birthPlace ||
-            person.death ||
-            person.deathPlace ||
-            person.occupation ||
-            person.aliases?.length
-          ) && <p>{family.noFacts}</p>}
-          <Link className="pf-action pf-screen" to={profile(person) + '/levensloop'}>
-            {family.fullTimeline} <ArrowRight size={17} />
-          </Link>
+          {parents.length > 0 && (
+            <section>
+              <Heading>{discovery.parents}</Heading>
+              <PeopleList members={parents} from={person} graph={graph} />
+            </section>
+          )}
+          {siblings.length > 0 && (
+            <section>
+              <Heading>{family.siblings}</Heading>
+              <PeopleList members={siblings} from={person} graph={graph} />
+            </section>
+          )}
+        </aside>
+      )}
+      {families.map(({ adults, children }) => (
+        <section key={JSON.stringify(adults.map((member) => member.id))} className="pf-partnership">
+          <Heading>{adults.length ? family.householdWith(adults.map(fullName)) : discovery.children}</Heading>
+          {adults.map((adult) => (
+            <PersonLink
+              key={adult.id}
+              person={adult}
+              from={person}
+              role={partners.includes(adult) ? discovery.partner : family.coParent}
+            />
+          ))}
+          {adults.length > 0 && children.length > 0 && (
+            <Subheading className="pf-sub">{discovery.children}</Subheading>
+          )}
+          <PeopleList members={children} from={person} graph={graph} />
         </section>
-        {families.map(({ adults, children }) => (
-          <section key={JSON.stringify(adults.map((member) => member.id))} className="pf-partnership">
-            <Heading>
-              {adults.length ? family.householdWith(adults.map(fullName)) : discovery.children}
-            </Heading>
-            {adults.map((adult) => (
-              <PersonLink
-                key={adult.id}
-                person={adult}
-                from={person}
-                role={partners.includes(adult) ? discovery.partner : family.coParent}
-              />
-            ))}
-            {adults.length > 0 && children.length > 0 && <Subheading>{discovery.children}</Subheading>}
-            <PeopleList members={children} from={person} graph={graph} />
-          </section>
-        ))}
-        {!!stories.length && (
-          <section>
-            <Heading>{nl.stories}</Heading>
+      ))}
+      {!!stories.length && (
+        <section>
+          <Heading>{nl.stories}</Heading>
+          <div className="rows">
             {stories.map((story) => (
-              <Link key={story.id} to={'/verhaal/' + encodeURIComponent(story.id)} className="pf-action">
-                <BookOpen size={18} /> {story.title}
+              <Link key={story.id} to={'/verhaal/' + encodeURIComponent(story.id)} className="person">
+                <BookOpen size={22} aria-hidden />
+                <span>
+                  <strong>{story.title}</strong>
+                </span>
+                <ChevronRight size={18} aria-hidden />
               </Link>
             ))}
-          </section>
-        )}
-        {!!sources.length && (
-          <section>
-            <Heading>{discovery.sources}</Heading>
+          </div>
+        </section>
+      )}
+      {!!sources.length && (
+        <section>
+          <Heading>{discovery.sources}</Heading>
+          <div className="rows">
             {sources.map((source) => (
               <SourceLink key={source.id} source={source} person={person} />
             ))}
-          </section>
-        )}
-      </div>
+          </div>
+        </section>
+      )}
     </div>
   )
 }
@@ -159,9 +168,11 @@ export function Sources({ person, graph, embedded }: Omit<HouseholdProps, 'tree'
     <section className="pf-sources">
       <Heading>{discovery.sources}</Heading>
       {!sources.length && <p>{family.noSources}</p>}
-      {sources.map((source) => (
-        <SourceLink source={source} person={person} key={source.id} />
-      ))}
+      <div className="rows">
+        {sources.map((source) => (
+          <SourceLink source={source} person={person} key={source.id} />
+        ))}
+      </div>
     </section>
   )
 }

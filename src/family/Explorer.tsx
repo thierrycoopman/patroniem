@@ -150,7 +150,7 @@ export function BranchExplorer({
     return (
       <button
         type="button"
-        className="pf-action pf-screen"
+        className="link pf-screen"
         onClick={() => {
           keepAnchored(node.key)
           setLimits((previous) => ({ ...previous, [node.key]: node.branches.length + 6 }))
@@ -197,7 +197,7 @@ export function BranchExplorer({
             {!node.repeated && node.relativeCount > 0 && (
               <button
                 type="button"
-                className="pf-action"
+                className="link"
                 aria-expanded={node.open}
                 onClick={() => {
                   keepAnchored(node.key)
@@ -211,7 +211,7 @@ export function BranchExplorer({
             )}
             {node.parent && (
               <Link
-                className="pf-action"
+                className="link"
                 to={familyTree(member) + '?' + recenterParams}
                 aria-label={charts.recenterLabel(name)}
               >
@@ -272,7 +272,7 @@ export function BranchExplorer({
               <>
                 <button
                   type="button"
-                  className="pf-action"
+                  className="link"
                   onClick={() => changeZoom(Math.max(0.35, zoom - 0.1))}
                   aria-label={charts.zoomOut}
                 >
@@ -280,7 +280,7 @@ export function BranchExplorer({
                 </button>
                 <button
                   type="button"
-                  className="pf-action"
+                  className="link"
                   onClick={() => changeZoom(1)}
                   aria-label={zoomPercent + ' · ' + charts.resetZoom}
                 >
@@ -288,19 +288,19 @@ export function BranchExplorer({
                 </button>
                 <button
                   type="button"
-                  className="pf-action"
+                  className="link"
                   onClick={() => changeZoom(Math.min(2, zoom + 0.1))}
                   aria-label={charts.zoomIn}
                 >
                   <Plus size={18} />
                 </button>
-                <button type="button" className="pf-action" onClick={fit}>
+                <button type="button" className="link" onClick={fit}>
                   <Maximize size={16} />
                   {t.family.tree.fit}
                 </button>
               </>
             )}
-            <button className="pf-action" onClick={() => setList(!isList)}>
+            <button className="link" onClick={() => setList(!isList)}>
               {isList ? (
                 <>
                   <GitFork size={18} />
@@ -364,21 +364,29 @@ export function BranchExplorer({
                       {isList ? (
                         renderPerson(node)
                       ) : (
-                        <p>
-                          {[
-                            node.parent &&
-                              charts.memberRelation(
-                                relation(node.parent.person, node.person),
-                                fullName(node.parent.person),
-                              ),
-                            fullName(node.person),
-                            lifespan(node.person),
-                            node.person.birthPlace,
-                            node.person.deathPlace,
-                            family.sourceCount(graph.sourcesOf(node.person).length),
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
+                        <p className="pf-entry">
+                          <strong>{fullName(node.person)}</strong>
+                          <span>
+                            {[
+                              lifespan(node.person),
+                              ...new Set([node.person.birthPlace, node.person.deathPlace]),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                          <small>
+                            {[
+                              node.parent &&
+                                charts.memberRelation(
+                                  relation(node.parent.person, node.person),
+                                  fullName(node.parent.person),
+                                ),
+                              graph.sourcesOf(node.person).length > 0 &&
+                                family.sourceCount(graph.sourcesOf(node.person).length),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </small>
                         </p>
                       )}
                       {node.remaining > 0 && isList && showMore(node)}

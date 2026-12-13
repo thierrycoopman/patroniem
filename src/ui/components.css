@@ -1,0 +1,305 @@
+/* Shared components. A page composes these; it does not restyle them. */
+
+/* Button: .btn is the ordinary action, .primary the one main action of a view. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+  color: var(--brand);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: var(--tint);
+}
+.btn.primary {
+  background: var(--brand);
+  color: var(--on-brand);
+  border-color: var(--brand);
+}
+.btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 86%, black);
+}
+
+/* Link that stands on its own: no box, so its text starts exactly on the left edge. */
+.link,
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  min-width: var(--target);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+  color: var(--brand);
+  text-align: left;
+  text-decoration: none;
+}
+.link:hover,
+.back:hover {
+  text-decoration: underline;
+}
+.back {
+  font-size: var(--text-sm);
+}
+.link svg,
+.back svg {
+  transition: transform var(--fast) var(--ease);
+}
+.link:hover svg:last-child {
+  transform: translateX(2px);
+}
+.back:hover svg:first-child {
+  transform: translateX(-2px);
+}
+
+/* Small label in capitals above a heading. */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.eyebrow::before {
+  content: '';
+  width: var(--space-6);
+  height: 2px;
+  flex: none;
+  background: var(--accent);
+}
+
+/* Portrait or initials of a person. */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--tint-strong);
+  color: var(--brand);
+  font: var(--weight-medium) var(--text-md) / 1 var(--font-heading);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.avatar-lg {
+  width: 4.5rem;
+  font-size: var(--text-xl);
+}
+
+/* A person in a list: portrait, name, then dates and place on one quiet line. */
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  min-height: 4rem;
+  padding-block: var(--space-3);
+  color: var(--ink);
+  line-height: var(--leading-snug);
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.person > span:not(.avatar) {
+  flex: 1;
+  min-width: 0;
+}
+.person strong {
+  display: block;
+  color: var(--brand);
+}
+.person small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.person > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform var(--fast) var(--ease);
+}
+.person:hover strong {
+  text-decoration: underline;
+}
+.person:hover > svg:last-child {
+  color: var(--brand);
+  transform: translateX(2px);
+}
+/* Rows of people, sources or names share one hairline rhythm. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rows > * + * {
+  border-top: 1px solid var(--line);
+}
+
+/* Text field. The boundary uses --edge so it stays visible for low vision. */
+.input,
+.indexfilter {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+}
+.input::placeholder,
+.indexfilter::placeholder,
+.query input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Flat panel for the few things that need a box: a dialog, a sign-in, a comparison. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+/* Message that explains an empty result or an error, with the next step. */
+.empty,
+.entry {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  max-width: var(--measure-reading);
+}
+.empty ul {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--space-2);
+}
+.entry.card {
+  margin-top: var(--space-6);
+}
+
+/* Previous and next page of a long list. */
+.paging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dialog over the page. */
+.veil {
+  position: fixed;
+  inset: 0;
+  background: var(--veil);
+  z-index: var(--layer-overlay);
+}
+.preferences {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(94%, 30rem);
+  max-height: 92dvh;
+  overflow: auto;
+  z-index: var(--layer-dialog);
+  box-shadow: var(--shadow-2);
+}
+.preferences h2 {
+  font-size: var(--text-xl);
+}
+.preferences .section-title {
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+.preferences fieldset {
+  margin: var(--space-5) 0;
+  padding: 0;
+  border: 0;
+}
+.preferences legend {
+  padding: 0;
+  font-weight: var(--weight-strong);
+}
+.preferences label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--target);
+}
+.preferences input {
+  accent-color: var(--brand);
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+@media (forced-colors: active) {
+  .btn,
+  .input,
+  .indexfilter {
+    border-color: ButtonText;
+  }
+}
+
+/* Paper. Actions and arrows are left out; rows close up; initials keep their circle without a fill. */
+@media print {
+  .btn,
+  .back,
+  .eyebrow::before {
+    display: none !important;
+  }
+  /* A long list prints one page of it; the page number says so. */
+  .paging {
+    justify-content: flex-start;
+    margin-top: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  .link {
+    min-height: 0;
+    min-width: 0;
+  }
+  .avatar {
+    border: 1px solid var(--line);
+  }
+  .person {
+    min-height: 0;
+    padding-block: var(--space-2);
+    break-inside: avoid;
+  }
+  .rows > * {
+    break-inside: avoid;
+  }
+  .card {
+    break-inside: avoid;
+  }
+}

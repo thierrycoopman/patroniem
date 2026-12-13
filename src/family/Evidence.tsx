@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowLeft, ArrowRight, CalendarDays, FileText, MapPin } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ChevronRight, FileText, MapPin } from 'lucide-react'
 import { discovery, family } from '../locales/nl/visitor'
 import type { Person, Source } from '../model'
 import { safeImageUrl, safeMediaKey } from '../shared/urls'
@@ -17,13 +17,13 @@ export function sourcePath(source: Source, person: Person, event?: number) {
 
 export function SourceLink({ source, person, event }: { source: Source; person: Person; event?: number }) {
   return (
-    <Link className="pf-document" to={sourcePath(source, person, event)}>
-      <FileText size={22} />
+    <Link className="person pf-document" to={sourcePath(source, person, event)}>
+      <FileText size={22} aria-hidden />
       <span>
         <strong>{source.title}</strong>
         <small>{[source.date, source.place, source.citation].filter(Boolean).join(' · ')}</small>
       </span>
-      <ArrowRight size={18} />
+      <ChevronRight size={18} aria-hidden />
     </Link>
   )
 }
@@ -50,7 +50,7 @@ export function Evidence({
         <figure className="pf-scan">
           <button
             type="button"
-            className="pf-action pf-screen"
+            className="link pf-screen"
             onClick={() => setEnlarged(!enlarged)}
             aria-pressed={enlarged}
           >
@@ -99,7 +99,7 @@ export function Evidence({
         </div>
       )}
       {source.participants.some((entry) => graph.people.has(entry.personId)) && (
-        <section>
+        <section className="pf-mentioned">
           <Heading>{family.mentioned}</Heading>
           {source.participants.map(({ personId, role }, index) => {
             const member = graph.people.get(personId)
@@ -142,8 +142,8 @@ export function SourcePage({
   return (
     <article className="pf-family pf-source">
       <div className="pf-toolbar pf-screen">
-        <Link to={back} className="pf-action">
-          <ArrowLeft size={17} />
+        <Link to={back} className="back">
+          <ArrowLeft size={18} aria-hidden />
           {from
             ? family.backTo(event && isMatch ? family.eventOf(event.type, fullName(from)) : fullName(from))
             : discovery.searchPeople}
@@ -151,7 +151,7 @@ export function SourcePage({
         <PageActions offline={offline} />
       </div>
       <Heading>{source.title}</Heading>
-      <div className="pf-meta">
+      <div className="pf-meta pf-source-meta">
         {source.date && (
           <span>
             <CalendarDays size={18} /> {source.date}
@@ -163,7 +163,9 @@ export function SourcePage({
           </span>
         )}
       </div>
-      <Evidence source={source} graph={graph} headingLevel={embedded ? 3 : 2} />
+      <div className="pf-source-body">
+        <Evidence source={source} graph={graph} headingLevel={embedded ? 3 : 2} />
+      </div>
     </article>
   )
 }

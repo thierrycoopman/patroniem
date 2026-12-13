@@ -89,12 +89,7 @@ export function Kinship({
           </div>
           {!suggestions.length && <p role="status">{charts.noSuggestions}</p>}
           {suggestions.slice(0, shown).map((candidate) => (
-            <button
-              type="button"
-              key={candidate.id}
-              className="pf-person-link"
-              onClick={() => choose(candidate)}
-            >
+            <button type="button" key={candidate.id} className="person" onClick={() => choose(candidate)}>
               <Portrait person={candidate} />
               <span>
                 <strong>{fullName(candidate)}</strong>
@@ -104,7 +99,7 @@ export function Kinship({
             </button>
           ))}
           {suggestions.length > shown && (
-            <button type="button" className="pf-action" onClick={() => setShown(shown + 8)}>
+            <button type="button" className="link" onClick={() => setShown(shown + 8)}>
               {charts.morePeople}
             </button>
           )}
@@ -113,7 +108,7 @@ export function Kinship({
         <>
           <div className="pf-toolbar">
             <p>{charts.pair(fullName(person), fullName(target))}</p>
-            <button type="button" className="pf-action pf-screen" onClick={reset}>
+            <button type="button" className="link pf-screen" onClick={reset}>
               {charts.chooseAnother}
             </button>
           </div>
@@ -138,7 +133,7 @@ export function Kinship({
               <Subheading>{charts.mentionedTogether}</Subheading>
               {evidence.map((source) => (
                 <Link
-                  className="pf-action"
+                  className="link"
                   key={source.id}
                   to={'/bron/' + encodeURIComponent(source.id) + '?van=' + encodeURIComponent(person.id)}
                 >
