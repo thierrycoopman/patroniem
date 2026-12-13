@@ -116,7 +116,6 @@ export const discovery = {
   branchMemberPlaceholder: 'Naam of plaats in deze tak',
   statsHelp: 'Alleen de zichtbare personen tellen mee. De aantallen per tak kunnen overlappen.',
   century: 'Geboortejaar per eeuw',
-  centuryLabel: (year: number) => `Geboren vanaf ${year}`,
 }
 
 export const family = {

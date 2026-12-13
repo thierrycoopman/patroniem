@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { ArrowLeft, FileText, GitFork } from 'lucide-react'
+import { ArrowLeft, FileText, GitFork, Printer } from 'lucide-react'
+import * as t from '../locales/index.ts'
 import { discovery } from '../locales/nl/visitor'
 import type { Story, Tree } from '../model'
 import { nl } from '../nl'
@@ -34,6 +35,10 @@ function StoryPage({ story, tree }: { story: Story; tree: Tree }) {
               {page.title}
             </Link>
           ))}
+          <button type="button" className="link" onClick={() => window.print()}>
+            <Printer size={17} aria-hidden />
+            {t.common.print}
+          </button>
         </div>
         <h1>{story.title}</h1>
         {image && <img src={image} alt="" />}

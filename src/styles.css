@@ -478,6 +478,15 @@
   flex-wrap: wrap;
   gap: 0 var(--space-5);
 }
+.article-trail button {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--muted);
+}
+.article-trail button:hover {
+  color: var(--brand);
+}
 .reading h1 {
   margin-block: var(--space-2) var(--space-5);
 }

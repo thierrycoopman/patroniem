@@ -4,7 +4,7 @@ export const nl = {
   statistics: 'Statistieken',
   people: 'Familienamen',
   places: 'Plaatsen',
-  collections: 'Collecties',
+  collections: 'Verzamelingen',
   admin: 'Beheer',
   workshop: 'Werkplaats',
   search: 'Zoeken',
