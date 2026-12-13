@@ -14,7 +14,7 @@ These are proposed art directions. Review both with identical data before choosi
 
 - Keep the selected name and lifespan visible as the visitor explores. Give a concrete return action such as **Terug naar Marie**. When two namesakes share a year, show place and partner before asking for another click.
 - Use the same compact date, place and role line in family lists, the timeline and the source view. A marriage record can lead to each visible participant. Opening a document preserves the event that led there.
-- Use a shared component library for person links, household groups, source references, uncertain dates, chart controls and review choices. Themes define type, spacing, colour, line weights, chart geometry and approved layout variants. Keep semantic order, focus order and Dutch actions consistent.
+- Use a shared component library for person links, household groups, source references, uncertain dates, chart controls and review choices. Themes define type, spacing, colour, line weights, chart geometry and approved layout variants. Keep semantic order, focus order and action labels consistent.
 - Give administration a stable workspace. Preview the actual visitor theme inside **Voorbeeld bekijken**. Never let a theme change access, hide evidence of uncertainty or choose which people are published.
 
 ## Approval exercise

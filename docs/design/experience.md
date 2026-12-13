@@ -1,6 +1,6 @@
 # Patroniem experience specification
 
-Design proposal for the Dutch visitor site and private workshop. All examples are fictional. Use the same family in the prototype, browser tests and usability sessions so a design change can be evaluated against the same tasks.
+Design proposal for the visitor site and private workshop. All examples are fictional. Use the same family in the prototype, browser tests and usability sessions so a design change can be evaluated against the same tasks.
 
 ## What stays in view
 
@@ -39,7 +39,7 @@ Use the same family grouping for a single known parent, several partners and ado
 - Use real links for people, separate buttons for **Toon ouders van …** and **Maak … het vertrekpunt**. Clicking a name opens the profile. Expanding a branch keeps the current person anchored. Recentring adds a history entry and retains **Terug naar Marie**.
 - Highlight the selected path with line weight and text. Give repeated ancestors a cross-link labelled **Ook in deze tak**. Stop on repeated traversal of the same path and distinguish confirmed pedigree collapse from an invalid parent cycle in private diagnostics.
 - **Als lijst** presents the same people grouped by generation, household and relationship. On phones start here. Switching views keeps the same person, direction and expanded branches. Provide zoom buttons, **Alles in beeld** and **Terug naar vertrekpunt**. Allow ordinary page scrolling over the chart.
-- **Hoe zijn ze verwant?** shows a short Dutch explanation and numbered links such as “Marie → haar moeder Anna → Anna’s broer Karel”. Give each step its evidence. Describe a path directly when a kinship term is ambiguous. Use “Binnen de gekozen generaties is geen verbinding gevonden” for an unsuccessful bounded search. Show an alternative path only when fully visible.
+- **Hoe zijn ze verwant?** shows a short explanation and numbered links such as “Marie → haar moeder Anna → Anna’s broer Karel”. Give each step its evidence. Describe a path directly when a kinship term is ambiguous. Use “Binnen de gekozen generaties is geen verbinding gevonden” for an unsuccessful bounded search. Show an alternative path only when fully visible.
 
 ## GEDCOM-werkplaats
 
@@ -84,7 +84,7 @@ For merging, first compare parents, partners, children, places, events and sourc
 
 **Beheer → Website** groups settings as **Startpagina**, **Menu**, **Stamboom**, **Vormgeving** and **Talen**. Use labelled controls with examples. For **Aantal zichtbare generaties** show a live miniature of the same fictional family at each allowed value. For menu order provide **Omhoog** and **Omlaag**. Each inherited setting shows its effective value and **Standaardwaarde herstellen**.
 
-Generate constraints and defaults from the versioned schema. Let the Dutch presentation layer define groups, examples, field order and previews. Display schema errors beside fields and in a linked summary. On a failed manual import, retain the previous working configuration. Offer the exact YAML path and line to advanced users. Preview desktop and phone layouts with public-safe data. Show a short change summary before activation and allow rollback by revision. A site setting cannot override record privacy.
+Generate constraints and defaults from the versioned schema. Let the presentation layer define groups, examples, field order and previews. Display schema errors beside fields and in a linked summary. On a failed manual import, retain the previous working configuration. Offer the exact YAML path and line to advanced users. Preview desktop and phone layouts with public-safe data. Show a short change summary before activation and allow rollback by revision. A site setting cannot override record privacy.
 
 ## Component contracts
 

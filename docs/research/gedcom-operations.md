@@ -1,6 +1,6 @@
 # GEDCOM operations and record identity
 
-Design proposal for the Dutch administration interface and a reusable import and export engine. All examples are fictional. The actions below operate on a private working revision. Publishing is a separate decision.
+Design proposal for the administration interface and a reusable import and export engine. All examples are fictional. The actions below operate on a private working revision. Publishing is a separate decision.
 
 ## What existing tools let historians do
 
@@ -27,7 +27,7 @@ In GEDCOM 7 the cross-reference in `0 @I17@ INDI` is local to the document. `UID
 
 Use an opaque internal ID per entity. Keep the original file digest, record position, original pointer and source lineage separately. During a new import, first check reviewed mappings and durable IDs with their issuing authority and record type. Detect ID collisions, inconsistent evidence and regenerated identifiers. Treat legacy RFN, RIN, vendor IDs and apparently stable cross-references as hints within a verified exporter lineage. A bare pointer never authorises a match. Keep raw values alongside search keys.
 
-Generate candidates using multiple indexes over names, date ranges, places and relatives. Limit common-name groups using additional evidence and disclose truncated results. Compare particles, patronymics, married names, approximate dates and historical place spellings without rewriting them. Distinguish shared relatives from independently corroborating evidence. Explain suggestions in Dutch, for example “Zelfde ouders en geboortedatum. Andere geboorteplaats.” Never merge on a score alone. Store rejected pairs with the evidence revision so a new source can justify reopening the question.
+Generate candidates using multiple indexes over names, date ranges, places and relatives. Limit common-name groups using additional evidence and disclose truncated results. Compare particles, patronymics, married names, approximate dates and historical place spellings without rewriting them. Distinguish shared relatives from independently corroborating evidence. Explain suggestions in plain language, for example “Zelfde ouders en geboortedatum. Andere geboorteplaats.” Never merge on a score alone. Store rejected pairs with the evidence revision so a new source can justify reopening the question.
 
 ### Combine files and repair duplicates
 
@@ -54,7 +54,7 @@ An exported branch can later return with changes. Keep a private export manifest
 
 ## Proposed operation interface
 
-Use one revision-bound plan for the Dutch wizard and offline tools. The engine owns traversal, matching, permissions, previews and format validation. Use explicit operation types for compare, reconcile, merge, separate, restore and extract. Each operation has its own validated inputs. The following illustrates a branch export.
+Use one revision-bound plan for the import wizard and offline tools. The engine owns traversal, matching, permissions, previews and format validation. Use explicit operation types for compare, reconcile, merge, separate, restore and extract. Each operation has its own validated inputs. The following illustrates a branch export.
 
 ```ts
 const plan = await operations.prepare({

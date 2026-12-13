@@ -1,7 +1,20 @@
-# Contributing
+# Contributing to Patroniem
 
-Start with a user task and a fictional example. For a GEDCOM issue, include the declared version, producing software, smallest synthetic reproduction, intended result and relevant specification section. Redraw sensitive examples from scratch.
+A useful contribution starts with something a family historian, visitor or site owner wants to do. Describe the task, what happened and what you expected.
 
-Keep a change focused. Explain the decision and alternatives, describe privacy and compatibility effects, document verification and flag AI assistance. Include before and after views for interface changes with invented names. For a schema change, provide a migration path and an invalid example. Run the check in the README and review the staged diff for private content.
+## Protect family records
 
-Human maintainers review and accept work. Submit original contributions under the [MIT License](LICENSE). Document the provenance and redistribution terms of external assets separately.
+Use fictional people, places and records in examples, screenshots and tests. Recreate sensitive examples from scratch. Keep real archives, credentials and installation details out of issues and pull requests. Follow the [private reporting guidance](SECURITY.md) for security or privacy concerns.
+
+## Report a GEDCOM issue
+
+Include the file’s declared GEDCOM version, the software that produced it and the smallest synthetic example that reproduces the problem. Explain which facts or relationships should survive the operation. Link to the relevant specification section if you know it.
+
+## Propose a change
+
+1. Keep the change focused on one task. Explain your approach, the alternatives you considered and any effects on privacy or compatibility.
+2. For interface changes, include before and after views with fictional data. For schema changes, include a migration path and an example that validation should reject.
+3. Run the [development checks](README.md#development). Describe what you verified and any limitations that remain.
+4. Review the staged diff for private content. Disclose any AI assistance and document the origin and redistribution terms of external assets.
+
+Human maintainers review and accept contributions. Submit original work under the [MIT License](LICENSE). AI agents should also follow the [repository instructions](AGENTS.md).

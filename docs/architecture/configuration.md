@@ -1,6 +1,6 @@
 # A website described in YAML
 
-**Decision for v1.** Keep two independently versioned documents. A Dutch editor can maintain them through forms. An operator can import and export the same documents as files. The hosted installation keeps a revision history of the YAML in private storage and renders a validated snapshot. This works on a Worker without filesystem writes or a GitHub token.
+**Decision for v1.** Keep two independently versioned documents. Editors can maintain both through forms. An operator can import and export the same documents as files. The hosted installation keeps a revision history of the YAML in private storage and renders a validated snapshot. This works on a Worker without filesystem writes or a GitHub token.
 
 | Owner task | Document and behaviour |
 |---|---|
@@ -32,6 +32,6 @@ The short masthead uses `brand` with `title` as fallback. The optional `introduc
 
 ## Editorial documents
 
-The site schema defines ordered page blocks and optional homepage highlights. The editor uses `src/blocks.ts` for Dutch names. References are local, stable identifiers. Person blocks include profiles, families, trees, timelines and relationships. A text or quote block stores literal text in `ref`. The latest-articles block uses an optional category in `ref`. Directories, search and statistics use an empty string. The public projection strips references to unavailable records. Review free text separately.
+The site schema defines ordered page blocks and optional homepage highlights. The editor uses `src/blocks.ts` for block labels. References are local, stable identifiers. Person blocks include profiles, families, trees, timelines and relationships. A text or quote block stores literal text in `ref`. The latest-articles block uses an optional category in `ref`. Directories, search and statistics use an empty string. The public projection strips references to unavailable records. Review free text separately.
 
 Article content uses Markdown and a [front matter schema](../../schemas/article.v1.schema.json). React renders the supported formatting with raw HTML, embedded remote images and inline links disabled. Media and genealogical links are managed separately. The front matter cannot set approval. Each saved draft retains its content in the versioned database snapshot. YAML, Markdown and media are available through export without granting Git access to editors. Temporary article and source recovery uses session storage in the active tab and explicit sign-out clears it.

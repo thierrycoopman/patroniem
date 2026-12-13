@@ -1,16 +1,16 @@
 # The GEDCOM workshop
 
-Design the workshop as reusable TypeScript packages with a Dutch interface. A historian can inspect a file without first creating a site. The same operations should work through an offline command line, an automated test and the administration screens.
+Design the workshop as reusable TypeScript packages with a localisable interface. A historian can inspect a file without first creating a site. The same operations should work through an offline command line, an automated test and the administration screens.
 
 ## Independent distribution
 
-Publish the core as an installable TypeScript library with a documented API and the workshop as a separately installable CLI. Provide Dutch help and stable machine-readable reports. Support inspection, validation, comparison, merge planning, splitting and conversion without a website, account or network. A local workspace stores decisions and source baselines. Offline commands write new outputs and keep inputs intact. Recheck shareable exports against an explicit disclosure policy. Without a trusted approval record, withhold unreviewed content.
+Publish the core as an installable TypeScript library with a documented API and the workshop as a separately installable CLI. Provide localised help and stable machine-readable reports. Support inspection, validation, comparison, merge planning, splitting and conversion without a website, account or network. A local workspace stores decisions and source baselines. Offline commands write new outputs and keep inputs intact. Recheck shareable exports against an explicit disclosure policy. Without a trusted approval record, withhold unreviewed content.
 
 Release gate: on a clean machine with the packages installed and networking disabled, inspect two fixtures, review a merge, extract a branch and reimport it. Run the same case through the library and web adapter. Compare normalised facts, restrictions, warnings and omissions. Document version compatibility and include an example with every release.
 
 ## Three interfaces for three jobs
 
-A streaming codec can explain exactly where a malformed line came from and process a large file with bounded memory. Graph operations need a durable index and more than a stream. A general change planner can represent a complex split, but asking a casual editor to configure every traversal option would overwhelm them. The Dutch task wizard supplies tested defaults and an explanation of the result. Retain all three layers, with the codec below the planner and the wizard using its preview. Keep storage and translation out of the codec.
+A streaming codec can explain exactly where a malformed line came from and process a large file with bounded memory. Graph operations need a durable index and more than a stream. A general change planner can represent a complex split, but asking a casual editor to configure every traversal option would overwhelm them. The task wizard supplies tested defaults and an explanation of the result. Retain all three layers, with the codec below the planner and the wizard using its preview. Keep storage and translation out of the codec.
 
 1. **Inspect.** Fingerprint the original bytes. Show version, exporter, encoding, media references, counts, structure anomalies and likely dialect. Distinguish invalid syntax, valid but unsupported structures and uncertain interpretations. Make diagnostics navigable by record, line, byte range and tag path. Preserve the untouched original.
 2. **Read and index.** Feed ordered tokens into a loss-aware tree with source spans. Store a separate index of definitions, typed references, incoming edges and media. Resolve forward references after reading. Keep unknown subtrees in context. A recoverable read is useful for inspection even when publication is blocked. [Wire format and scanner](../research/gedcom-formats.md)
