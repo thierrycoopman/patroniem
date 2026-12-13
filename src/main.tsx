@@ -249,7 +249,7 @@ function App({ session }: { session: Session | null | undefined }) {
     const root = document.documentElement
     root.dataset.theme = effectiveTheme
     root.lang = tree?.site.language || 'nl'
-    const color = window.getComputedStyle(root).getPropertyValue('--green').trim()
+    const color = window.getComputedStyle(root).getPropertyValue('--brand').trim()
     if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
   }, [effectiveTheme, tree?.site.language])
   usePageTitle(undefined, siteTitle, !admin && !tree)

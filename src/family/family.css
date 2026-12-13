@@ -1,7 +1,7 @@
 .pf-family {
-  --pf-tint: color-mix(in srgb, var(--green) 8%, var(--paper));
+  --pf-tint: color-mix(in srgb, var(--brand) 8%, var(--paper));
   --pf-panel: var(--surface);
-  --pf-edge: color-mix(in srgb, var(--green) 52%, var(--paper));
+  --pf-edge: color-mix(in srgb, var(--brand) 52%, var(--paper));
   color: var(--ink);
   padding-block: 1.4rem 5rem;
   overflow-wrap: anywhere;
@@ -10,7 +10,7 @@
   font-variant-numeric: tabular-nums;
 }
 .pf-family :is(h1, h2, h3, h4) {
-  font-family: var(--serif);
+  font-family: var(--font-heading);
   color: var(--ink);
   font-weight: 500;
   letter-spacing: -0.025em;
@@ -44,7 +44,7 @@
 }
 .pf-family a:not([class]),
 .pf-family .pf-event-date {
-  color: var(--green);
+  color: var(--brand);
   text-decoration: underline;
   text-decoration-color: var(--pf-edge);
 }
@@ -63,7 +63,7 @@
   min-width: 44px;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--green);
+  color: var(--brand);
   text-align: left;
   text-decoration: none;
   padding: 0.4rem;
@@ -129,8 +129,8 @@
   border-radius: 50%;
   flex: none;
   background: var(--pf-tint);
-  color: var(--green);
-  font: 500 1.12rem/1 var(--serif);
+  color: var(--brand);
+  font: 500 1.12rem/1 var(--font-heading);
 }
 .pf-portrait img {
   width: 100%;
@@ -164,8 +164,8 @@
   text-decoration: none;
 }
 .pf-tabs a:is(:hover, [aria-current]) {
-  color: var(--green);
-  border-bottom-color: var(--green);
+  color: var(--brand);
+  border-bottom-color: var(--brand);
 }
 .pf-household {
   display: grid;
@@ -220,13 +220,13 @@
 }
 .pf-family :is(.pf-person-link, .pf-document) svg:last-child {
   margin-left: auto;
-  color: var(--green);
+  color: var(--brand);
 }
 .pf-family :is(.pf-person-link, .pf-document, .pf-node-link) strong {
   display: block;
   font-size: 1.12rem;
   font-weight: 600;
-  color: var(--green);
+  color: var(--brand);
 }
 .pf-family :is(.pf-person-link, .pf-document, .pf-node-link):hover strong {
   text-decoration: underline;
@@ -277,7 +277,7 @@
   width: 1rem;
   height: 1rem;
   background: var(--paper);
-  border: 3px solid var(--green);
+  border: 3px solid var(--brand);
   border-radius: 50%;
 }
 .pf-timeline li :is(h3, h4) {
@@ -320,7 +320,7 @@
 }
 .pf-transcription p {
   white-space: pre-wrap;
-  font: 1.25rem/1.65 var(--serif);
+  font: 1.25rem/1.65 var(--font-heading);
 }
 .pf-citation {
   margin: 1.5rem 0 2rem;
@@ -351,7 +351,7 @@
   background: var(--pf-tint);
 }
 .pf-switch button {
-  color: var(--green);
+  color: var(--brand);
   border: none;
   font-size: 1rem;
   font-weight: 600;
@@ -362,7 +362,7 @@
 }
 .pf-switch button[aria-pressed='true'] {
   color: white;
-  background: var(--green);
+  background: var(--brand);
 }
 .pf-canvas {
   border-radius: 1rem;
@@ -447,7 +447,7 @@
 }
 .pf-node.pf-focus-node {
   background: var(--pf-tint);
-  border-color: var(--green);
+  border-color: var(--brand);
 }
 .pf-path {
   display: block;
@@ -472,7 +472,7 @@
 .pf-repeat {
   font-size: 0.92rem;
   text-decoration: underline;
-  color: var(--green);
+  color: var(--brand);
 }
 .pf-generation > div {
   display: grid;
@@ -488,7 +488,7 @@
   align-items: center;
   gap: 0.75rem;
   background: var(--pf-panel);
-  border: 1px solid var(--field-border);
+  border: 1px solid var(--edge);
   border-radius: 0.6rem;
   padding: 0 1rem;
   margin: 1rem 0;
@@ -518,7 +518,7 @@
   padding-left: 0.5rem;
 }
 .pf-kin li::marker {
-  color: var(--green);
+  color: var(--brand);
   font-weight: 600;
 }
 .pf-kin li > span {
@@ -539,7 +539,7 @@
   background: var(--pf-panel);
   color: var(--ink);
   padding: 0.5rem;
-  border: 1px solid var(--field-border);
+  border: 1px solid var(--edge);
   min-height: 44px;
   border-radius: 0.4rem;
 }
@@ -557,7 +557,7 @@
   scroll-margin-top: 5rem;
 }
 .pf-pedigree li::marker {
-  color: var(--green);
+  color: var(--brand);
   font-weight: 600;
 }
 .pf-pedigree li > div {
@@ -600,10 +600,10 @@
   font-size: 16px;
 }
 .pf-wedge:is(.pf-ring-3, .pf-ring-5) path {
-  fill: color-mix(in srgb, var(--green) 17%, var(--paper));
+  fill: color-mix(in srgb, var(--brand) 17%, var(--paper));
 }
 .pf-wedge:is(.pf-active, :focus, :hover) path {
-  fill: var(--green);
+  fill: var(--brand);
 }
 .pf-wedge:focus-visible > path {
   stroke: var(--focus);
@@ -770,96 +770,6 @@
     width: 100%;
   }
 }
-.pf-switch {
-  flex-wrap: wrap;
-}
-.pf-pedigree .pf-toolbar {
-  margin-bottom: 0.6rem;
-}
-.pf-pedigree .pf-toolbar h2 {
-  margin: 0;
-}
-.pf-pedigree select {
-  background: var(--pf-panel);
-  color: var(--ink);
-  padding: 0.5rem;
-  border: 1px solid var(--edge);
-  min-height: 44px;
-  border-radius: 0.4rem;
-}
-.pf-pedigree h3 {
-  margin-top: 1.8rem;
-  font-size: 1.6rem;
-}
-.pf-pedigree ol {
-  list-style: decimal;
-  margin-left: 2rem;
-}
-.pf-pedigree li {
-  padding: 0.85rem 0 0.85rem 0.5rem;
-  border-top: 1px solid var(--line);
-  scroll-margin-top: 5rem;
-}
-.pf-pedigree li::marker {
-  color: var(--green);
-  font-weight: 600;
-}
-.pf-pedigree li > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.3rem 1rem;
-}
-.pf-pedigree small {
-  display: block;
-  font-size: 1rem;
-  color: var(--muted);
-}
-.pf-fan {
-  max-width: 70rem;
-  margin: 1.5rem auto;
-  overflow: auto;
-  text-align: center;
-}
-.pf-fan svg {
-  width: 100%;
-  min-width: 39rem;
-  display: block;
-  max-width: none;
-}
-.pf-fan p {
-  position: sticky;
-  left: 0;
-  padding: 0.45rem;
-}
-.pf-wedge path {
-  fill: var(--pf-tint);
-  stroke: var(--paper);
-  stroke-width: 3px;
-}
-.pf-wedge text {
-  fill: var(--ink);
-  font-size: 16px;
-}
-.pf-wedge:is(.pf-ring-3, .pf-ring-5) path {
-  fill: color-mix(in srgb, var(--green) 17%, var(--paper));
-}
-.pf-wedge:is(.pf-active, :focus, :hover) path {
-  fill: var(--green);
-}
-.pf-wedge:is(.pf-active, :focus, :hover) text {
-  fill: white;
-}
-@media (max-width: 640px) {
-  .pf-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 100%;
-  }
-  .pf-pedigree li > div {
-    grid-template-columns: 1fr;
-  }
-}
-
 .pf-family .pf-hint {
   color: var(--muted);
   max-width: 68ch;
