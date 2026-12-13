@@ -1,10 +1,21 @@
 import { useState } from 'react'
+import { t } from '../locale/index.ts'
 
-export function Picture({ value, change }: { value?: string; change: (image?: string) => void }) {
+export function Picture({
+  value,
+  change,
+  label = t.admin.picture.label,
+  hint,
+}: {
+  value?: string
+  change: (image?: string) => void
+  label?: string
+  hint?: string
+}) {
   const [message, setMessage] = useState('')
   async function select(file: File) {
     if (file.size > 12 * 1024 * 1024 || !['image/png', 'image/webp', 'image/jpeg'].includes(file.type)) {
-      setMessage('Kies een JPG-, PNG- of WebP-bestand tot 12 MB.')
+      setMessage(t.admin.picture.unusable)
       return
     }
     try {
@@ -18,13 +29,14 @@ export function Picture({ value, change }: { value?: string; change: (image?: st
       change(canvas.toDataURL('image/webp', 0.84))
       setMessage('')
     } catch {
-      setMessage('De afbeelding kan niet worden geopend.')
+      setMessage(t.admin.picture.unreadable)
     }
   }
   return (
     <div className="ad-field">
       <label>
-        Afbeelding
+        {value ? t.admin.picture.replace(label) : label}
+        {hint && <small>{hint}</small>}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -38,9 +50,9 @@ export function Picture({ value, change }: { value?: string; change: (image?: st
       {message && <p role="alert">{message}</p>}
       {value && (
         <>
-          <img src={value} alt="Gekozen afbeelding" style={{ maxHeight: 180 }} />
+          <img src={value} alt={t.admin.picture.chosen(label)} style={{ maxHeight: 180 }} />
           <button type="button" className="ad-link" onClick={() => change()}>
-            Afbeelding weghalen
+            {t.admin.picture.remove}
           </button>
         </>
       )}

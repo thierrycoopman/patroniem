@@ -13,8 +13,10 @@ import {
   FileText,
   Globe2,
   History,
+  Inbox as InboxIcon,
   LayoutGrid,
   LockKeyhole,
+  LogOut,
   Plus,
   Send,
   Shield,
@@ -23,6 +25,8 @@ import {
   Wrench,
 } from 'lucide-react'
 import * as api from '../adminApi'
+import { t } from '../locale/index.ts'
+import { rich } from '../locale/rich.tsx'
 import { ContentEditor, PersonEditor } from './Edit'
 import { findPeople, individualName, lifetime, SearchBox, showable, type Save } from './fields'
 import { Settings } from './Settings'
@@ -49,24 +53,24 @@ const help: Record<string, string> = {
   reservekopie: 'reservekopie',
 }
 const sections = [
-  { path: '', label: 'Overzicht', icon: LayoutGrid },
-  { path: 'handleiding', label: 'Handleiding', icon: BookOpenCheck },
-  { path: 'personen', label: 'Personen', icon: Users },
-  { path: 'inlezen', label: 'Bestand inlezen', icon: Upload },
-  { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench },
-  { path: 'verhalen', label: 'Verhalen', icon: BookOpen },
-  { path: 'media', label: 'Mediabibliotheek', icon: Images },
-  { path: 'bronnen', label: 'Bronnen', icon: FileText },
-  { path: 'website', label: 'Website', icon: Globe2 },
-  { path: 'meldingen', label: 'Meldingen', icon: Shield },
-  { path: 'geschiedenis', label: 'Geschiedenis', icon: History },
-  { path: 'reservekopie', label: 'Reservekopie', icon: Archive },
-  { path: 'publiceren', label: 'Publiceren', icon: Send },
+  { path: '', label: t.admin.nav.overview, icon: LayoutGrid },
+  { path: 'handleiding', label: t.admin.nav.guide, icon: BookOpenCheck },
+  { path: 'personen', label: t.common.persons, icon: Users },
+  { path: 'inlezen', label: t.admin.nav.importFile, icon: Upload },
+  { path: 'werkplaats', label: t.admin.nav.workshop, icon: Wrench },
+  { path: 'verhalen', label: t.common.stories, icon: BookOpen },
+  { path: 'media', label: t.admin.nav.media, icon: Images },
+  { path: 'bronnen', label: t.common.sources, icon: FileText },
+  { path: 'website', label: t.admin.nav.website, icon: Globe2 },
+  { path: 'meldingen', label: t.admin.nav.corrections, icon: InboxIcon },
+  { path: 'geschiedenis', label: t.admin.nav.versions, icon: History },
+  { path: 'reservekopie', label: t.admin.nav.backup, icon: Archive },
+  { path: 'publiceren', label: t.admin.nav.publish, icon: Send },
 ]
 const headings: Record<string, string> = {
-  personen: 'Stamboom',
-  verhalen: 'Inhoud',
-  website: 'Website en beheer',
+  personen: t.common.tree,
+  verhalen: t.admin.nav.headingContent,
+  website: t.admin.nav.headingSite,
 }
 
 function dateText(date: string) {
@@ -76,51 +80,67 @@ function dateText(date: string) {
 function Dashboard({ state }: Section) {
   const { people, stories, sources } = state.draft
   const restricted = people.filter((p) => !showable(p)).length
+  const pending = state.revision !== state.publishedRevision
+  const openSources = sources.filter((s) => !s.approved).length
+  const openStories = stories.filter((s) => !s.approved).length
   const tasks = [
-    {
-      path: 'media',
-      icon: Images,
-      title: 'Mediabibliotheek',
-      detail: 'Foto’s, bidprentjes en documenten toevoegen',
-    },
-    {
-      path: 'handleiding',
-      icon: BookOpenCheck,
-      title: 'Stap voor stap',
-      detail: 'Zoek in de handleiding of druk de uitleg af',
-    },
     {
       path: 'personen',
       icon: Users,
-      title: 'Personen beheren',
-      detail:
-        people.length.toLocaleString('nl-BE') +
-        ' personen, waarvan ' +
-        restricted.toLocaleString('nl-BE') +
-        ' privé',
+      title: t.admin.dashboard.findPerson,
+      detail: t.admin.dashboard.peopleDetail(people.length, restricted),
+    },
+    {
+      path: 'verhalen/nieuw',
+      icon: BookOpen,
+      title: t.admin.dashboard.writeStory,
+      detail: openStories ? t.admin.dashboard.storiesPrivate(openStories) : t.admin.dashboard.storiesDetail,
+    },
+    {
+      path: 'media',
+      icon: Images,
+      title: t.admin.dashboard.addMedia,
+      detail: openSources ? t.admin.dashboard.sourcesPrivate(openSources) : t.admin.dashboard.mediaDetail,
     },
     {
       path: 'inlezen',
       icon: Upload,
-      title: 'Stamboom bijwerken',
-      detail: 'Vergelijk een GEDCOM-bestand met het concept',
+      title: t.admin.dashboard.importFile,
+      detail: t.admin.dashboard.importDetail,
     },
     {
-      path: 'bronnen',
-      icon: FileText,
-      title: 'Bronnen nakijken',
-      detail: sources.filter((s) => !s.approved).length + ' te controleren',
+      path: 'website',
+      icon: Globe2,
+      title: t.admin.dashboard.editWebsite,
+      detail: t.admin.dashboard.websiteDetail,
     },
     {
-      path: 'verhalen',
-      icon: BookOpen,
-      title: 'Verhalen redigeren',
-      detail: stories.filter((s) => !s.approved).length + ' te controleren',
+      path: 'handleiding',
+      icon: BookOpenCheck,
+      title: t.admin.dashboard.openGuide,
+      detail: t.admin.dashboard.guideDetail,
     },
   ]
   return (
     <>
-      <h2>Verder werken</h2>
+      <h2>{t.admin.dashboard.title}</h2>
+      <div className={'ad-state' + (pending ? ' ad-pending' : '')}>
+        {pending ? <Clock3 size={26} /> : <Check size={26} />}
+        <span>
+          <strong>{pending ? t.admin.dashboard.pending : t.admin.shell.allOnline}</strong>
+          <small>{pending ? t.admin.dashboard.pendingDetail : t.admin.dashboard.onlineDetail}</small>
+        </span>
+        {pending ? (
+          <Link className="btn primary" to="/beheer/publiceren">
+            {t.admin.shell.reviewAndPublish}
+          </Link>
+        ) : (
+          <a className="btn" href="/" target="_blank" rel="noreferrer">
+            <Eye size={18} /> {t.admin.shell.viewWebsite}
+            <span className="sr-only"> {t.common.newTab}</span>
+          </a>
+        )}
+      </div>
       <div className="ad-grid">
         {tasks.map(({ path, icon: Icon, title, detail }) => (
           <Link className="ad-task" key={path} to={'/beheer/' + path}>
@@ -134,8 +154,8 @@ function Dashboard({ state }: Section) {
         ))}
       </div>
       <div className="ad-heading">
-        <h3>Laatste wijzigingen</h3>
-        <Link to="/beheer/geschiedenis">Alle versies</Link>
+        <h3>{t.admin.dashboard.lastSaved}</h3>
+        <Link to="/beheer/geschiedenis">{t.admin.dashboard.allVersions}</Link>
       </div>
       {state.history.length ? (
         state.history.slice(0, 5).map((item) => (
@@ -145,16 +165,28 @@ function Dashboard({ state }: Section) {
           </div>
         ))
       ) : (
-        <p>Hier verschijnen uw opgeslagen wijzigingen.</p>
+        <p>{t.admin.dashboard.nothingSaved}</p>
       )}
     </>
   )
 }
 
 const groups = {
-  people: { base: '/beheer/personen', title: 'Personen', add: 'Persoon toevoegen' },
-  sources: { base: '/beheer/bronnen', title: 'Bronnen', add: 'Bron toevoegen' },
-  stories: { base: '/beheer/verhalen', title: 'Verhalen', add: 'Verhaal schrijven' },
+  people: {
+    base: '/beheer/personen',
+    title: t.common.persons,
+    ...t.admin.records.people,
+  },
+  sources: {
+    base: '/beheer/bronnen',
+    title: t.common.sources,
+    ...t.admin.records.sources,
+  },
+  stories: {
+    base: '/beheer/verhalen',
+    title: t.common.stories,
+    ...t.admin.records.stories,
+  },
 }
 
 function Records({ kind, state, busy, save }: Section & { kind: Category }) {
@@ -162,7 +194,7 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
   const navigate = useNavigate()
   const { search } = useLocation()
   const params = new URLSearchParams(search)
-  const { title, add, base } = groups[kind]
+  const { title, add, base, count, intro, back, search: searchLabel } = groups[kind]
   const entries = state.draft[kind]
   const record = entries.find((item) => item.id === id)
   const editor = { tree: state.draft, busy, save, cancel: () => navigate(base + search) }
@@ -171,7 +203,16 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
   const pageSize = 25
   const [limit, setLimit] = useState(pageSize)
   if (id) {
-    if (!record && id !== 'nieuw') return <Link to={base}>Terug naar {title.toLowerCase()}</Link>
+    if (!record && id !== 'nieuw')
+      return (
+        <>
+          <h2>{t.admin.records.notFound}</h2>
+          <p>{t.admin.records.notFoundWhy}</p>
+          <Link className="btn" to={base}>
+            {back}
+          </Link>
+        </>
+      )
     return kind === 'people' ? (
       <PersonEditor key={id} {...editor} current={record && 'first' in record ? record : undefined} />
     ) : (
@@ -205,24 +246,25 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
           {add}
         </Link>
       </div>
+      <p>{intro}</p>
       <div className="ad-controls">
-        <SearchBox
-          label={kind === 'people' ? 'Naam, plaats of jaar' : 'Zoeken op titel'}
-          value={query}
-          change={(value) => change('zoek', value)}
-        />
+        <SearchBox label={searchLabel} value={query} change={(value) => change('zoek', value)} />
         <select
-          aria-label="Filter op zichtbaarheid"
+          aria-label={t.admin.records.filterLabel}
           value={filter}
           onChange={(event) => change('filter', event.target.value)}
         >
-          <option value="all">Alle</option>
-          <option value="private">Privé</option>
-          <option value="public">Goedgekeurd</option>
+          <option value="all">{t.admin.records.filterAll}</option>
+          <option value="private">{t.admin.records.filterPrivate}</option>
+          <option value="public">{t.admin.records.filterPublic}</option>
         </select>
       </div>
       <p role="status">
-        {rows.length.toLocaleString('nl-BE')} {rows.length === 1 ? 'resultaat' : 'resultaten'}
+        {rows.length
+          ? count(rows.length)
+          : query || filter !== 'all'
+            ? t.admin.records.noMatch
+            : t.admin.records.empty(add)}
       </p>
       {rows.slice(0, limit).map((item) => {
         const isPerson = 'first' in item
@@ -241,7 +283,7 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
             </span>
             {!visible && (
               <small className="ad-private">
-                <LockKeyhole size={15} /> Privé
+                <LockKeyhole size={15} /> {t.common.private}
               </small>
             )}
             <ChevronRight size={19} />
@@ -250,7 +292,7 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
       })}
       {limit < rows.length && (
         <button className="btn" onClick={() => setLimit(limit + pageSize)}>
-          Meer tonen
+          {t.admin.records.showNext(Math.min(pageSize, rows.length - limit))}
         </button>
       )}
     </>
@@ -266,13 +308,7 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
       .preview()
       .then((tree) => {
         if (active)
-          setSummary(
-            [
-              tree.people.length + ' personen',
-              tree.sources.length + ' bronnen',
-              tree.stories.length + ' verhalen',
-            ].join(' · '),
-          )
+          setSummary(t.admin.publish.summary(tree.people.length, tree.sources.length, tree.stories.length))
       })
       .catch(() => {
         if (active) setSummary('')
@@ -281,42 +317,83 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
       active = false
     }
   }, [state.revision])
+  const changes = state.history.filter((item) => item.id > state.publishedRevision)
+  if (state.revision === state.publishedRevision)
+    return (
+      <>
+        <h2>{t.admin.nav.publish}</h2>
+        <div className="ad-state">
+          <Check size={26} />
+          <span>
+            <strong>{t.admin.publish.upToDate}</strong>
+            <small>{t.admin.publish.upToDateDetail}</small>
+          </span>
+          <a className="btn" href="/" target="_blank" rel="noreferrer">
+            <Eye size={18} /> {t.admin.shell.viewWebsite}
+            <span className="sr-only"> {t.common.newTab}</span>
+          </a>
+        </div>
+      </>
+    )
   return (
     <>
-      <h2>Voor publicatie</h2>
-      <div className="ad-note">
-        <Shield size={22} /> Bezoekers zien alleen goedgekeurde gegevens. Controleer ook de namen in vrije
-        tekst en op afbeeldingen.
-      </div>
-      <h3>Wat zien bezoekers?</h3>
-      <p>{summary || 'Voorbeeld nog niet beschikbaar.'}</p>
-      <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">
-        <Eye size={18} /> Voorbeeld bekijken
-      </a>
-      {state.revision === state.publishedRevision ? (
-        <p>De meest recente versie staat online.</p>
-      ) : (
-        <>
-          <h3>Wijzigingen sinds de vorige publicatie</h3>
-          {state.history
-            .filter((item) => item.id > state.publishedRevision)
-            .map((item) => (
-              <p key={item.id}>{item.label}</p>
+      <h2>{t.admin.shell.reviewAndPublish}</h2>
+      <p>{t.admin.publish.intro}</p>
+      <ol className="ad-steps">
+        <li>
+          <h3>{t.admin.publish.stepPreview}</h3>
+          <p>{t.admin.publish.previewText(summary)}</p>
+          <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">
+            <Eye size={18} /> {t.common.preview}
+            <span className="sr-only"> {t.common.newTab}</span>
+          </a>
+        </li>
+        <li>
+          <h3>{t.admin.publish.stepChanges}</h3>
+          <p>{t.admin.publish.changesIntro}</p>
+          <ul>
+            {changes.map((item) => (
+              <li key={item.id}>
+                {item.label} <small>{dateText(item.date)}</small>
+              </li>
             ))}
+          </ul>
+        </li>
+        <li>
+          <h3>{t.admin.publish.stepConfirm}</h3>
+          <div className="ad-note">
+            <Shield size={22} /> {t.admin.publish.privacyNote}
+          </div>
           <label className="ad-check">
             <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />{' '}
-            Ik heb de wijzigingen en de privacy van betrokkenen gecontroleerd.
+            {t.admin.publish.confirmCheck}
           </label>
-          <button className="btn primary" onClick={activate} disabled={!checked || busy || !summary}>
-            <Send size={17} /> Nu publiceren
+          <button
+            className="btn primary"
+            onClick={activate}
+            disabled={!checked || busy || !summary}
+            aria-describedby={checked ? undefined : 'ad-check-first'}
+          >
+            <Send size={17} /> {busy ? t.common.busy : t.admin.publish.publishNow}
           </button>
-        </>
-      )}
+          {!checked && <small id="ad-check-first">{t.admin.publish.checkFirst}</small>}
+        </li>
+      </ol>
     </>
   )
 }
 
-export default function Admin({ onPublish, archive }: { onPublish: () => void; archive?: boolean }) {
+export default function Admin({
+  onPublish,
+  archive,
+  signOut,
+  leaving,
+}: {
+  onPublish: () => void
+  archive?: boolean
+  signOut: () => void
+  leaving: boolean
+}) {
   const [state, setState] = useState<State>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -342,7 +419,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
       setMessage(notice)
       return true
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'De wijziging kon niet worden opgeslagen.')
+      setError((reason instanceof Error && reason.message) || t.admin.shell.saveFailed)
       window.scrollTo(0, 0)
       return false
     } finally {
@@ -352,22 +429,22 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
   if (!state)
     return (
       <div className="admin">
-        <p role="status">{error || 'Beheer laden…'}</p>
+        <p role={error ? 'alert' : 'status'}>{error || t.admin.shell.opening}</p>
       </div>
     )
   const props: Section = {
     state,
     busy,
-    save: (tree, label) => action(() => api.save(tree, state.revision, label), 'Opgeslagen als concept.'),
+    save: (tree, label) => action(() => api.save(tree, state.revision, label), t.common.saved),
   }
   const pending = state.publishedRevision !== state.revision
   return (
     <div className="admin">
       <div className="ad-top">
         <h1>
-          Beheer{' '}
+          {t.common.admin}{' '}
           <span className="ad-private">
-            <LockKeyhole size={16} /> Privé
+            <LockKeyhole size={16} /> {t.common.private}
           </span>
         </h1>
         <Link
@@ -377,16 +454,20 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
           to={'/beheer/handleiding/' + (help[location.pathname.split('/')[2]] ?? 'begin')}
         >
           <BookOpenCheck size={18} />
-          Uitleg bij dit scherm
+          {t.admin.shell.helpForScreen}
+          <span className="sr-only"> {t.common.newTab}</span>
         </Link>
         <Link to="/beheer/publiceren" className="ad-status">
           {pending ? <Clock3 size={18} /> : <Check size={18} />}
-          {pending ? 'Concept nakijken' : 'Gepubliceerd'}
+          {pending ? t.admin.shell.notPublished : t.admin.shell.allOnline}
           <ChevronRight size={17} />
         </Link>
+        <button className="btn" disabled={leaving} onClick={signOut}>
+          <LogOut size={18} /> {t.admin.shell.signOut}
+        </button>
       </div>
       <div className="ad-layout">
-        <nav aria-label="Beheer" className="ad-nav">
+        <nav aria-label={t.common.admin} className="ad-nav">
           {sections.map(({ path, label, icon: Icon }) => (
             <Fragment key={path}>
               {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
@@ -409,7 +490,12 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
           {message && (
             <p className="ad-note" role="status">
               <Check size={18} />
-              {message}
+              <span>
+                {message}{' '}
+                {message === t.common.saved && !location.pathname.endsWith('/publiceren') && (
+                  <Link to="/beheer/publiceren">{t.admin.shell.reviewAndPublish}</Link>
+                )}
+              </span>
             </p>
           )}
           {archive && ['/beheer', '/beheer/werkplaats'].includes(location.pathname) && (
@@ -420,7 +506,8 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Privéarchief openen in de werkplaats
+                {t.admin.shell.openArchive}
+                <span className="sr-only"> {t.common.newTab}</span>
               </a>
             </div>
           )}
@@ -451,17 +538,31 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
               path="werkplaats"
               element={
                 <>
-                  <h2>GEDCOM-werkplaats</h2>
-                  <p>
-                    Controleer, vergelijk of splits een bestand op uw eigen computer. Uw wijzigingen blijven
-                    los van de website.
+                  <h2>{t.admin.nav.workshop}</h2>
+                  <p>{t.admin.workshop.intro}</p>
+                  <p className="ad-note">
+                    <LockKeyhole size={20} />
+                    {t.admin.workshop.sandbox}
                   </p>
-                  <a className="btn primary" href="/api/werkplaats" target="_blank" rel="noopener noreferrer">
-                    Werkplaats openen
-                  </a>
-                  <a className="btn" href="/api/werkplaats?download=1" download="Patroniem-werkplaats.html">
-                    Downloaden voor offline gebruik
-                  </a>
+                  <div className="ad-tools">
+                    <a
+                      className="btn primary"
+                      href="/api/werkplaats"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t.admin.workshop.open}
+                      <span className="sr-only"> {t.common.newTab}</span>
+                    </a>
+                    <a className="btn" href="/api/werkplaats?download=1" download="Patroniem-werkplaats.html">
+                      {t.admin.workshop.download}
+                    </a>
+                  </div>
+                  <p>
+                    {rich(t.admin.workshop.importInstead, {
+                      link: <Link to="/beheer/inlezen">{t.admin.nav.importFile}</Link>,
+                    })}
+                  </p>
                 </>
               }
             />
@@ -470,17 +571,19 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
               path="geschiedenis"
               element={
                 <>
-                  <h2>Wijzigingsgeschiedenis</h2>
-                  <p>
-                    Herstel een versie als nieuw concept. Controleer daarna het voorbeeld voordat u
-                    publiceert.
-                  </p>
+                  <h2>{t.admin.nav.versions}</h2>
+                  <p>{t.admin.versions.intro}</p>
                   {state.history.map((item) => (
                     <div className="ad-paired" key={item.id}>
                       <span>
                         {item.label}
                         <small>
-                          {dateText(item.date)} · versie {item.id}
+                          {t.admin.versions.line(
+                            dateText(item.date),
+                            item.id,
+                            item.id === state.revision,
+                            item.id === state.publishedRevision,
+                          )}
                         </small>
                       </span>
                       {item.id !== state.revision && (
@@ -489,16 +592,16 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                           disabled={busy}
                           onClick={() => {
                             if (
-                              window.confirm('Het huidige concept vervangen door versie ' + item.id + '?')
+                              window.confirm(t.admin.versions.confirmRestore(item.id, dateText(item.date)))
                             ) {
                               void action(
                                 () => api.restore(item.id, state.revision),
-                                'Versie hersteld als concept.',
+                                t.admin.versions.restored(item.id),
                               )
                             }
                           }}
                         >
-                          Herstellen
+                          {t.admin.versions.restore}
                         </button>
                       )}
                     </div>
@@ -513,13 +616,22 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                   key={state.revision}
                   {...props}
                   activate={async () => {
-                    if (await action(() => api.publish(state.revision), 'De website is bijgewerkt.'))
-                      onPublish()
+                    if (await action(() => api.publish(state.revision), t.admin.shell.published)) onPublish()
                   }}
                 />
               }
             />
-            <Route path="*" element={<Link to="/beheer">Terug naar het overzicht</Link>} />
+            <Route
+              path="*"
+              element={
+                <>
+                  <h2>{t.admin.shell.unknownScreen}</h2>
+                  <Link className="btn" to="/beheer">
+                    {t.admin.shell.backToOverview}
+                  </Link>
+                </>
+              }
+            />
           </Routes>
         </div>
       </div>

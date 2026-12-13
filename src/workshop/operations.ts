@@ -10,9 +10,12 @@ import {
   type Dataset,
   type Field,
 } from './codec.ts'
+import { workshop } from './nl.ts'
 
 export function label(person: Field, tree: Dataset) {
-  return content(first(person, 'NAME'), tree.version).replaceAll('/', '').trim() || 'Onbekende naam'
+  return (
+    content(first(person, 'NAME'), tree.version).replaceAll('/', '').trim() || workshop.people.unknownName
+  )
 }
 
 export function evidence(person: Field, tree: Dataset) {
@@ -32,7 +35,7 @@ function identityHints(person: Field, tree: Dataset) {
   const uid = first(person, 'UID')?.value
   const hints: string[] = []
   if (uid) hints.push('uid:' + uid)
-  if (birth && name !== 'onbekende naam') hints.push(name + ':' + birth)
+  if (birth && name !== normalized(workshop.people.unknownName)) hints.push(name + ':' + birth)
   return hints
 }
 
@@ -58,7 +61,7 @@ export function candidates(left: Dataset, right = left) {
         matches.push({
           left: candidate,
           right: person,
-          reason: key.startsWith('uid:') ? 'Zelfde unieke code' : 'Zelfde naam en geboortedatum',
+          reason: key.startsWith('uid:') ? workshop.matches.sameUid : workshop.matches.sameNameAndBirth,
         })
         if (matches.length >= 500) return { matches, truncated: true }
       }
@@ -69,7 +72,7 @@ export function candidates(left: Dataset, right = left) {
 }
 
 function ensureReadable(tree: Dataset) {
-  if (tree.blocked) throw new Error('Herstel de blokkerende meldingen in het origineel en open het opnieuw.')
+  if (tree.blocked) throw new Error(workshop.errors.blocked)
 }
 
 function remap(item: Field, map: Map<string, string>): Field {
@@ -82,14 +85,13 @@ function remap(item: Field, map: Map<string, string>): Field {
 export function combine(left: Dataset, right: Dataset) {
   ensureReadable(left)
   ensureReadable(right)
-  if (left.version !== right.version)
-    throw new Error('Zet beide bestanden eerst om naar dezelfde GEDCOM-versie.')
+  if (left.version !== right.version) throw new Error(workshop.errors.versionsDiffer)
   if ([left, right].some((tree) => first(tree.records[0], 'SCHMA')))
-    throw new Error('Archieven met een eigen tagwoordenboek vereisen een handmatige vergelijking.')
+    throw new Error(workshop.errors.ownSchema)
   for (const tree of [left, right]) {
     visit(tree.records, (item) => {
       if (isPointer(item.value) && !tree.byId.has(item.value))
-        throw new Error('Controleer eerst de ontbrekende verwijzingen om verkeerde koppelingen te voorkomen.')
+        throw new Error(workshop.errors.danglingReferences)
     })
   }
   const names = new Map<string, string>()
@@ -117,8 +119,7 @@ function members(family: Field) {
 
 export function branch(tree: Dataset, start: string, direction: Direction, depth: number, partners = false) {
   const families = new Map<string, Field[]>()
-  if (!start || tree.byId.get(start)?.tag !== 'INDI')
-    throw new Error('Kies een persoon met een geldig nummer.')
+  if (!start || tree.byId.get(start)?.tag !== 'INDI') throw new Error(workshop.errors.invalidStart)
   for (const family of tree.families) {
     const group = members(family)
     for (const id of [...group.parents, ...group.children]) {
@@ -156,7 +157,7 @@ export function branch(tree: Dataset, start: string, direction: Direction, depth
 
 export function extract(tree: Dataset, selected: Set<string>) {
   ensureReadable(tree)
-  if (!selected.size) throw new Error('Deze tak bevat geen personen.')
+  if (!selected.size) throw new Error(workshop.errors.emptyBranch)
   const retained = new Set<Field>([tree.records[0], tree.records.at(-1)!])
   for (const person of tree.people) if (selected.has(person.id)) retained.add(person)
   for (const family of tree.families) {
@@ -189,12 +190,12 @@ export function mergePeople(tree: Dataset, keepId: string, otherId: string) {
   const keep = tree.byId.get(keepId)
   const other = tree.byId.get(otherId)
   if (!keep || !other || keep.tag !== 'INDI' || other.tag !== 'INDI' || keep === other)
-    throw new Error('Kies twee verschillende personen.')
+    throw new Error(workshop.errors.samePerson)
   if (hasAncestor(tree, keepId, otherId) || hasAncestor(tree, otherId, keepId))
-    throw new Error('Deze personen zijn voorouder en nakomeling van elkaar.')
+    throw new Error(workshop.errors.ancestorAndDescendant)
   for (const family of tree.families) {
     const { parents } = members(family)
-    if (parents.includes(keepId) && parents.includes(otherId)) throw new Error('Deze personen zijn partners.')
+    if (parents.includes(keepId) && parents.includes(otherId)) throw new Error(workshop.errors.partners)
   }
   const map = new Map([[otherId, keepId]])
   const records = tree.records
@@ -224,8 +225,8 @@ export function mergePeople(tree: Dataset, keepId: string, otherId: string) {
 export function splitPerson(tree: Dataset, id: string, name: string, indexes: Set<number>) {
   ensureReadable(tree)
   const original = tree.byId.get(id)
-  if (!original || original.tag !== 'INDI') throw new Error('Kies de persoon die u wilt opsplitsen.')
-  if (!name.trim() || /[\r\n@]/.test(name)) throw new Error('Vul een geldige tweede naam in.')
+  if (!original || original.tag !== 'INDI') throw new Error(workshop.errors.noPersonToSplit)
+  if (!name.trim() || /[\r\n@]/.test(name)) throw new Error(workshop.errors.invalidSecondName)
   if (
     !indexes.size ||
     [...indexes].some(
@@ -235,7 +236,7 @@ export function splitPerson(tree: Dataset, id: string, name: string, indexes: Se
         original.children[index] === first(original, 'NAME'),
     )
   )
-    throw new Error('Selecteer geldige velden. De eerste naam hoort bij de oorspronkelijke persoon.')
+    throw new Error(workshop.errors.invalidFields)
   let number = tree.people.length + 1
   while (tree.byId.has('@I' + number + '@')) number++
   const secondId = '@I' + number + '@'

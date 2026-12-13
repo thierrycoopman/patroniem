@@ -1,7 +1,8 @@
 import type { Person, Source, Tree } from '../model'
+import { family } from '../locale/nl/family.ts'
 
 export function fullName(person: Person) {
-  return [person.first, person.last].filter(Boolean).join(' ') || 'Naam onbekend'
+  return [person.first, person.last].filter(Boolean).join(' ') || family.nameUnknown
 }
 
 export function year(date: string) {
@@ -11,7 +12,7 @@ export function year(date: string) {
 function shortDate(date: string) {
   const match = year(date)
   if (!match) return date || '?'
-  if (/^(ca\.?|rond|abt|circa)/i.test(date)) return 'ca. ' + match
+  if (/^(ca\.?|rond|abt|circa)/i.test(date)) return family.circa(match)
   if (/^(voor|vóór|na |bef|aft|tussen|bet)/i.test(date)) return date
   return match
 }
@@ -25,16 +26,20 @@ export function searchText(value: string) {
 }
 
 export function relation(from: Person, to: Person) {
-  if (from.parents.includes(to.id)) return { M: 'Vader', F: 'Moeder', U: 'Ouder' }[to.sex]
-  if (to.parents.includes(from.id)) return { M: 'Zoon', F: 'Dochter', U: 'Kind' }[to.sex]
-  return 'Partner'
+  if (from.parents.includes(to.id)) return family.relation.parent[to.sex]
+  if (to.parents.includes(from.id)) return family.relation.child[to.sex]
+  return family.relation.partner
 }
 
 export function indexTree(tree: Tree, scope: 'public' | 'private-workspace' = 'public') {
   const people = new Map(
-    tree.people.filter((p) => scope === 'private-workspace' || (p.status === 'deceased' && !p.private)).map((p) => [p.id, p]),
+    tree.people
+      .filter((p) => scope === 'private-workspace' || (p.status === 'deceased' && !p.private))
+      .map((p) => [p.id, p]),
   )
-  const sources = new Map(tree.sources.filter((s) => scope === 'private-workspace' || s.approved).map((s) => [s.id, s]))
+  const sources = new Map(
+    tree.sources.filter((s) => scope === 'private-workspace' || s.approved).map((s) => [s.id, s]),
+  )
   const evidence = new Map<string, Set<Source>>()
   function linkSource(id: string, source: Source) {
     if (!people.has(id)) return

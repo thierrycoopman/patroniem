@@ -28,11 +28,17 @@
 .admin h3 {
   font-size: 1.55rem;
 }
-.admin :is(h4, strong, legend) {
+.admin :is(h4, .ad-sub, strong, legend) {
   font-weight: 650;
 }
-.admin h4 {
+.admin :is(h4, .ad-sub) {
   font-size: 1rem;
+  font-family: inherit;
+  letter-spacing: 0;
+}
+.admin .ad-required {
+  font-weight: 400;
+  color: var(--muted);
 }
 .admin small {
   display: block;
@@ -60,7 +66,7 @@
   background: white;
   padding: 10px 13px;
   border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--muted) 55%, white);
+  border: 1px solid var(--edge);
   min-height: 47px;
   width: 100%;
   min-width: 0;
@@ -510,6 +516,9 @@
   border-radius: 12px;
   padding: 16px;
 }
+.admin .writer {
+  border-color: var(--edge);
+}
 .admin .writer .ad-tools {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -517,7 +526,7 @@
 .admin .writer .btn {
   font-size: 0.92rem;
   padding: 8px;
-  min-height: 42px;
+  min-height: 44px;
 }
 .admin .writer [aria-pressed='true'] {
   background: var(--green);
@@ -592,4 +601,215 @@
   .admin .menu-heading {
     display: none;
   }
+}
+
+.admin .ad-field > label {
+  font: inherit;
+}
+.admin .ad-top .ad-status {
+  margin-left: auto;
+}
+.admin .ad-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 100%;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--ad-soft);
+  border: 1px solid color-mix(in srgb, var(--green) 18%, white);
+}
+.admin .ad-state > svg {
+  color: var(--green);
+}
+.admin .ad-state > span {
+  flex: 1;
+  min-width: min(100%, 240px);
+}
+.admin .ad-state strong {
+  font-size: 1.12rem;
+}
+.admin .ad-state.ad-pending {
+  background: #fdf3e1;
+  border-color: #ecd3a4;
+}
+.admin .ad-state.ad-pending > svg {
+  color: #8a5a0b;
+}
+.admin .ad-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * clamp(18px, 3.4vw, 42px)) calc(-1 * clamp(18px, 3.4vw, 42px));
+  width: auto;
+  justify-self: stretch;
+  padding: 14px clamp(18px, 3.4vw, 42px);
+  background: color-mix(in srgb, var(--ad-surface) 94%, transparent);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 18px 18px;
+  flex-wrap: wrap;
+}
+.admin .ad-form .ad-form .ad-sticky,
+.admin .ad-advanced {
+  margin-top: 0;
+}
+/* Keep the field that has keyboard focus above the save bar. */
+html:has(.ad-sticky) {
+  scroll-padding-block: 110px 190px;
+}
+.admin .ad-sticky [role='alert'] {
+  flex-basis: 100%;
+  margin: 0;
+}
+.admin :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: #892b15;
+  border-width: 2px;
+}
+/* On a phone or a zoomed screen the save bar must leave room for the form. */
+@media (max-width: 650px) {
+  .admin .ad-sticky {
+    padding-block: 10px;
+    gap: 8px;
+  }
+  .admin .ad-sticky > .btn {
+    flex: 1 1 0;
+    padding-inline: 10px;
+  }
+  .admin .ad-sticky > small {
+    display: none;
+  }
+}
+@media (max-height: 640px), (max-width: 360px) {
+  .admin .ad-sticky {
+    position: static;
+  }
+  html:has(.ad-sticky) {
+    scroll-padding-block: 0;
+  }
+}
+.admin .ad-steps {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 0;
+}
+.admin .ad-steps > li {
+  position: relative;
+  counter-increment: step;
+  padding: 16px 0 16px 54px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  min-height: 70px;
+  align-content: center;
+}
+.admin .ad-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 15px;
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  background: var(--ad-soft);
+  color: var(--green);
+  font-weight: bold;
+  border-radius: 50%;
+}
+.admin .ad-steps ul {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+.admin .ad-steps ul small {
+  display: inline;
+}
+.admin .ad-progress {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.admin progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--green);
+}
+.admin .ad-note > span {
+  min-width: 0;
+}
+.admin .ad-note {
+  align-items: flex-start;
+}
+.admin .ad-note > svg {
+  margin-top: 3px;
+}
+.admin .ad-paired .ad-link,
+.admin .ad-heading .ad-link {
+  gap: 6px;
+  font-size: 0.95rem;
+}
+.admin .guide-words {
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 16px;
+}
+.admin .guide-words dl {
+  margin: 0;
+  display: grid;
+  gap: 0;
+}
+.admin .guide-words dl > div {
+  display: grid;
+  grid-template-columns: minmax(150px, 28%) minmax(0, 1fr);
+  gap: 4px 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.admin .guide-words dt {
+  font-weight: 650;
+}
+.admin .guide-words dd {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .admin .guide-words dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin .ad-top .ad-status {
+    margin-left: 0;
+  }
+}
+@media print {
+  .admin .ad-sticky {
+    position: static;
+  }
+  .admin:has(.guide) .guide-words {
+    display: block;
+    break-before: page;
+  }
+}
+
+.admin .ad-grid {
+  align-items: end;
+}
+.admin .ad-grid:has(> .ad-task),
+.admin .ad-grid:has(> .ad-theme) {
+  align-items: stretch;
+}
+
+.admin .ad-group {
+  display: grid;
+  gap: 12px;
+  width: 100%;
 }

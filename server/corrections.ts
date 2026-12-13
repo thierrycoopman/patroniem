@@ -1,3 +1,4 @@
+import { server } from '../src/locale/nl/server.ts'
 import type { Correction } from '../src/model.ts'
 export const createInbox =
   'CREATE TABLE IF NOT EXISTS inbox(id TEXT PRIMARY KEY,date TEXT,personId TEXT,kind TEXT,text TEXT)'
@@ -19,12 +20,12 @@ export async function corrections(request: Request, authenticated: boolean, stor
       text.length > 1500 ||
       !['Verbetering', 'Verwijdering'].includes(kind)
     ) {
-      return new Response('Controleer de melding.', { status: 400, headers })
+      return new Response(server.corrections.invalid, { status: 400, headers })
     }
     await store.add({ id: crypto.randomUUID(), date: new Date().toISOString(), personId, kind, text })
     return new Response(null, { status: 201, headers })
   }
-  if (!authenticated) return new Response('Aanmelden vereist.', { status: 401, headers })
+  if (!authenticated) return new Response(server.signInRequired, { status: 401, headers })
   if (request.method === 'DELETE') {
     const { id } = (await request.json()) as Correction
     await store.remove(id)

@@ -1,46 +1,9 @@
 import type { Person, Source } from '../model.ts'
 import { all, content, first, isPointer, parse, type Dataset, type Field } from './codec.ts'
+import { workshop } from './nl.ts'
 
-const events: Record<string, string> = {
-  BIRT: 'Geboorte',
-  DEAT: 'Overlijden',
-  CHR: 'Doop',
-  BAPM: 'Doop',
-  BURI: 'Begrafenis',
-  CREM: 'Crematie',
-  RESI: 'Woonplaats',
-  OCCU: 'Beroep',
-  MARR: 'Huwelijk',
-  MARB: 'Ondertrouw',
-  DIV: 'Echtscheiding',
-  EMIG: 'Emigratie',
-  IMMI: 'Immigratie',
-  ADOP: 'Adoptie',
-  EVEN: 'Gebeurtenis',
-}
-const words: Record<string, string> = {
-  JAN: 'januari',
-  FEB: 'februari',
-  MAR: 'maart',
-  APR: 'april',
-  MAY: 'mei',
-  JUN: 'juni',
-  JUL: 'juli',
-  AUG: 'augustus',
-  SEP: 'september',
-  OCT: 'oktober',
-  NOV: 'november',
-  DEC: 'december',
-  ABT: 'rond',
-  CAL: 'berekend',
-  EST: 'geschat',
-  BEF: 'vóór',
-  AFT: 'na',
-  BET: 'tussen',
-  AND: 'en',
-  FROM: 'van',
-  TO: 'tot',
-}
+const events: Record<string, string> = workshop.events
+const words: Record<string, string> = workshop.dateWords
 
 export function formatDate(date: string) {
   return date.replace(/\b[A-Z]+\b/g, (word) => words[word] ?? word)
@@ -49,7 +12,7 @@ export function formatDate(date: string) {
 export function readTree(text: string | Dataset): { people: Person[]; sources: Source[] } {
   const tree = typeof text === 'string' ? parse(text) : text
   if (tree.blocked)
-    throw new Error(tree.issues.find((issue) => issue.blocking)?.message ?? 'Ongeldig bestand.')
+    throw new Error(tree.issues.find((issue) => issue.blocking)?.message ?? workshop.errors.invalid)
   const lookup = new Map<string, Person>()
   const references = new Map<string, Source>()
   const id = (record: Field) => (record.id ? record.id.slice(1, -1) : 'regel-' + record.line)
@@ -64,7 +27,7 @@ export function readTree(text: string | Dataset): { people: Person[]; sources: S
     if (record.tag !== 'SOUR') continue
     references.set(record.id || id(record), {
       id: id(record),
-      title: get(record, 'TITL') || 'Bron ' + id(record),
+      title: get(record, 'TITL') || workshop.sourceTitle(id(record)),
       date: '',
       place: '',
       citation: [get(record, 'AUTH'), get(record, 'PUBL')].filter(Boolean).join(', '),
@@ -176,7 +139,7 @@ export function readTree(text: string | Dataset): { people: Person[]; sources: S
     new Set(people.map((person) => person.id)).size !== people.length ||
     new Set(sources.map((source) => source.id)).size !== sources.length
   ) {
-    throw new Error('Controleer de persoons- en bronnummers. Sommige nummers zijn dubbel.')
+    throw new Error(workshop.errors.duplicateIds)
   }
   return { people, sources }
 }

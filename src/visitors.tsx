@@ -19,7 +19,8 @@ import {
   Users,
   UserRound,
 } from 'lucide-react'
-import { nl } from './nl'
+import { t } from './locale/index.ts'
+import { rich } from './locale/rich.tsx'
 import { fullName, lifespan, searchText, year } from './family/graph'
 import type { Tree, Person } from './model'
 
@@ -42,8 +43,12 @@ function Portrait({ person: p }: { person: Person }) {
 export function Missing() {
   return (
     <div className="entry">
-      <h1>{nl.missing}</h1>
-      <Link to="/">{nl.back}</Link>
+      <h1>{t.common.missing}</h1>
+      <p>{t.common.missingWhy}</p>
+      <Link className="btn primary" to="/zoeken">
+        {t.common.findPeople}
+      </Link>
+      <Link to="/">{t.common.back}</Link>
     </div>
   )
 }
@@ -68,32 +73,49 @@ function SearchForm({ advanced = false }: { advanced?: boolean }) {
       <div className="query">
         <Lens size={21} />
         <input
-          aria-label="Naam of familienaam"
+          aria-label={t.site.searchForm.nameLabel}
           name="q"
           defaultValue={params.get('q') || ''}
-          placeholder={nl.placeholder}
+          placeholder={t.common.placeholder}
         />
-        <button className="btn primary">{nl.search}</button>
+        <button className="btn primary">{t.common.search}</button>
       </div>
+      <p className="finder-tip">{t.common.searchTip}</p>
       {advanced ? (
-        <div className="criteria">
+        <fieldset className="criteria">
+          <legend>{t.site.searchForm.criteria}</legend>
           <label>
-            Plaats
-            <input name="plaats" defaultValue={params.get('plaats') || ''} />
+            {t.site.searchForm.place}
+            <input
+              name="plaats"
+              placeholder={t.site.searchForm.placePlaceholder}
+              defaultValue={params.get('plaats') || ''}
+            />
           </label>
           <label>
-            Geboren rond (± 5 jaar)
-            <input name="jaar" type="number" defaultValue={params.get('jaar') || ''} />
+            {t.site.searchForm.birthYear}
+            <input
+              name="jaar"
+              type="number"
+              inputMode="numeric"
+              placeholder={t.site.searchForm.birthYearPlaceholder}
+              defaultValue={params.get('jaar') || ''}
+            />
+            <small>{t.site.searchForm.birthYearHint}</small>
           </label>
           <label>
-            Partner of ouder
-            <input name="familie" defaultValue={params.get('familie') || ''} />
+            {t.site.searchForm.relative}
+            <input
+              name="familie"
+              placeholder={t.site.searchForm.relativePlaceholder}
+              defaultValue={params.get('familie') || ''}
+            />
           </label>
-        </div>
+        </fieldset>
       ) : (
         <Link to="/zoeken">
           <SlidersHorizontal size={16} />
-          {nl.more}
+          {t.common.more}
         </Link>
       )}
     </form>
@@ -104,18 +126,24 @@ export function Home({ tree }: { tree: Tree }) {
   const { people, site, sources, stories } = tree
   const story = stories.find((s) => s.image)
   const root = people[0]
+  const tiles = t.site.home.tiles
   const shortcuts = [
-    { label: nl.persons, to: '/zoeken', icon: Users, value: people.length },
-    { label: nl.people, to: '/familienamen', icon: BookOpen, value: new Set(people.map((p) => p.last)).size },
-    { label: nl.places, to: '/plaatsen', icon: MapPin, value: places(people).length },
-    { label: 'Bronnen', to: '/collecties', icon: FileText, value: sources.length },
+    { label: tiles.persons, to: '/zoeken', icon: Users, value: people.length },
+    {
+      label: tiles.names,
+      to: '/familienamen',
+      icon: BookOpen,
+      value: new Set(people.map((p) => p.last)).size,
+    },
+    { label: tiles.places, to: '/plaatsen', icon: MapPin, value: places(people).length },
+    { label: tiles.sources, to: '/collecties', icon: FileText, value: sources.length },
   ]
   return (
     <>
       <section className={'welcome' + (!story ? ' plain' : '')}>
         <div className="intro">
           <p className="eyebrow">{site.title}</p>
-          <h1>{site.home.find((block) => block.type === 'search')?.heading || 'Wie zoekt u?'}</h1>
+          <h1>{site.home.find((block) => block.type === 'search')?.heading || t.site.home.heading}</h1>
           {site.introduction && <p className="introduction">{site.introduction}</p>}
           <SearchForm />
         </div>
@@ -134,7 +162,7 @@ export function Home({ tree }: { tree: Tree }) {
           <Link key={to} to={to}>
             <Icon strokeWidth={1.5} />
             <div>
-              <strong>{value.toLocaleString('nl-BE')}</strong> {label}
+              <strong>{value.toLocaleString('nl-BE')}</strong> {label(value)}
             </div>
             <ChevronRight size={17} />
           </Link>
@@ -145,14 +173,14 @@ export function Home({ tree }: { tree: Tree }) {
         <BranchCards tree={tree} compact />
       )}
       <div className="branch-root">
-        <Link to="/statistieken">Statistieken bekijken →</Link>
+        <Link to="/statistieken">{t.site.home.statisticsLink}</Link>
       </div>
       {root && (
         <section className="shelf">
           <div className="section-title">
-            <h2>{root.photo ? nl.portrait : 'Uit de stamboom'}</h2>
+            <h2>{root.photo ? t.common.portrait : t.site.home.fromTheTree}</h2>
             <Link to="/zoeken">
-              {nl.all}
+              {t.common.all}
               <ArrowRight size={17} />
             </Link>
           </div>
@@ -169,7 +197,7 @@ export function Home({ tree }: { tree: Tree }) {
           </div>
           <Link className="btn" to={'/stamboom/' + encodeURIComponent(root.id)}>
             <GitFork size={19} />
-            Bekijk de stamboom
+            {t.site.home.viewTreeOf(fullName(root))}
           </Link>
         </section>
       )}
@@ -196,17 +224,23 @@ function Results({ people, tree }: Props & { people: Person[] }) {
   }
   if (!people.length)
     return (
-      <p>
-        Geen personen gevonden. <Link to="/zoeken">Wis alle filters</Link>
-      </p>
+      <div className="empty" role="status">
+        <h2>{t.site.results.none}</h2>
+        <ul>
+          {t.site.results.noneTips.map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
+        <Link className="btn" to="/zoeken">
+          {t.site.results.searchAgain}
+        </Link>
+      </div>
     )
   return (
     <>
       <div className="section-title">
-        <h2>
-          {people.length} {people.length === 1 ? 'persoon' : 'personen'}
-        </h2>
-        <small>Vergelijk twee personen</small>
+        <h2 aria-live="polite">{t.site.results.people(people.length)}</h2>
+        {people.length > 1 && <small>{t.site.results.compareHint}</small>}
       </div>
       {chosen.length > 0 && (
         <div className="comparison">
@@ -214,15 +248,15 @@ function Results({ people, tree }: Props & { people: Person[] }) {
             <div key={p.id} className="card">
               <Link to={profile(p)}>{fullName(p)}</Link>
               <p>
-                {p.birth} · {p.birthPlace}
+                {t.site.results.born([p.birth, p.birthPlace].filter(Boolean).join(' · ') || t.common.unknown)}
               </p>
               <p>
-                {p.death} · {p.deathPlace}
+                {t.site.results.died([p.death, p.deathPlace].filter(Boolean).join(' · ') || t.common.unknown)}
               </p>
-              <p>Ouders: {related(tree.people, p.parents) || 'onbekend'}</p>
-              <p>Partner: {related(tree.people, p.partners) || 'onbekend'}</p>
+              <p>{t.site.results.parents(related(tree.people, p.parents) || t.common.unknown)}</p>
+              <p>{t.site.results.partner(related(tree.people, p.partners) || t.common.unknown)}</p>
               <button className="btn" onClick={() => setPicked(picked.filter((id) => id !== p.id))}>
-                Verwijderen
+                {t.site.results.stopComparing}
               </button>
             </div>
           ))}
@@ -239,29 +273,36 @@ function Results({ people, tree }: Props & { people: Person[] }) {
               </div>
               <span>{p.birthPlace}</span>
               <span>
-                {p.partners.length ? 'Partner van ' + related(tree.people, p.partners) : p.occupation}
+                {p.partners.length
+                  ? t.site.results.partnerOf(related(tree.people, p.partners))
+                  : p.occupation}
               </span>
             </Link>
-            <input
-              type="checkbox"
-              aria-label={'Vergelijk ' + fullName(p)}
-              checked={picked.includes(p.id)}
-              disabled={picked.length === 2 && !picked.includes(p.id)}
-              onChange={(event) =>
-                setPicked(event.target.checked ? [...picked, p.id] : picked.filter((id) => id !== p.id))
-              }
-            />
+            {people.length > 1 && (
+              <label className="compare">
+                <input
+                  type="checkbox"
+                  aria-label={t.site.results.compareWith(fullName(p))}
+                  checked={picked.includes(p.id)}
+                  disabled={picked.length === 2 && !picked.includes(p.id)}
+                  onChange={(event) =>
+                    setPicked(event.target.checked ? [...picked, p.id] : picked.filter((id) => id !== p.id))
+                  }
+                />
+                {t.site.results.compare}
+              </label>
+            )}
           </div>
         ))}
       </div>
       {people.length > 25 && (
         <div className="paging">
           <button className="btn" disabled={page === 1} onClick={() => go(page - 1)}>
-            Vorige
+            {t.site.results.previous}
           </button>
-          Pagina {page} van {Math.ceil(people.length / 25)}
+          {t.site.results.pageOf(page, Math.ceil(people.length / 25))}
           <button className="btn" disabled={page * 25 >= people.length} onClick={() => go(page + 1)}>
-            Volgende
+            {t.site.results.next}
           </button>
         </div>
       )}
@@ -299,12 +340,18 @@ export function Search({ tree }: Props) {
   })
   return (
     <section className="directory">
-      <h1>Personen zoeken</h1>
+      <h1>{t.common.findPeople}</h1>
       <SearchForm advanced />
       {period && (
         <p>
-          Leefde in {period[0]} ·{' '}
-          <Link to={'/zoeken?q=' + encodeURIComponent(words.join(' '))}>Periode wissen</Link>
+          {rich(t.site.results.periodOnly, {
+            period: period[0],
+            link: (
+              <Link to={'/zoeken?q=' + encodeURIComponent(words.join(' '))}>
+                {t.site.results.withoutYear}
+              </Link>
+            ),
+          })}
         </p>
       )}
       <Results people={results} tree={tree} />
@@ -320,21 +367,21 @@ export function IndexView({ tree }: Props) {
   const [filter, setFilter] = useState('')
   const counts = new Map<string, number>()
   for (const p of tree.people)
-    for (const item of new Set(place ? locations(p) : [p.last || 'Onbekend']))
+    for (const item of new Set(place ? locations(p) : [p.last || t.site.index.unknownName]))
       counts.set(item, (counts.get(item) || 0) + 1)
   const items = [...counts]
     .filter(([key]) => searchText(key).includes(searchText(filter)))
     .sort(([a], [b]) => a.localeCompare(b, 'nl'))
-  const title = place ? nl.places : nl.people
+  const title = place ? t.common.places : t.common.people
   if (name)
     return (
       <section className="directory">
-        <Link to={place ? '/plaatsen' : '/familienamen'}>{title}</Link>
+        <Link to={place ? '/plaatsen' : '/familienamen'}>{t.site.index.backToAll(title)}</Link>
         <h1>{name}</h1>
         <Results
           tree={tree}
           people={tree.people.filter((p) =>
-            place ? locations(p).includes(name) : (p.last || 'Onbekend') === name,
+            place ? locations(p).includes(name) : (p.last || t.site.index.unknownName) === name,
           )}
         />
       </section>
@@ -342,10 +389,11 @@ export function IndexView({ tree }: Props) {
   return (
     <section className="directory">
       <h1>{title}</h1>
+      <p className="introduction">{place ? t.site.index.placesIntro : t.site.index.namesIntro}</p>
       <input
         className="indexfilter"
-        aria-label={'Filter ' + title}
-        placeholder={'Zoek in ' + title.toLowerCase()}
+        aria-label={t.site.index.filter(title)}
+        placeholder={t.site.index.filter(title)}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
@@ -357,7 +405,7 @@ export function IndexView({ tree }: Props) {
           </Link>
         ))}
       </div>
-      {!items.length && <p>Geen resultaten gevonden.</p>}
+      {!items.length && <p role="status">{t.site.index.none}</p>}
     </section>
   )
 }
@@ -439,12 +487,13 @@ export function Reading({ tree }: Props) {
   }
   return (
     <section className="directory">
-      <h1>Collecties en bronnen</h1>
+      <h1>{t.common.collections}</h1>
+      <p className="introduction">{t.site.collections.intro}</p>
       {!tree.site.collections.some(
         (c) =>
           (!id || id === c.id) &&
           tree.sources.some((s) => (s.collectionId ?? (s.image ? 'album' : 'akten')) === c.id),
-      ) && <p>Er zijn nog geen bronnen beschikbaar in deze verzameling.</p>}
+      ) && <p>{t.site.collections.none}</p>}
       {tree.site.collections
         .filter((c) => !id || id === c.id)
         .map((c) => (
@@ -473,19 +522,19 @@ function BranchCards({ tree, compact = false }: Props & { compact?: boolean }) {
     <section className="shelf">
       {compact ? (
         <div className="section-title">
-          <h2>Ontdek uw familietak</h2>
+          <h2>{t.site.branches.discover}</h2>
           <Link to="/takken">
-            Alle takken ({branches.length}) <ArrowRight size={17} />
+            {t.site.branches.all(branches.length)} <ArrowRight size={17} />
           </Link>
         </div>
       ) : (
         <>
-          <h1>{nl.branches}</h1>
-          <p>Zoek op een naam, plaats of tak. Een persoon kan bij meer dan één tak horen.</p>
+          <h1>{t.common.branches}</h1>
+          <p className="introduction">{t.site.branches.intro}</p>
           <input
             className="indexfilter"
-            aria-label="Zoek een familietak"
-            placeholder="Naam, plaats of tak"
+            aria-label={t.site.branches.filterLabel}
+            placeholder={t.site.branches.filterPlaceholder}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -502,19 +551,20 @@ function BranchCards({ tree, compact = false }: Props & { compact?: boolean }) {
                 <ArrowRight size={18} />
               </span>
               <strong>
-                {b.place || (root ? fullName(root) : b.description?.split('. ')[0] || 'Bekijk de leden')}
+                {b.place ||
+                  (root ? fullName(root) : b.description?.split('. ')[0] || t.site.branches.seeMembers)}
               </strong>
               {root && b.place && (
                 <span>
                   {fullName(root)} · {lifespan(root)}
                 </span>
               )}
-              <small>{counts.get(b.id) ?? 0} personen</small>
+              <small>{t.site.results.people(counts.get(b.id) ?? 0)}</small>
             </Link>
           )
         })}
       </div>
-      {!cards.length && <p>Geen familietakken gevonden.</p>}
+      {!cards.length && <p role="status">{t.site.branches.none}</p>}
     </section>
   )
 }
@@ -534,7 +584,7 @@ export function Branches({ tree }: Props) {
   )
   return (
     <section className="directory">
-      <Link to="/takken">← Alle familietakken</Link>
+      <Link to="/takken">{t.site.branches.backToAll}</Link>
       <h1>{[branch.title, branch.place].filter(Boolean).join(' · ')}</h1>
       {branch.description && <p className="introduction">{branch.description}</p>}
       {root && (
@@ -544,14 +594,14 @@ export function Branches({ tree }: Props) {
           </Link>
           <Link className="btn primary" to={'/stamboom/' + encodeURIComponent(root.id)}>
             <GitFork size={18} />
-            Stamboom bekijken
+            {t.common.viewTree}
           </Link>
         </div>
       )}
       <input
         className="indexfilter"
-        aria-label="Zoek in deze tak"
-        placeholder="Naam of plaats in deze tak"
+        aria-label={t.site.branches.memberFilterLabel}
+        placeholder={t.site.branches.memberFilterPlaceholder}
         value={filter}
         onChange={(e) => setParams({ naam: e.target.value }, { replace: true })}
       />
@@ -575,14 +625,14 @@ export function Statistics({ tree }: Props) {
   }
   return (
     <section className="directory">
-      <h1>{nl.statistics}</h1>
-      <p>Alleen de zichtbare personen tellen mee. De aantallen per tak kunnen overlappen.</p>
+      <h1>{t.common.statistics}</h1>
+      <p className="introduction">{t.site.statistics.intro}</p>
       <div className="nameindex">
         {[
-          ['/zoeken', nl.persons, tree.people.length],
-          ['/familienamen', nl.people, new Set(tree.people.map((p) => p.last)).size],
-          ['/plaatsen', nl.places, places(tree.people).length],
-          ['/takken', nl.branches, tree.site.branches?.length ?? 0],
+          ['/zoeken', t.common.persons, tree.people.length],
+          ['/familienamen', t.common.people, new Set(tree.people.map((p) => p.last)).size],
+          ['/plaatsen', t.common.places, places(tree.people).length],
+          ['/takken', t.common.branches, tree.site.branches?.length ?? 0],
         ].map(([url, label, count]) => (
           <Link key={url} to={String(url)}>
             {label}
@@ -590,7 +640,7 @@ export function Statistics({ tree }: Props) {
           </Link>
         ))}
       </div>
-      <h2>Geboortejaar per eeuw</h2>
+      <h2>{t.site.statistics.birthsPerCentury}</h2>
       {[...centuries]
         .sort(([a], [b]) => a - b)
         .map(([start, count]) => (
@@ -602,7 +652,7 @@ export function Statistics({ tree }: Props) {
               min={0}
               max={Math.max(...centuries.values())}
               value={count}
-              aria-label={'Geboren vanaf ' + start}
+              aria-label={t.site.statistics.bornBetween(count, start, start + 99)}
             />
             {count}
           </p>
@@ -643,7 +693,7 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: import('./mo
             .slice(0, 4)
           return articles.length ? (
             <div key={i}>
-              <h2>{ref || 'Recente verhalen'}</h2>
+              <h2>{ref || t.site.content.latestStories}</h2>
               {articles.map((s) => (
                 <p key={s.id}>
                   <Link to={'/verhaal/' + encodeURIComponent(s.id)}>{s.title}</Link>
@@ -655,14 +705,11 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: import('./mo
         if (type === 'statistics')
           return link(
             '/statistieken',
-            'De stamboom in cijfers',
-            tree.people.length.toLocaleString('nl-BE') +
-              ' personen · ' +
-              places(tree.people).length +
-              ' plaatsen',
+            t.site.content.statisticsTitle,
+            t.site.content.statisticsDetail(tree.people.length, places(tree.people).length),
           )
-        if (type === 'places') return link('/plaatsen', nl.places)
-        if (type === 'names') return link('/familienamen', nl.people)
+        if (type === 'places') return link('/plaatsen', t.common.places)
+        if (type === 'names') return link('/familienamen', t.common.people)
         if (type === 'page') {
           const page = tree.site.pages.find((p) => p.id === ref)
           return page && link('/pagina/' + page.id, page.title, page.introduction)
@@ -702,13 +749,13 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: import('./mo
             : profile(p) + (type === 'timeline' ? '/levensloop' : '')
         const detail =
           type === 'family'
-            ? 'Partners: ' +
-              (related(tree.people, p.partners) || 'onbekend') +
-              ' · Kinderen: ' +
-              (tree.people
-                .filter((c) => c.parents.includes(p.id))
-                .map(fullName)
-                .join(', ') || 'onbekend')
+            ? t.site.content.familyDetail(
+                related(tree.people, p.partners) || t.common.unknown,
+                tree.people
+                  .filter((c) => c.parents.includes(p.id))
+                  .map(fullName)
+                  .join(', ') || t.common.unknown,
+              )
             : lifespan(p)
         return link(path, blocks[type as keyof typeof blocks] + ' · ' + fullName(p), detail, p.photo)
       })}

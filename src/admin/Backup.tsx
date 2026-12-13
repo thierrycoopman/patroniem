@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { Download, LockKeyhole } from 'lucide-react'
 import { BlobReader, BlobWriter, ZipReader, ZipWriter, TextReader, TextWriter } from '@zip.js/zip.js'
 import { articleFile } from './articleFile'
 import { stringify } from 'yaml'
@@ -7,6 +9,8 @@ import type { Tree } from '../model'
 import type { Save } from './fields'
 import { upload } from './Editorial'
 import { project } from '../../server/publication'
+import { t } from '../locale/index.ts'
+import { rich } from '../locale/rich.tsx'
 
 function keys(tree: Tree) {
   const all = new Set<string>()
@@ -14,7 +18,7 @@ function keys(tree: Tree) {
     for (const f of s.files ?? []) {
       for (const key of [f.view, f.original]) {
         if (!key || !/^[a-f0-9]{64}\.(webp|jpg|png|pdf)$/.test(key))
-          throw Error('Ongeldige bestandsverwijzing.')
+          throw Error(t.adminSite.backup.invalidFileName)
         all.add(key)
       }
     }
@@ -38,22 +42,22 @@ async function exportSite(tree: Tree, archive: boolean, notify: (s: string) => v
   await text('bronnen.yaml', stringify(tree.sources))
   for (const page of tree.site.pages) await text('paginas/' + page.id + '.yaml', stringify(page))
   if (archive) {
-    notify('Privéarchief ophalen…')
+    notify(t.adminSite.backup.fetchingArchive)
     const response = await fetch('/api/archief')
     if (!response.ok || !response.headers.get('content-type')?.includes('octet-stream'))
-      throw Error('Het privéarchief is niet beschikbaar.')
+      throw Error(t.adminSite.backup.archiveUnavailable)
     const blob = await response.blob()
     if ((await digest(blob)) !== response.headers.get('X-Archive-Digest'))
-      throw Error('De controle van het stamboombestand is mislukt.')
+      throw Error(t.adminSite.backup.archiveDamaged)
     await zip.add('origineel.ged', new BlobReader(blob))
   }
   const files = keys(tree)
   for (const [i, key] of files.entries()) {
-    notify('Bestand ' + (i + 1) + ' van ' + files.length + ' ophalen…')
+    notify(t.adminSite.backup.fetchingFile(i + 1, files.length))
     const response = await fetch('/api/media/' + key)
-    if (!response.ok) throw Error('Een bestand ontbreekt. Er is geen volledige kopie gemaakt.')
+    if (!response.ok) throw Error(t.adminSite.backup.fileUnavailable)
     const blob = await response.blob()
-    if ((await digest(blob)) !== key.split('.')[0]) throw Error('De bestandscontrole is mislukt.')
+    if ((await digest(blob)) !== key.split('.')[0]) throw Error(t.adminSite.backup.fileDamaged)
     await zip.add('media/' + key, new BlobReader(blob), { level: 0 })
   }
   const url = URL.createObjectURL(await zip.close())
@@ -62,7 +66,7 @@ async function exportSite(tree: Tree, archive: boolean, notify: (s: string) => v
   a.download = 'familie-prive-' + new Date().toISOString().slice(0, 10) + '.zip'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
-  notify('Kopie klaar. Controleer uw downloads en bewaar het bestand op een veilige plaats.')
+  notify(t.adminSite.backup.done)
 }
 
 async function restore(file: File, current: Tree, notify: (s: string) => void, save: Save) {
@@ -71,12 +75,11 @@ async function restore(file: File, current: Tree, notify: (s: string) => void, s
     const entries = await zip.getEntries()
     const manifest = entries.find((e) => e.filename === 'concept.json')
     if (!manifest || manifest.directory || manifest.uncompressedSize > 64 * 1024 * 1024)
-      throw Error('Dit is geen ondersteunde reservekopie.')
+      throw Error(t.adminSite.backup.notABackup)
     const { version, tree }: { version: number; tree: Tree } = JSON.parse(
       await manifest.getData(new TextWriter()),
     )
-    if (version !== 1 || tree.site.title !== current.site.title)
-      throw Error('Deze kopie hoort niet bij deze website of versie.')
+    if (version !== 1 || tree.site.title !== current.site.title) throw Error(t.adminSite.backup.otherSite)
     readYaml(stringify(tree.site), 'site')
     tree.siteYaml = stringify(tree.site)
     if (tree.importYaml) readYaml(tree.importYaml, 'profile')
@@ -89,27 +92,21 @@ async function restore(file: File, current: Tree, notify: (s: string) => void, s
     const files = keys(tree)
     if (
       !confirm(
-        'Dit concept vervangen door ' +
-          tree.people.length +
-          ' personen, ' +
-          tree.sources.length +
-          ' bronnen en ' +
-          tree.stories.length +
-          ' verhalen? Controleer daarna alle bronnen en verhalen opnieuw.',
+        t.adminSite.backup.confirmRestore(tree.people.length, tree.sources.length, tree.stories.length),
       )
     )
       return
     for (const [i, key] of files.entries()) {
       const entry = entries.find((e) => e.filename === 'media/' + key)
       if (!entry || entry.directory || entry.uncompressedSize > 25 * 1024 * 1024)
-        throw Error('Een bestand ontbreekt of is te groot.')
-      notify('Bestand ' + (i + 1) + ' van ' + files.length + ' controleren…')
+        throw Error(t.adminSite.backup.fileMissing)
+      notify(t.adminSite.backup.checkingFile(i + 1, files.length))
       const blob = await entry.getData(new BlobWriter())
       if ((await digest(blob)) !== key.split('.')[0] || (await upload(blob)) !== key)
-        throw Error('Een bestand komt niet overeen met de kopie.')
+        throw Error(t.adminSite.backup.fileChanged)
     }
-    if (!(await save(tree, 'Reservekopie teruggezet'))) throw Error('Het concept kon niet worden teruggezet.')
-    notify('Teruggezet als concept. Kijk bronnen en verhalen opnieuw na.')
+    if (!(await save(tree, t.adminSite.backup.restoredLabel))) throw Error(t.adminSite.backup.restoreFailed)
+    notify(t.adminSite.backup.restored)
   } finally {
     await zip.close()
   }
@@ -120,57 +117,52 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
   const [file, select] = useState<File>()
   async function run(task: () => Promise<void>) {
     working(true)
-    notify('Bezig…')
+    notify(t.common.waiting)
     try {
       await task()
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Het bestand kon niet worden verwerkt.')
+      notify(err instanceof Error ? err.message : t.adminSite.backup.unreadable)
     } finally {
       working(false)
     }
   }
   return (
     <>
-      <h2>Reservekopie</h2>
-      <p>
-        Bewaar het laatste opgeslagen concept met de website, personen, verhalen en alle gekoppelde bestanden.
-        De kopie bevat privégegevens en is niet versleuteld.
+      <h2>{t.adminSite.backup.heading}</h2>
+      <p>{t.adminSite.backup.intro}</p>
+      <p>{t.adminSite.backup.habit}</p>
+      <p className="ad-note">
+        <LockKeyhole size={20} />
+        {t.adminSite.backup.privacyNote}
       </p>
-      {archive && (
-        <p>
-          Ook het oorspronkelijke privébestand wordt meegeleverd als origineel.ged. Terugzetten verandert dit
-          originele stamboombestand niet.
-        </p>
-      )}
+      {archive && <p>{t.adminSite.backup.archiveNote}</p>}
       <button
         type="button"
         className="btn primary"
         disabled={busy}
         onClick={() => run(() => exportSite(tree, archive, notify))}
       >
-        Concept downloaden als ZIP
+        <Download size={18} /> {t.adminSite.backup.download}
       </button>
       <p role="status">{status}</p>
-      <h3>Een eerder concept terugzetten</h3>
+      <h3>{t.adminSite.backup.restoreHeading}</h3>
+      <p>{t.adminSite.backup.restoreIntro}</p>
       <p>
-        Gebruik alleen een ongewijzigde kopie van deze familie. Dit vervangt het hele concept. Bronnen en
-        verhalen worden opnieuw privé, ook als ze al online stonden. De eerdere versies blijven in
-        Geschiedenis.
+        {rich(t.adminSite.backup.undoHint, {
+          link: <Link to="/beheer/geschiedenis">{t.adminSite.backup.undoHintLink}</Link>,
+        })}
       </p>
-      <input
-        type="file"
-        aria-label="Reservekopie kiezen"
-        accept=".zip"
-        disabled={busy}
-        onChange={(e) => select(e.target.files?.[0])}
-      />
+      <label className="ad-field">
+        {t.adminSite.backup.chooseFile}
+        <input type="file" accept=".zip" disabled={busy} onChange={(e) => select(e.target.files?.[0])} />
+      </label>
       <button
         type="button"
         className="btn"
         disabled={!file || busy}
         onClick={() => file && run(() => restore(file, tree, notify, save))}
       >
-        Kopie nakijken en terugzetten
+        {t.adminSite.backup.restore}
       </button>
     </>
   )

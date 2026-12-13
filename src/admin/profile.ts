@@ -2,12 +2,13 @@ import { content, first, isPointer, parse, type Field } from '../workshop/codec'
 import { formatDate } from '../workshop/bridge'
 import type { Person } from '../model'
 import { readYaml } from './config'
+import { adminSite } from '../locale/nl/adminSite.ts'
 
 const labels = {
-  'alternate-name': 'Andere naam',
-  witness: 'Getuige',
-  occupation: 'Beroep',
-  marriage: 'Huwelijk',
+  'alternate-name': adminSite.profile.labels.alternateName,
+  witness: adminSite.profile.labels.witness,
+  occupation: adminSite.profile.labels.occupation,
+  marriage: adminSite.profile.labels.marriage,
 }
 
 type Suggestion = keyof typeof labels
@@ -30,12 +31,12 @@ export function profileFrom(text: string): ImportProfile {
     const overlaps = profile.rules
       .slice(0, index)
       .some((other) => other.path === rule.path && (!other.when || !rule.when || other.when === rule.when))
-    if (overlaps) throw Error('Twee regels gelden voor hetzelfde veld bij ' + rule.path + '.')
+    if (overlaps) throw Error(adminSite.profile.overlappingRules(rule.path))
     if (
       (rule.suggest === 'alternate-name' || rule.suggest === 'occupation') &&
       rule.path.startsWith('FAM.')
     ) {
-      throw Error('Kies voor een naam of beroep een persoonsveld bij ' + rule.path + '.')
+      throw Error(adminSite.profile.personFieldRequired(rule.path))
     }
   })
   return profile
@@ -56,9 +57,7 @@ export function profileSuggestions(profile: ImportProfile, text: string, people:
     profile.dialect !== data.version &&
     !(profile.dialect === '7.0' && data.version.startsWith('7.0.'))
   ) {
-    throw Error(
-      'Dit profiel verwacht GEDCOM ' + profile.dialect + '. Open het bestand opnieuw zonder inleesprofiel.',
-    )
+    throw Error(adminSite.profile.dialectMismatch(profile.dialect))
   }
   const charset = first(data.records[0], 'CHAR')?.value?.toUpperCase() ?? 'UTF-8'
   if (
@@ -66,7 +65,7 @@ export function profileSuggestions(profile: ImportProfile, text: string, people:
     charset !== profile.encoding &&
     !(charset === 'UNICODE' && profile.encoding.startsWith('UTF-16'))
   ) {
-    throw Error('De tekenset wijkt af van het profiel. Controleer het bestand in de werkplaats.')
+    throw Error(adminSite.profile.encodingMismatch)
   }
   const index = new Map(people.map((person) => [person.id, person]))
   const matches = profile.rules.map((rule) => ({ rule, label: labels[rule.suggest], entries: [] as Entry[] }))
