@@ -151,3 +151,34 @@ test('removing the raster cover does not revive a legacy image on a live PDF sou
   assert.deepEqual(publicView.sources[0].files, [{ view: pdf, caption: '' }])
   assert.deepEqual(publicMediaKeys(publicView), new Set([pdf]))
 })
+
+test('article links, media and enlargement are projected through the current visibility of both targets', () => {
+  const live = demo()
+  live.stories.push({
+    id: 'album',
+    title: 'Album',
+    people: [],
+    approved: true,
+    text: 'A',
+    placements: [
+      { after: 0, type: 'source', ref: 'gezin', detail: 'huwelijk' },
+      { after: 1, type: 'story', ref: 'atelier' },
+    ],
+  })
+  const placements = (current: typeof live) =>
+    project(live, current).stories.find((s) => s.id === 'album')?.placements
+  assert.equal(placements(live)?.length, 2)
+  for (const status of ['living', 'unknown'] as const) {
+    const current = structuredClone(live)
+    current.people.find((p) => p.id === 'marie')!.status = status
+    assert.deepEqual(placements(current), [])
+  }
+  for (const id of ['gezin', 'huwelijk']) {
+    const current = structuredClone(live)
+    current.sources.find((s) => s.id === id)!.withdrawn = true
+    assert.deepEqual(placements(current), [{ after: 1, type: 'story', ref: 'atelier' }])
+  }
+  const current = structuredClone(live)
+  current.stories.find((s) => s.id === 'atelier')!.withdrawn = true
+  assert.deepEqual(placements(current), [{ after: 0, type: 'source', ref: 'gezin', detail: 'huwelijk' }])
+})

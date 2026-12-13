@@ -24,3 +24,9 @@ The root theme tokens supply ink, paper, surface, accent, focus, field border, s
 Review search, profile, family diagram, life events, a scan with transcription and a printable family sheet in both themes. Use a family with twelve children, two partners, an unknown parent, long surnames, repeated ancestors and one restricted witness. Repeat with no photographs. Test phone, tablet, desktop, high contrast, keyboard, 200% zoom and narrow reflow. Verify chart labels stay attached to their people after fonts load and printouts keep a household heading with its first member.
 
 Observe which namesakes visitors confuse, whether they can explain the source of a date, and where they lose their place. Apply the [experience acceptance criteria](experience.md) to both themes before approving the default.
+
+## Illustrated stories
+
+Keep the story title as the only first-level heading. Markdown section headings, quotations, lists and horizontal rules follow the reading theme. Plain text keeps its paragraph breaks. A long menu wraps between labels and can occupy a separate row. At narrow widths the menu button opens a grid with room for complete words.
+
+Use the visible enlargement for an illustration and its cover when available. Keep the original caption and source link. Small scans retain their intrinsic size until the visitor chooses to zoom. Group photographs that share a paragraph into a responsive gallery, and keep the reading and keyboard order of the article. The publication projection decides which references are available.

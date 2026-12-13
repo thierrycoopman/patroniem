@@ -19,17 +19,19 @@ function StoryPage({ story, tree }: { story: Story; tree: Tree }) {
   const image = safeImageUrl(story.image)
   return (
     <article className="reading">
-      {tree.site.pages
-        .filter((page) => page.blocks.some((block) => block.type === 'story' && block.ref === story.id))
-        .map((page) => (
-          <Link className="back" key={page.id} to={'/pagina/' + encodeURIComponent(page.id)}>
-            ← {page.title}
-          </Link>
-        ))}
+      <div className="article-trail">
+        {tree.site.pages
+          .filter((page) => page.blocks.some((block) => block.type === 'story' && block.ref === story.id))
+          .map((page) => (
+            <Link className="back" key={page.id} to={'/pagina/' + encodeURIComponent(page.id)}>
+              ← {page.title}
+            </Link>
+          ))}
+      </div>
       <h1>{story.title}</h1>
       {image && <img src={image} alt="" />}
       <Suspense fallback={<p role="status">{nl.waiting}</p>}>
-        <Article story={story} />
+        <Article story={story} tree={tree} />
       </Suspense>
       {tree.site.branches
         ?.filter((branch) => story.branches?.includes(branch.id))
