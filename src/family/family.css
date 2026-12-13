@@ -652,7 +652,7 @@
   max-width: none;
 }
 .pf-ring-5 text {
-  font-size: 13px;
+  font-size: 13px; /* raw: SVG user units */
 }
 .pf-fan p {
   position: sticky;
@@ -666,7 +666,7 @@
 }
 .pf-wedge text {
   fill: var(--ink);
-  font-size: 16px;
+  font-size: 16px; /* raw: SVG user units */
 }
 .pf-wedge:is(.pf-ring-3, .pf-ring-5) path {
   fill: var(--tint-strong);

@@ -97,7 +97,7 @@ git diff --check
 
 Playwright uses the built site and fictional data. CI installs Chromium with its system dependencies. The release rehearsal repeats the browser suite with `npm run test:e2e -- --repeat-each=2`.
 
-The [roadmap](docs/roadmap.md) distinguishes planned work from the current preview. Design notes cover the [visitor and editor experience](docs/design/experience.md), [themes](docs/design/themes.md) and [GEDCOM architecture](docs/architecture/gedcom.md).
+The [roadmap](docs/roadmap.md) distinguishes planned work from the current preview. Design notes cover the [visitor and editor experience](docs/design/experience.md), [themes](docs/design/themes.md), the [design system](docs/design/system.md) and [GEDCOM architecture](docs/architecture/gedcom.md).
 
 ## Contributing and license
 

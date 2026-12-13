@@ -16,7 +16,7 @@ Each screen should answer three questions at a glance. Whose record am I reading
 
 Start with a person's close family. Keep a second generation within reach, with full evidence one step deeper. A sprawling diagram makes a poor starting point for someone holding a marriage certificate and trying to identify a great-grandmother. A household gives them names, places and dates they can recognise. A diagram earns its space when they want to follow a branch.
 
-Use the family name and an unobtrusive site mark in the header. Public navigation reads **Zoeken**, **Familienamen**, **Plaatsen**, **Verhalen**. Keep **Beheer** separate. In administration, keep a visible **Beheer · Privé** marker with the signed-in identity when shown, the publication state and **Afmelden** in the top bar. Use **Opgeslagen als concept**, **Wacht op nakijken** and **Gepubliceerd** as distinct states with timestamps. The visitor preview renders the actual public data projection. On narrow screens, **Menu** shows the current administration section and opens the grouped navigation. Selecting a destination returns focus to the page content. Escape closes the menu and returns focus to its button.
+Use the family name and an unobtrusive site mark in the header. Public navigation reads **Zoeken**, **Familienamen**, **Plaatsen**, **Verhalen**. Keep **Beheer** separate: it sits in the footer, outside the visitor menu. Administration uses the same header as the site. There it shows a visible **Beheer · Privé** marker with the signed-in identity when shown, **Website bekijken**, the publication state and **Afmelden**. Use **Opgeslagen als concept**, **Wacht op nakijken** and **Gepubliceerd** as distinct states with timestamps. The visitor preview renders the actual public data projection. On narrow screens, **Menu** shows the current administration section and opens the grouped navigation. Selecting a destination returns focus to the page content. Escape closes the menu and returns focus to its button.
 
 ## Walk through a family
 
@@ -29,7 +29,7 @@ Use the family name and an unobtrusive site mark in the header. Public navigatio
 
 ### Read a profile without losing context
 
-On a wide display, a compact left column lists parents and siblings. The main column gives the name, lifespan, village, households and life events. A source opens beside the selected event when both columns can retain readable widths. Below that width, open a dedicated source view with **Terug naar huwelijk van Marie** and restore focus to the citation. Each source and event has a stable deep link.
+Every tab of a person starts with the same compact identity bar: portrait, name, lifespan, village and family branch. On a wide display the main column gives what is known about the person, then each household, stories and sources; a context column on the right holds the large portrait, parents and siblings. On a narrow screen that column follows the first section. A source opens beside the selected event when both columns can retain readable widths. Below that width, open a dedicated source view with **Terug naar huwelijk van Marie** and restore focus to the citation. Each source and event has a stable deep link.
 
 | Question                     | Default answer                                                 | Further detail                                              |
 | ---------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------- |
