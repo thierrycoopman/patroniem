@@ -1,16 +1,7 @@
 import { storyCover } from './storyCover'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  ChevronRight,
-  FileText,
-  GitFork,
-  MapPin,
-  Users,
-} from 'lucide-react'
+import { ArrowRight, GitFork } from 'lucide-react'
 import { fullName, lifespan } from '../family/graph'
 import { discovery } from '../locales/nl/visitor'
 import type { Tree } from '../model'
@@ -18,6 +9,7 @@ import { nl } from '../nl'
 import { formatNumber } from '../shared/format'
 import { safeImageUrl } from '../shared/urls'
 import { familyTree, profile } from '../ui/familyPaths'
+import { PageHead } from '../ui/PageHead'
 import { usePageTitle } from '../ui/PageTitle'
 import { Portrait } from '../ui/Portrait'
 import { BranchCards } from './Branches'
@@ -53,10 +45,10 @@ export function Home({ tree }: { tree: Tree }) {
   const featured = stories.find((story) => storyCover(story, tree))
   const photo = featured && storyCover(featured, tree)
   const shortcuts = [
-    { label: nl.persons, to: '/zoeken', icon: Users, value: graph.people.size },
-    { label: nl.people, to: '/familienamen', icon: BookOpen, value: names },
-    { label: nl.places, to: '/plaatsen', icon: MapPin, value: places },
-    { label: discovery.sources, to: '/collecties', icon: FileText, value: graph.sources.size },
+    { label: nl.persons, to: '/zoeken', value: graph.people.size },
+    { label: nl.people, to: '/familienamen', value: names },
+    { label: nl.places, to: '/plaatsen', value: places },
+    { label: discovery.sources, to: '/collecties', value: graph.sources.size },
   ]
   usePageTitle(undefined, site.title)
   return (
@@ -66,62 +58,60 @@ export function Home({ tree }: { tree: Tree }) {
           <p className="eyebrow">{site.title}</p>
           <h1>{site.home.find((block) => block.type === 'search')?.heading || discovery.who}</h1>
           {site.introduction && <p className="introduction">{site.introduction}</p>}
-          <SearchForm />
+          <SearchForm
+            extra={
+              root && (
+                <Link className="link" to={familyTree(root)}>
+                  <GitFork size={18} aria-hidden />
+                  {discovery.viewTree}
+                </Link>
+              )
+            }
+          />
         </div>
         {featured && photo && (
           <Link className="hero-photo" to={'/verhaal/' + encodeURIComponent(featured.id)}>
             <img src={photo} alt="" />
             <span>
               {featured.title}
-              <ArrowUpRight size={20} />
+              <ArrowRight size={20} aria-hidden />
             </span>
           </Link>
         )}
       </section>
-      <div className="shortcuts">
-        {shortcuts.map(({ label, to, icon: Icon, value }) => (
+      <nav className="figures" aria-label={discovery.figures}>
+        {shortcuts.map(({ label, to, value }) => (
           <Link key={to} to={to}>
-            <Icon strokeWidth={1.5} />
-            <div>
-              <strong>{formatNumber(value)}</strong> {label}
-            </div>
-            <ChevronRight size={17} />
+            <strong>{formatNumber(value)}</strong> <span>{label}</span>
           </Link>
         ))}
-      </div>
+      </nav>
       {!!site.highlights?.length && <ContentBlocks tree={tree} items={site.highlights} />}
       {!!site.branches?.length && !site.highlights?.some((block) => block.type === 'branches') && (
         <BranchCards tree={tree} compact />
       )}
-      <div className="branch-root">
-        <Link to="/statistieken">{discovery.stats} →</Link>
-      </div>
       {root && (
         <section className="shelf">
           <div className="section-title">
             <h2>
               {site.charts.showPortraits && safeImageUrl(root.photo) ? nl.portrait : discovery.fromTree}
             </h2>
-            <Link to="/zoeken">
+            <Link className="link" to="/zoeken">
               {nl.all}
-              <ArrowRight size={17} />
+              <ArrowRight size={18} aria-hidden />
             </Link>
           </div>
           <div className="portraits">
             {people.map((person) => (
-              <Link key={person.id} to={profile(person)}>
-                <Portrait person={person} className="portrait" show={site.charts.showPortraits} />
-                <div>
+              <Link className="person" key={person.id} to={profile(person)}>
+                <Portrait person={person} className="avatar avatar-lg" show={site.charts.showPortraits} />
+                <span>
                   <strong>{fullName(person)}</strong>
                   <small>{lifespan(person)}</small>
-                </div>
+                </span>
               </Link>
             ))}
           </div>
-          <Link className="btn" to={familyTree(root)}>
-            <GitFork size={19} />
-            {discovery.viewTree}
-          </Link>
         </section>
       )}
       {site.home.map(
@@ -140,9 +130,8 @@ export function Statistics({ tree }: { tree: Tree }) {
   usePageTitle(nl.statistics, tree.site.title)
   return (
     <section className="directory">
-      <h1>{nl.statistics}</h1>
-      <p>{discovery.statsHelp}</p>
-      <div className="nameindex">
+      <PageHead title={nl.statistics} lead={discovery.statsHelp} />
+      <div className="figures">
         {(
           [
             ['/zoeken', nl.persons, graph.people.size],
@@ -151,24 +140,31 @@ export function Statistics({ tree }: { tree: Tree }) {
             ['/takken', nl.branches, tree.site.branches?.length ?? 0],
           ] as const
         ).map(([url, label, count]) => (
-          <Link key={url} to={url}>
-            {label}
-            <span>{formatNumber(count)}</span>
+          <Link key={url} to={url} className="figure-reverse">
+            <span>{label}</span> <strong>{formatNumber(count)}</strong>
           </Link>
         ))}
       </div>
-      {!!centuries.size && <h2>{discovery.century}</h2>}
-      {[...centuries]
-        .sort(([a], [b]) => a - b)
-        .map(([start, count]) => (
-          <p className="century" key={start}>
-            <span>
-              {start} – {start + 99}
-            </span>
-            <meter min={0} max={maximum} value={count} aria-label={discovery.centuryLabel(start)} />
-            {formatNumber(count)}
-          </p>
-        ))}
+      {!!centuries.size && (
+        <section className="shelf">
+          <h2>{discovery.century}</h2>
+          <ul className="centuries">
+            {[...centuries]
+              .sort(([a], [b]) => a - b)
+              .map(([start, count]) => (
+                <li key={start}>
+                  <span>
+                    {start} – {start + 99}
+                  </span>
+                  <span className="bar" aria-hidden="true">
+                    <i style={{ inlineSize: (count / maximum) * 100 + '%' }} />
+                  </span>
+                  <strong>{formatNumber(count)}</strong>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
     </section>
   )
 }

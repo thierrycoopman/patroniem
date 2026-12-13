@@ -14,6 +14,8 @@ export const site = {
     menu: 'Menu',
     mainNavigation: 'Hoofdnavigatie',
     madeWith: (title: string) => title + ' · Gemaakt met Patroniem',
+    madeWithPatroniem: 'Gemaakt met Patroniem',
+    footerNavigation: 'Over deze website',
   },
   // The door to the administration, shown before an administrator is signed in.
   access: {

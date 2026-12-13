@@ -94,36 +94,39 @@ export default function Family({
   return (
     <article className="pf-family" key={id}>
       <div className="pf-toolbar pf-screen">
-        <Link to={back} className="pf-action">
-          <ArrowLeft size={17} />
+        <Link to={back} className="back">
+          <ArrowLeft size={18} aria-hidden />
           {from ? t.family.backTo(fullName(from)) : t.common.findPeople}
         </Link>
         <PageActions offline={!!workspace} />
       </div>
       <header className="pf-heading">
-        <Portrait person={person} show={tree.site.charts.showPortraits} />
+        <Portrait person={person} show={tree.site.charts.showPortraits} className="avatar avatar-lg" />
         <div>
           <Heading>{fullName(person)}</Heading>
-          {tree.site.branches
-            ?.filter((branch) => person.branches?.includes(branch.id))
-            .map((branch) => (
-              <Link key={branch.id} className="pf-action" to={'/takken/' + encodeURIComponent(branch.id)}>
-                {[branch.title, branch.place].filter(Boolean).join(' · ')}
-              </Link>
-            ))}
           <div className="pf-meta">
             {lifespan(person) && (
               <span>
-                <CalendarDays size={18} />
+                <CalendarDays size={18} aria-hidden />
                 {lifespan(person)}
               </span>
             )}
             {person.birthPlace && (
               <span>
-                <MapPin size={18} />
+                <MapPin size={18} aria-hidden />
                 <Place name={person.birthPlace} />
               </span>
             )}
+            {tree.site.branches
+              ?.filter((branch) => person.branches?.includes(branch.id))
+              .map((branch) => (
+                <span key={branch.id}>
+                  <GitFork size={18} aria-hidden />
+                  <Link to={'/takken/' + encodeURIComponent(branch.id)}>
+                    {[branch.title, branch.place].filter(Boolean).join(' · ')}
+                  </Link>
+                </span>
+              ))}
           </div>
         </div>
       </header>
@@ -134,7 +137,7 @@ export default function Family({
             to={path + (from ? '?van=' + encodeURIComponent(from.id) : '')}
             aria-current={section === id ? 'page' : undefined}
           >
-            <Icon size={18} /> {label}
+            <Icon size={18} aria-hidden /> {label}
           </Link>
         ))}
       </nav>

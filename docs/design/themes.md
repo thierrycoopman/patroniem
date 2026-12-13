@@ -10,13 +10,13 @@ The visitor should be able to follow a family from a name to a household, from a
 
 The site chooses its default palette. Visitors can override it and change the type size through **Leesvoorkeuren**. The root size is 112.5% of the browser default. At a 16 px browser default this gives 18 px, with 20 px and 23 px options. Both themes support the same chart list and diagram controls and use the visitor's reduced-motion and forced-colour preferences.
 
-The root theme tokens supply ink, paper, surface, accent, focus, field border, shadow and overlay colours to visitor pages and dialogs. The charts share focus and contrast rules in their own stylesheet. Print styles retain the selected genealogy and readable evidence. [Site tokens](../../src/styles.css) · [Family styles](../../src/family/family.css)
+A theme is a set of token values: ink, paper, surface, brand, accent, line, field edge, focus, shadow and overlay colours, plus the heading typeface and weight. Visitor pages, a person's pages, administration and the workshop all read the same tokens, and no stylesheet outside the token file writes a colour or a size of its own. Print styles retain the selected genealogy and readable evidence. [Design system](system.md) · [Tokens](../../src/ui/tokens.css) · [Family styles](../../src/family/family.css)
 
 ## What makes the experience recognisably Patroniem
 
 - Keep the selected name and lifespan visible as the visitor explores. Give a concrete return action such as **Terug naar Marie**. When two namesakes share a year, show place and partner before asking for another click.
 - Use the same compact date, place and role line in family lists, the timeline and the source view. A marriage record can lead to each visible participant. Opening a document preserves the event that led there.
-- Use a shared component library for person links, household groups, source references, uncertain dates, chart controls and review choices. Themes define type, spacing, colour, line weights, chart geometry and approved layout variants. Keep semantic order, focus order and action labels consistent.
+- Use the shared components for person rows, household groups, source references, uncertain dates, chart controls and review choices. Themes define typeface and colour through tokens; the frame, the scale and the components stay the same in both. Keep semantic order, focus order and action labels consistent. [Design system](system.md)
 - Give administration a stable workspace. Preview the actual visitor theme inside **Voorbeeld bekijken**. Never let a theme change access, hide evidence of uncertainty or choose which people are published.
 
 ## Remaining visual review
@@ -27,6 +27,6 @@ Observe which namesakes visitors confuse, whether they can explain the source of
 
 ## Illustrated stories
 
-Keep the story title as the only first-level heading. Markdown section headings, quotations, lists and horizontal rules follow the reading theme. Plain text keeps its paragraph breaks. A long menu wraps between labels and can occupy a separate row. At narrow widths the menu button opens a grid with room for complete words.
+Keep the story title as the only first-level heading. Markdown section headings, quotations, lists and horizontal rules follow the reading theme. Plain text keeps its paragraph breaks. When the menu no longer fits beside the family name it takes a row of its own. On a phone the menu button opens a grid with room for complete words.
 
 Use the visible enlargement for an illustration and its cover when available. Keep the original caption and source link. Small scans retain their intrinsic size until the visitor chooses to zoom. Group photographs that share a paragraph into a responsive gallery, and keep the reading and keyboard order of the article. The publication projection decides which references are available.

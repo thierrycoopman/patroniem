@@ -54,7 +54,9 @@ export function Results({
         <div className="comparison">
           {chosen.map((person) => (
             <div key={person.id} className="card">
-              <Link to={profile(person)}>{fullName(person)}</Link>
+              <Link className="link" to={profile(person)}>
+                {fullName(person)}
+              </Link>
               {[person.birth, person.birthPlace].some(Boolean) && (
                 <p>{[person.birth, person.birthPlace].filter(Boolean).join(' · ')}</p>
               )}
@@ -83,21 +85,30 @@ export function Results({
         </div>
       )}
       <div className="resultlist">
+        <div className="resulthead" aria-hidden="true">
+          <span>{discovery.nameColumn}</span>
+          <span>{discovery.placeColumn}</span>
+          <span>{discovery.relationColumn}</span>
+          <span>{discovery.compareColumn}</span>
+        </div>
         {people.slice((page - 1) * pageSize, page * pageSize).map((person) => {
           const partners = graph.partnersOf(person).map(fullName).join(', ')
           const selected = picked.includes(person.id)
           return (
             <div key={person.id}>
-              <Link to={profile(person)}>
-                <Portrait person={person} className="portrait" />
-                <div>
+              <Link className="person" to={profile(person)}>
+                <Portrait person={person} />
+                <span>
                   <strong>{fullName(person)}</strong>
                   <small>{lifespan(person)}</small>
-                </div>
-                <span>{person.birthPlace}</span>
-                <span>{partners ? discovery.partnerOf(partners) : person.occupation}</span>
+                </span>
+                <span className="result-place">{person.birthPlace}</span>
+                <span className="result-relation">
+                  {partners ? discovery.partnerOf(partners) : person.occupation}
+                </span>
               </Link>
               <label className="compare-target">
+                <span aria-hidden="true">{discovery.compareColumn}</span>
                 <input
                   type="checkbox"
                   aria-label={discovery.compare(fullName(person))}

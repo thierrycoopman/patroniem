@@ -30,7 +30,7 @@ function Fan({ rows, generations, origin }: { rows: Ancestor[]; generations: num
   if (!focus) return null
   const linkTo = (person: Person) => profile(person) + '?van=' + encodeURIComponent(origin.id)
   return (
-    <div className="pf-fan pf-screen">
+    <div className="pf-fan">
       <svg
         viewBox={[-outer, -outer, outer * 2, outer + 24].join(' ')}
         role="group"
@@ -67,7 +67,11 @@ function Fan({ rows, generations, origin }: { rows: Ancestor[]; generations: num
           ].join(' ')
           const angle = 90 - (mid * 180) / Math.PI
           const label = fullName(person)
-          const span = 2 * (radius - 22) * Math.sin(Math.PI / (2 * count)) - 10
+          // The first person has the whole half circle, so the name gets the width of its chord.
+          const span =
+            generation === 1
+              ? 2 * Math.sqrt(outerEdge ** 2 - radius ** 2) - 20
+              : 2 * (radius - 22) * Math.sin(Math.PI / (2 * count)) - 10
           const outerRing = generation === 5
           const limit = Math.max(4, Math.min(19, Math.floor(span / (outerRing ? 8 : 10))))
           const characters = Array.from(label)
@@ -158,7 +162,7 @@ export function Pedigree({
               ))}
             </select>
           </label>
-          <button type="button" className="pf-action" onClick={() => window.print()}>
+          <button type="button" className="link" onClick={() => window.print()}>
             <Printer size={16} />
             {fan ? t.family.pedigree.printFan : t.family.pedigree.printChart}
           </button>
@@ -213,7 +217,6 @@ export function Pedigree({
                             </Link>
                           </small>
                         ))}
-                        <small className="pf-print-only">{family.sourceCount(evidence.length)}</small>
                       </span>
                     </div>
                   </li>

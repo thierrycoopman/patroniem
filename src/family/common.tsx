@@ -1,12 +1,11 @@
 import * as t from '../locales/index.ts'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Check, ChevronRight, Copy, Printer } from 'lucide-react'
+import { Check, Copy, Printer } from 'lucide-react'
 import type { Person } from '../model'
 import { family, visitor } from '../locales/nl/visitor'
-import { profile } from '../ui/familyPaths'
-import { Portrait } from '../ui/Portrait'
-import { fullName, lifespan, type Graph } from './graph'
+import { PersonRow as PersonLink } from '../ui/PersonRow'
+import type { Graph } from './graph'
 
 export { familyTree, kinship, profile } from '../ui/familyPaths'
 export { Portrait } from '../ui/Portrait'
@@ -15,36 +14,27 @@ export function Place({ name }: { name: string }) {
   return <Link to={'/plaats/' + encodeURIComponent(name)}>{name}</Link>
 }
 
-export function PersonLink({ person, from, role }: { person: Person; from?: Person; role?: string }) {
-  return (
-    <Link
-      className="pf-person-link"
-      to={profile(person) + (from ? '?van=' + encodeURIComponent(from.id) : '')}
-    >
-      <Portrait person={person} />
-      <span>
-        <strong>{fullName(person)}</strong>
-        <small>{[role, lifespan(person), person.birthPlace].filter(Boolean).join(' · ')}</small>
-      </span>
-      <ChevronRight size={17} aria-hidden />
-    </Link>
-  )
-}
+export { PersonLink }
 
 export function PeopleList({ members, from, graph }: { members: Person[]; from: Person; graph: Graph }) {
   const [showAll, setShowAll] = useState(false)
   if (!members.length) return null
   return (
     <>
-      <ul className="pf-list">
+      <ul className="rows">
         {members.map((person, index) => {
-          const places = [...new Set([person.birthPlace, person.deathPlace].filter(Boolean))]
+          // On paper a row cannot be opened, so it adds what the row leaves out.
+          const sources = graph.sourcesOf(person).length
+          const detail = [
+            person.deathPlace && person.deathPlace !== person.birthPlace
+              ? family.deceased + ' ' + person.deathPlace
+              : '',
+            sources ? family.sourceCount(sources) : '',
+          ].filter(Boolean)
           return (
             <li key={person.id} className={!showAll && index >= 6 ? 'pf-print-only' : undefined}>
               <PersonLink person={person} from={from} />
-              <small className="pf-print-only">
-                {[...places, family.sourceCount(graph.sourcesOf(person).length)].join(' · ')}
-              </small>
+              {detail.length > 0 && <small className="pf-print-only">{detail.join(' · ')}</small>}
             </li>
           )
         })}
@@ -52,7 +42,7 @@ export function PeopleList({ members, from, graph }: { members: Person[]; from: 
       {members.length > 6 && (
         <button
           type="button"
-          className="pf-action pf-screen"
+          className="link pf-screen"
           aria-expanded={showAll}
           onClick={() => setShowAll(!showAll)}
         >
@@ -80,7 +70,7 @@ export function PageActions({ offline = false }: { offline?: boolean }) {
       {!offline && (
         <button
           type="button"
-          className="pf-action"
+          className="link"
           onClick={copy}
           aria-live="polite"
           title={t.family.actions.copyLinkTitle}
@@ -89,7 +79,7 @@ export function PageActions({ offline = false }: { offline?: boolean }) {
           {copied ? t.family.actions.linkCopied : t.family.actions.copyLink}
         </button>
       )}
-      <button type="button" className="pf-action" onClick={() => window.print()}>
+      <button type="button" className="link" onClick={() => window.print()}>
         <Printer size={17} />
         {t.common.print}
       </button>

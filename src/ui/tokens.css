@@ -1,0 +1,167 @@
+/* Patroniem design tokens.
+   Every size, weight, colour, radius and shadow in the interface comes from this file.
+   A theme changes tokens only. See docs/design/system.md. */
+
+:root {
+  /* Typefaces. A theme chooses the heading and reading face. */
+  --font-sans: 'DM Sans Variable', Arial, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
+  --font-heading: var(--font-serif);
+  --font-reading: var(--font-serif);
+  --heading-weight: 520;
+  --heading-tracking: -0.02em;
+  --display-tracking: -0.035em;
+
+  /* Type scale. The root is 18 px at a 16 px browser default; the comment gives that size. */
+  --text-xs: calc(15rem / 18); /* 15  labels in capitals, legal line */
+  --text-sm: calc(16.5rem / 18); /* 16.5  dates and places under a name, help text, captions */
+  --text-md: 1rem; /* 18  body, controls, names in a list */
+  --text-lg: calc(21rem / 18); /* 21  long reading text, lead paragraph */
+  --text-xl: calc(25rem / 18); /* 25  third-level heading, card title */
+  --text-2xl: calc(32rem / 18); /* 32  section heading */
+  --text-3xl: clamp(2.125rem, 1.6rem + 2.2vw, 2.875rem); /* 38–52  page title */
+  --text-4xl: clamp(2.5rem, 1.5rem + 4.6vw, 4.125rem); /* 45–74  home page question */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+
+  --leading-tight: 1.14; /* headings */
+  --leading-snug: 1.35; /* controls, rows */
+  --leading-normal: 1.55; /* body */
+  --leading-relaxed: 1.7; /* long reading text */
+  --tracking-caps: 0.08em;
+
+  /* Spacing. One step is a quarter of the root size, so spacing grows with the reading size. */
+  --space-1: 0.25rem; /* 4.5 */
+  --space-2: 0.5rem; /* 9 */
+  --space-3: 0.75rem; /* 13.5 */
+  --space-4: 1rem; /* 18 */
+  --space-5: 1.5rem; /* 27 */
+  --space-6: 2rem; /* 36 */
+  --space-7: 3rem; /* 54 */
+  --space-8: 4rem; /* 72 */
+  --space-9: 6rem; /* 108 */
+
+  /* Page frame. Every page starts at the same left edge; the three widths share it. */
+  --frame: 70rem;
+  --gutter: clamp(1rem, 5vw, 4rem);
+  --measure: 54rem; /* lists, forms, a person's page */
+  --measure-reading: 40rem; /* a story, a transcription */
+  --rail: 19rem; /* the context column beside the main column */
+  --page-top: clamp(var(--space-5), 5vw, var(--space-7));
+  --section-gap: clamp(var(--space-7), 7vw, var(--space-8));
+
+  /* Controls. A target that stands on its own is at least 44 px in both directions. */
+  --target: 44px;
+  --control: max(var(--target), 2.5rem);
+
+  --radius-sm: 6px; /* chips, hover fills */
+  --radius-md: 10px; /* buttons, fields, cards */
+  --radius-lg: 16px; /* panels, photographs, dialogs */
+  --radius-full: 999px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --fast: 140ms;
+
+  --layer-sticky: 5;
+  --layer-overlay: 20;
+  --layer-dialog: 21;
+
+  /* Colour: Linde, the reading theme. */
+  --ink: #1d322d;
+  --muted: #58665f;
+  --brand: #175440;
+  --on-brand: #fff;
+  --accent: #85502c;
+  --paper: #faf9f5;
+  --surface: #fffdf8;
+  /* Decorative rule. Never the only boundary of a control. */
+  --line: #dcded5;
+  /* Boundary of a field or button: at least 3:1 against the page and against the surface. */
+  --edge: #6f7c74;
+  --focus: #174c3c;
+  --shadow: #1937291c;
+  --veil: #11251dc2;
+  --scrim: #120f0ac9;
+  --danger: #8c2a14;
+  --danger-tint: #fbeddf;
+  --warning: #7d5108;
+  --warning-tint: #fdf3e1;
+  --warning-line: #ecd3a4;
+
+  /* Derived from the theme colours. */
+  --tint: color-mix(in srgb, var(--brand) 7%, var(--paper));
+  --tint-strong: color-mix(in srgb, var(--brand) 14%, var(--paper));
+  --brand-line: color-mix(in srgb, var(--brand) 48%, var(--paper));
+  --shadow-1: 0 1px 2px var(--shadow), 0 2px 8px var(--shadow);
+  --shadow-2: 0 2px 4px var(--shadow), 0 12px 28px var(--shadow);
+
+  font:
+    112.5% / var(--leading-normal) var(--font-sans),
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+}
+
+/* Inkt, the research theme. */
+[data-theme='inkt'] {
+  --font-heading: var(--font-sans);
+  --font-reading: var(--font-sans);
+  --heading-weight: 600;
+  --heading-tracking: -0.025em;
+  --display-tracking: -0.04em;
+  --ink: #17243c;
+  --muted: #465671;
+  --brand: #204d9e;
+  --accent: #294d93;
+  --paper: #f9fbff;
+  --surface: #fff;
+  --line: #d4ddea;
+  --edge: #66779a;
+  --focus: #203e88;
+  --shadow: #17243c20;
+  --veil: #17243ccc;
+  --danger-tint: #fdeee6;
+  --warning-tint: #fff5e0;
+}
+
+/* Reading size chosen by the visitor in Leesvoorkeuren. */
+[data-text-size='large'] {
+  font-size: 125%;
+}
+[data-text-size='extra-large'] {
+  font-size: 143.75%;
+}
+
+/* Paper. A printed page uses one black ink on white, hairlines for structure and type sized in points.
+   The reading size chosen in Leesvoorkeuren still applies, so a visitor who reads large also prints large. */
+@media print {
+  :root,
+  [data-theme] {
+    --ink: #000;
+    --muted: #444;
+    --brand: #000;
+    --on-brand: #000;
+    --accent: #000;
+    --paper: #fff;
+    --surface: #fff;
+    --line: #b8b8b8;
+    --edge: #767676;
+    --tint: transparent;
+    --tint-strong: transparent;
+    --brand-line: #767676;
+    --shadow-1: none;
+    --shadow-2: none;
+    --page-top: 0rem;
+    --section-gap: var(--space-6);
+    font-size: 10pt;
+  }
+  [data-text-size='large'] {
+    font-size: 11.5pt;
+  }
+  [data-text-size='extra-large'] {
+    font-size: 13pt;
+  }
+}

@@ -3,7 +3,7 @@ import { Appearance } from './ui/Appearance'
 import { readThemePreference } from './ui/preferences'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { usePageTitle } from './ui/PageTitle'
-import { lazy, StrictMode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, StrictMode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   createBrowserRouter,
@@ -17,7 +17,7 @@ import {
   useSearchParams,
 } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Printer } from 'lucide-react'
+import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Search as Lens } from 'lucide-react'
 import './ui/fonts.css'
 import './styles.css'
 import { getPublic, preview } from './adminApi'
@@ -29,6 +29,7 @@ import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from 
 import type { Tree } from './model'
 
 const Family = lazy(() => import('./family/Family'))
+import { MastContext } from './ui/mastContext'
 const Admin = lazy(() => import('./admin/Admin'))
 
 function Access({ onPublish }: { onPublish: () => void }) {
@@ -216,6 +217,9 @@ function App({ session }: { session: Session | null | undefined }) {
   const [menuRoute, setMenuRoute] = useState('')
   const [theme, setTheme] = useState(readThemePreference)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const [lead, setLead] = useState<HTMLElement | null>(null)
+  const [trail, setTrail] = useState<HTMLElement | null>(null)
+  const mastSlots = useMemo(() => ({ lead, trail }), [lead, trail])
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef(pathname)
   const [announcement, setAnnouncement] = useState('')
@@ -249,7 +253,7 @@ function App({ session }: { session: Session | null | undefined }) {
     const root = document.documentElement
     root.dataset.theme = effectiveTheme
     root.lang = tree?.site.language || 'nl'
-    const color = window.getComputedStyle(root).getPropertyValue('--green').trim()
+    const color = window.getComputedStyle(root).getPropertyValue('--brand').trim()
     if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
   }, [effectiveTheme, tree?.site.language])
   usePageTitle(undefined, siteTitle, !admin && !tree)
@@ -352,56 +356,77 @@ function App({ session }: { session: Session | null | undefined }) {
       )}
       <header className="mast">
         <div className="wrap">
-          <Link to="/" className="wordmark">
-            <TreeDeciduous strokeWidth={1.6} size={36} />
-            {tree?.site.brand || tree?.site.title || t.common.home}
-          </Link>
-          <button
-            type="button"
-            className="burger btn"
-            ref={menuButton}
-            aria-expanded={open}
-            aria-controls="hoofdnavigatie"
-            onClick={() => setMenuRoute(open ? '' : route)}
-          >
-            {open ? <X /> : <Menu />}
-            {visitor.menu}
-          </button>
-          <nav id="hoofdnavigatie" aria-label={visitor.mainNavigation} className={open ? 'open' : ''}>
-            {nav.map(
-              (key) =>
-                routes[key] && (
-                  <NavLink
-                    end={routes[key][0] === '/'}
-                    key={key}
-                    to={routes[key][0]}
-                    onClick={() => setMenuRoute('')}
-                  >
-                    {routes[key][1]}
+          {admin ? (
+            <>
+              <div className="mast-slot" ref={setLead} />
+              <Link to="/" className="wordmark">
+                <TreeDeciduous strokeWidth={1.6} size={30} />
+                {t.site.shell.defaultTitle}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/" className="wordmark">
+                <TreeDeciduous strokeWidth={1.6} size={30} />
+                {tree?.site.brand || tree?.site.title || t.site.shell.defaultTitle}
+              </Link>
+              <nav id="hoofdnavigatie" aria-label={visitor.mainNavigation} className={open ? 'open' : ''}>
+                {nav.map(
+                  (key) =>
+                    routes[key] && (
+                      <NavLink
+                        end={routes[key][0] === '/'}
+                        key={key}
+                        to={routes[key][0]}
+                        onClick={() => setMenuRoute('')}
+                      >
+                        {routes[key][1]}
+                      </NavLink>
+                    ),
+                )}
+                {!nav.includes('search') && (
+                  <NavLink className="only-menu" to="/zoeken" onClick={() => setMenuRoute('')}>
+                    {t.common.findPeople}
                   </NavLink>
-                ),
+                )}
+                {session?.magic && !admin && !session.authenticated && (
+                  <NavLink to="/aanmelden">{t.login.title}</NavLink>
+                )}
+              </nav>
+            </>
+          )}
+          <div className="mast-tools">
+            {!admin && !nav.includes('search') && (
+              <Link className="mast-tool mast-search" to="/zoeken" aria-label={t.common.findPeople}>
+                <Lens size={20} />
+                <span>{t.common.search}</span>
+              </Link>
             )}
-            {(!session?.magic || session.role === 'admin') && (
-              <NavLink className="tool" to="/beheer" onClick={() => setMenuRoute('')}>
-                <Settings2 size={18} />
-                {nl.admin}
-              </NavLink>
+            <Appearance theme={theme} onTheme={setTheme} />
+            {session?.magic && !admin && session.authenticated && (
+              <button
+                type="button"
+                className="mast-tool"
+                onClick={() => void logout().catch(() => setLogoutError(true))}
+              >
+                <LogOut size={18} /> {t.login.logout}
+              </button>
             )}
-            {session?.magic &&
-              !admin &&
-              (session.authenticated ? (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => void logout().catch(() => setLogoutError(true))}
-                >
-                  <LogOut size={18} /> {t.login.logout}
-                </button>
-              ) : (
-                <NavLink to="/aanmelden">{t.login.title}</NavLink>
-              ))}
-          </nav>
-          <Appearance theme={theme} onTheme={setTheme} />
+            {!admin && (
+              <button
+                type="button"
+                className="burger btn"
+                ref={menuButton}
+                aria-expanded={open}
+                aria-controls="hoofdnavigatie"
+                onClick={() => setMenuRoute(open ? '' : route)}
+              >
+                {open ? <X size={20} /> : <Menu size={20} />}
+                {visitor.menu}
+              </button>
+            )}
+          </div>
+          {admin && <div className="mast-slot" ref={setTrail} />}
         </div>
       </header>
       <p className="sr-only" role="status">
@@ -414,9 +439,11 @@ function App({ session }: { session: Session | null | undefined }) {
             {!ready ? (
               <p role="status">{t.common.waiting}</p>
             ) : admin ? (
-              <Routes>
-                <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
-              </Routes>
+              <MastContext value={mastSlots}>
+                <Routes>
+                  <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
+                </Routes>
+              </MastContext>
             ) : workshop ? (
               <Navigate replace to="/beheer/werkplaats" />
             ) : (
@@ -426,13 +453,23 @@ function App({ session }: { session: Session | null | undefined }) {
         </ErrorBoundary>
       </main>
       <footer className="wrap">
-        <span>
-          <BookOpenText size={18} />
-          {t.site.shell.madeWith(tree?.site.title || '')}
-        </span>
-        <button onClick={() => window.print()}>
-          <Printer size={16} /> {t.common.print}
-        </button>
+        <div className="foot">
+          <span>
+            <BookOpenText size={18} />
+            {tree?.site.title ? t.site.shell.madeWith(tree.site.title) : t.site.shell.madeWithPatroniem}
+          </span>
+          <nav aria-label={t.site.shell.footerNavigation}>
+            {!admin && tree && !nav.includes('statistics') && (
+              <Link to="/statistieken">{t.common.statistics}</Link>
+            )}
+            {!admin && (!session?.magic || session.role === 'admin') && (
+              <Link to="/beheer">
+                <Settings2 size={17} />
+                {nl.admin}
+              </Link>
+            )}
+          </nav>
+        </div>
       </footer>
     </div>
   )

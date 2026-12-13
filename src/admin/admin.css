@@ -1,104 +1,92 @@
+/* Administration. The same tokens, buttons and rows as the visitor pages; this file adds forms,
+   the section menu and the editing tools. */
+
 .admin {
-  --ad-soft: color-mix(in srgb, var(--green) 8%, white);
-  --ad-surface: color-mix(in srgb, var(--paper) 25%, white);
   color: var(--ink);
-  padding-block: clamp(24px, 5vw, 64px) 84px;
-  line-height: 1.55;
-  font-size: 1rem;
+  padding-bottom: var(--space-6);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
   overflow-wrap: anywhere;
 }
 .admin :is(h1, h2, h3, h4, p, legend, fieldset) {
   margin: 0;
 }
-.admin :is(h1, h2, h3) {
-  font-family: var(--serif);
-  letter-spacing: -0.025em;
-  font-weight: 500;
-  line-height: 1.15;
-}
-.admin h1 {
-  font-size: clamp(2.4rem, 5vw, 3.75rem);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
-}
 .admin h2 {
-  font-size: clamp(1.9rem, 3vw, 2.45rem);
+  font-size: var(--text-2xl);
 }
 .admin h3 {
-  font-size: 1.55rem;
+  font-size: var(--text-xl);
 }
 .admin :is(h4, .ad-sub, strong, legend) {
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .admin :is(h4, .ad-sub) {
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-family: inherit;
   letter-spacing: 0;
 }
 .admin .ad-required {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--muted);
 }
 .admin small {
   display: block;
-  font-size: 0.925rem;
-  font-weight: 400;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
   color: var(--muted);
-  line-height: 1.45;
+  line-height: var(--leading-snug);
 }
 .admin :is(input, button, select, textarea):disabled {
-  opacity: 0.48;
+  opacity: 0.55;
   cursor: not-allowed;
-}
-.admin :is(input, button, a, select, textarea, summary, .tiptap):focus-visible,
-.ad-dialog :is(button, a):focus-visible {
-  outline: 3px solid var(--focus, var(--ink));
-  outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--paper);
 }
 .admin :is(svg, input[type='checkbox'], input[type='radio']) {
   flex-shrink: 0;
 }
+
+/* Fields. */
 .admin :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
-  font: inherit;
-  font-weight: 400;
-  font-size: 1.045rem;
-  color: var(--ink);
-  background: white;
-  padding: 10px 13px;
-  border-radius: 9px;
-  border: 1px solid var(--edge);
-  min-height: 47px;
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-regular);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
 }
 .admin textarea {
   resize: vertical;
 }
 .admin input[type='file']::file-selector-button {
-  background: var(--ad-soft);
+  margin-right: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  background: var(--tint-strong);
+  color: var(--brand);
   border: none;
-  padding: 7px 10px;
-  margin-right: 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .admin :is(input[type='checkbox'], input[type='radio']) {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--green);
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--brand);
 }
+.admin :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--danger);
+  border-width: 2px;
+}
+
 .admin
   :is(
-    .ad-top,
     .ad-heading,
     .ad-paired,
-    .ad-status,
-    .ad-private,
     .ad-note,
     .ad-tools,
     .ad-controls,
@@ -111,82 +99,112 @@
   ) {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
-.admin :is(.ad-top, .ad-heading, .ad-paired, .ad-actions, .ad-tabs, .ad-tools) {
+.admin :is(.ad-heading, .ad-paired, .ad-actions, .ad-tabs, .ad-tools) {
   flex-wrap: wrap;
 }
-.admin :is(.ad-top, .ad-heading, .ad-paired) {
+.admin :is(.ad-heading, .ad-paired) {
   justify-content: space-between;
 }
-.admin :is(.ad-top, .ad-heading) {
-  gap: 18px;
+.admin .ad-heading {
+  gap: var(--space-3) var(--space-4);
 }
-.admin .ad-top {
-  margin-bottom: 32px;
-}
-.admin .ad-private {
-  font:
-    500 0.9rem/1.5 system-ui,
-    sans-serif;
-  gap: 6px;
-  color: var(--green);
+
+/* The label that says a page or a record is not public. */
+.ad-private {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tint-strong);
+  color: var(--brand);
+  font: var(--weight-medium) var(--text-xs) / var(--leading-normal) var(--font-sans);
   letter-spacing: 0;
-  background: var(--ad-soft);
-  padding: 5px 10px;
-  border-radius: 24px;
 }
-.admin :is(.ad-status, .ad-nav a, .ad-task, .ad-record) {
+.admin :is(.ad-nav a, .ad-task, .ad-record) {
   text-decoration: none;
   color: inherit;
 }
-.admin .ad-status {
-  color: var(--green);
-  font-weight: 600;
-  min-height: 44px;
+
+/* In the site header: where you are, the way to the website and to help, and what is online. */
+.ad-mast-links {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
 }
+.ad-status {
+  margin-left: auto;
+  color: var(--brand);
+}
+.ad-status.ad-pending {
+  color: var(--warning);
+}
+.ad-help-short {
+  display: none;
+}
+
+/* Section menu beside the work. */
 .admin .ad-layout {
   display: grid;
-  grid-template-columns: minmax(210px, 22%) minmax(0, 1fr);
+  grid-template-columns: 14rem minmax(0, 1fr);
   align-items: start;
-  gap: clamp(24px, 4vw, 60px);
+  gap: var(--space-7);
 }
-.admin :is(.ad-menu-bar, .ad-help-short) {
+.admin .ad-menu-bar {
   display: none;
 }
 .admin .ad-nav {
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 .admin .ad-nav a {
   display: flex;
-  gap: 14px;
   align-items: center;
-  min-height: 50px;
-  padding: 11px 16px;
-  font-size: 1.04rem;
-  border-radius: 10px;
+  gap: var(--space-3);
+  min-height: var(--control);
+  margin-left: calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-medium);
 }
-.admin :is(.ad-nav a, .ad-task, .ad-record, .ad-icon, .ad-tabs button, .ad-suggestions button):hover {
-  background: var(--ad-soft);
+.admin .ad-nav a svg {
+  color: var(--muted);
+}
+.admin :is(.ad-nav a, .ad-icon, .ad-tabs button, .ad-suggestions button):hover {
+  background: var(--tint);
 }
 .admin .ad-nav a.active {
-  background: var(--green);
-  color: white;
+  background: var(--tint-strong);
+  color: var(--brand);
+  font-weight: var(--weight-strong);
 }
-.admin .ad-main {
-  background: var(--ad-surface);
-  border: 1px solid var(--line);
-  padding: clamp(18px, 3.4vw, 42px);
-  border-radius: 18px;
-  box-shadow: 0 3px 12px #20352b04;
+.admin .ad-nav a.active svg {
+  color: var(--brand);
 }
+.admin .menu-heading {
+  grid-column: 1 / -1;
+  margin-top: var(--space-3);
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-1);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The work itself: a column of sections, without a box around it. */
 .admin :is(.ad-main, .ad-form, .ad-field, .ad-picker, fieldset, .ad-event, .ad-suggestions) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   min-width: 0;
-  gap: 20px;
+  gap: var(--space-5);
 }
 .admin
   :is(
@@ -211,123 +229,231 @@
 .admin .ad-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: var(--space-4);
+  align-items: end;
+}
+.admin .ad-grid:has(> .ad-task),
+.admin .ad-grid:has(> .ad-theme) {
+  align-items: stretch;
+}
+.admin .ad-group {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
 }
 .admin .ad-task {
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
   border: 1px solid var(--line);
-  padding: 21px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+.admin .ad-task:hover {
+  border-color: var(--brand);
+  box-shadow: var(--shadow-1);
 }
 .admin :is(.ad-task, .ad-record) > span {
   flex: 1;
   min-width: 0;
 }
 .admin .ad-task svg {
-  color: var(--green);
+  color: var(--brand);
+}
+.admin .ad-task > svg:last-child,
+.admin .ad-record > svg:last-child {
+  color: var(--muted);
 }
 .admin .ad-heading:not(:first-child) {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 .admin .ad-field {
-  font-size: 0.96rem;
-  font-weight: 600;
-  gap: 6px;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
 }
-.admin .ad-field > small {
-  font-size: 0.875rem;
+.admin .ad-field > label {
+  font: inherit;
 }
 .admin .ad-check {
+  min-height: var(--target);
   cursor: pointer;
-  min-height: 44px;
 }
 .admin .ad-paired {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 12px;
-}
-.admin .ad-record {
-  padding: 13px 10px;
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 .admin .ad-records {
-  width: 100%;
   display: grid;
-  gap: 0.25rem;
+  width: 100%;
+  border-top: 1px solid var(--line);
 }
+.admin .ad-record {
+  min-height: 4rem;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.admin .ad-record strong {
+  color: var(--brand);
+}
+.admin .ad-record:hover strong {
+  text-decoration: underline;
+}
+
+/* Messages. */
 .admin .ad-note,
 .admin [role='alert'] {
-  padding: 15px 18px;
-  background: var(--ad-soft);
-  border-radius: 10px;
-  color: var(--green);
+  padding: var(--space-3) var(--space-4);
+  background: var(--tint);
+  border-radius: var(--radius-md);
+}
+.admin .ad-note {
+  align-items: flex-start;
+}
+.admin .ad-note > svg {
+  margin-top: 3px;
+  color: var(--brand);
+}
+.admin .ad-note > span {
+  min-width: 0;
 }
 .admin [role='alert'] {
-  background: #fbeddf;
-  color: #892b15;
+  background: var(--danger-tint);
+  color: var(--danger);
 }
+.admin .ad-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-5);
+  background: var(--tint);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--radius-lg);
+}
+.admin .ad-state > svg {
+  color: var(--brand);
+}
+.admin .ad-state > span {
+  flex: 1;
+  min-width: min(100%, 15rem);
+}
+.admin .ad-state strong {
+  font-size: var(--text-lg);
+}
+.admin .ad-state.ad-pending {
+  background: var(--warning-tint);
+  border-color: var(--warning-line);
+}
+.admin .ad-state.ad-pending > svg {
+  color: var(--warning);
+}
+
+/* Search and filter above a list. */
 .admin .ad-search {
   position: relative;
   flex: 1;
-  min-width: 0;
   width: 100%;
+  min-width: 0;
 }
 .admin .ad-search svg {
   position: absolute;
   top: 50%;
-  left: 14px;
+  left: var(--space-3);
   transform: translateY(-50%);
   color: var(--muted);
 }
 .admin .ad-search input[type='search'] {
-  padding-left: 43px;
+  padding-left: calc(var(--space-3) + 1.75rem);
 }
 .admin .ad-controls > select {
-  max-width: 48%;
   width: auto;
+  max-width: 48%;
 }
+
+/* Small actions inside a form. */
 .admin :is(.ad-tabs button, .ad-icon, .ad-link, .ad-suggestions button) {
-  font: inherit;
-  border: 0;
-  padding: 8px;
-  background: transparent;
-  color: var(--green);
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--target);
+  padding: var(--space-2);
+  font: inherit;
+  color: var(--brand);
+  background: transparent;
+  border: 0;
   cursor: pointer;
 }
 .admin .ad-icon {
-  min-width: 44px;
+  min-width: var(--target);
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .admin .ad-link {
+  padding-inline: 0;
+  font-weight: var(--weight-strong);
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--brand-line);
   text-underline-offset: 0.2em;
 }
+.admin .ad-link:hover {
+  text-decoration-color: currentColor;
+}
+.admin .ad-paired .ad-link,
+.admin .ad-heading .ad-link {
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+/* Tabs inside one screen: the same single mark as on a person's page. */
 .admin .ad-tabs {
-  gap: 7px;
-  padding-bottom: 18px;
+  gap: 0 var(--space-5);
   border-bottom: 1px solid var(--line);
 }
 .admin .ad-tabs button {
-  font-size: 0.975rem;
-  padding-inline: 12px;
-  border-radius: 8px;
+  margin-bottom: -1px;
+  padding-inline: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: var(--weight-strong);
+}
+.admin .ad-tabs button:hover {
+  background: transparent;
+  color: var(--brand);
 }
 .admin .ad-tabs [aria-pressed='true'] {
-  background: var(--ad-soft);
-  font-weight: 650;
+  color: var(--brand);
+  border-bottom-color: var(--brand);
 }
+
+/* A group of fields: a rule with its name, not a box. */
 .admin fieldset {
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  padding: 15px 20px 20px;
+  padding: var(--space-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
 }
 .admin legend {
-  padding-inline: 8px;
+  padding: 0 var(--space-3) 0 0;
+  font: var(--heading-weight) var(--text-lg) / var(--leading-snug) var(--font-heading);
+  letter-spacing: var(--heading-tracking);
+}
+.admin fieldset fieldset {
+  padding-top: var(--space-3);
+}
+.admin fieldset fieldset > legend {
+  font: var(--weight-strong) var(--text-md) / var(--leading-snug) var(--font-sans);
+  letter-spacing: 0;
+}
+.admin fieldset.ad-content {
+  padding: 0;
+  border: 0;
 }
 .admin .ad-picker {
-  gap: 8px;
+  gap: var(--space-2);
 }
 .admin .ad-suggestions {
   gap: 0;
@@ -337,144 +463,66 @@
   text-align: left;
 }
 .admin .ad-actions {
-  padding-top: 20px;
+  padding-top: var(--space-5);
   border-top: 1px solid var(--line);
 }
+
+/* Theme choice. The two swatches show each theme's own colours, so they are written out here. */
 .admin .ad-theme {
-  cursor: pointer;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   text-align: left;
+  cursor: pointer;
 }
 .admin .ad-theme[aria-pressed='true'] {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 .admin .ad-theme span {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .admin .ad-theme strong {
-  font-size: 1.7rem;
+  font-size: var(--text-xl);
 }
 .admin .ad-theme-linde {
-  background: #fbf8ed;
-  color: #215346;
+  background: #fbf8ed; /* raw: Linde swatch */
+  color: #215346; /* raw: Linde swatch */
 }
 .admin .ad-theme-linde strong {
-  font-family: var(--serif);
+  font-family: var(--font-serif);
 }
 .admin .ad-theme-inkt {
-  background: #f0f5ff;
-  color: #22417d;
+  background: #f0f5ff; /* raw: Inkt swatch */
+  color: #22417d; /* raw: Inkt swatch */
 }
 .admin .ad-mini {
-  width: 100%;
   display: flex;
   justify-content: center;
-  gap: 18px;
-  padding: 24px;
-  background: var(--ad-soft);
-  border-radius: 10px;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-5);
+  background: var(--tint);
+  border-radius: var(--radius-md);
 }
 .admin .ad-mini div {
   display: flex;
   flex-direction: column;
   justify-content: space-around;
-  gap: 5px;
+  gap: var(--space-1);
 }
 .admin .ad-mini span {
-  width: clamp(20px, 5vw, 80px);
-  height: 16px;
-  border-radius: 4px;
-  background: var(--green);
+  width: clamp(1.25rem, 5vw, 5rem);
+  height: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--brand);
 }
-@media (max-width: 900px) {
-  .admin {
-    padding-block-start: 16px;
-  }
-  .admin .ad-top {
-    margin-bottom: 12px;
-    gap: 8px 12px;
-  }
-  .admin .ad-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .admin .ad-menu-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-  }
-  .admin .ad-menu-bar > span {
-    font-weight: 650;
-    min-width: 0;
-  }
-  .admin .ad-nav {
-    display: none;
-    margin-top: 8px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .admin .ad-nav-open {
-    display: grid;
-  }
-}
-@media (max-width: 650px) {
-  .admin .ad-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .admin .ad-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
-  }
-  .admin .ad-top h1 {
-    grid-column: 1 / -1;
-    gap: 8px;
-    font-size: 1.65rem;
-  }
-  .admin .ad-top .ad-status {
-    grid-column: 1 / -1;
-    grid-row: 3;
-  }
-  .admin .ad-help-full {
-    display: none;
-  }
-  .admin .ad-help-short {
-    display: inline;
-  }
-  .admin .ad-top .btn {
-    gap: 6px;
-    padding-inline: 8px;
-  }
-  .admin .ad-nav {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .admin fieldset {
-    padding: 12px;
-  }
-  .admin .ad-controls {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .admin .ad-controls > select {
-    width: 100%;
-    max-width: 100%;
-  }
-  .admin .ad-record {
-    flex-wrap: wrap;
-    gap: 6px;
-    padding-inline: 0;
-  }
-  .admin .ad-record > span {
-    flex-basis: 65%;
-  }
-}
+
+/* Guide, media, blocks and the text editor. */
 .admin .guide,
 .admin .guide-menu,
 .admin .guide article,
@@ -494,116 +542,162 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  gap: 18px;
+  gap: var(--space-4);
 }
 .admin .guide article.print-only {
   display: none;
 }
-.admin .guide ol {
+.admin .guide ol,
+.admin .ad-steps {
+  display: grid;
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
 }
-.admin .guide li {
+.admin .guide li,
+.admin .ad-steps > li {
   position: relative;
-  padding: 16px 0 16px 54px;
+  padding: var(--space-4) 0 var(--space-4) 3.25rem;
   border-top: 1px solid var(--line);
-  font-size: 1.07rem;
-  line-height: 1.65;
   counter-increment: step;
-  max-width: 70ch;
 }
-.admin .guide li:before {
+.admin .guide li {
+  max-width: var(--measure-reading);
+  line-height: var(--leading-relaxed);
+}
+.admin .ad-steps > li {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 4.25rem;
+}
+.admin .guide li::before,
+.admin .ad-steps > li::before {
   content: counter(step);
   position: absolute;
+  top: var(--space-4);
   left: 0;
-  top: 15px;
   display: grid;
   place-items: center;
-  width: 37px;
-  height: 37px;
-  background: var(--ad-soft);
-  color: var(--green);
-  font-weight: bold;
-  border-radius: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--tint-strong);
+  color: var(--brand);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius-full);
+}
+.admin .ad-steps ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.2em;
+}
+.admin .ad-steps ul small {
+  display: inline;
+}
+.admin .guide-words {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  margin-top: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.admin .guide-words dl {
+  display: grid;
+  margin: 0;
+}
+.admin .guide-words dl > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 28%) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-5);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.admin .guide-words dt {
+  font-weight: var(--weight-strong);
+}
+.admin .guide-words dd {
+  margin: 0;
 }
 .admin .media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  gap: var(--space-4);
 }
 .admin .media-grid a {
   display: grid;
   align-content: start;
-  gap: 8px;
-  background: white;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 12px;
+  border-radius: var(--radius-md);
   color: var(--ink);
   text-decoration: none;
 }
 .admin .media-grid a:hover {
-  border-color: var(--green);
+  border-color: var(--brand);
 }
 .admin .media-grid :is(img, b) {
-  object-fit: contain;
   display: grid;
   place-items: center;
   width: 100%;
-  height: 160px;
+  height: 9rem;
+  object-fit: contain;
   background: var(--paper);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .admin .block-row,
 .admin .writer,
 .admin .block-preview {
-  background: #fff;
+  padding: var(--space-4);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: var(--radius-md);
 }
 .admin .writer {
   border-color: var(--edge);
 }
 .admin .writer .ad-tools {
-  padding-bottom: 12px;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 .admin .writer .btn {
-  font-size: 0.92rem;
-  padding: 8px;
-  min-height: 44px;
+  min-height: var(--target);
+  padding: var(--space-2);
+  font-size: var(--text-sm);
 }
 .admin .writer [aria-pressed='true'] {
-  background: var(--green);
-  color: white;
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
 }
 .admin .writer .tiptap {
-  padding: 15px 6px;
-  min-height: 220px;
-  line-height: 1.7;
+  min-height: 13rem;
+  padding: var(--space-4) var(--space-1);
+  line-height: var(--leading-relaxed);
 }
 .admin .writer .tiptap :is(p, h2) {
   margin-block: 0.65em;
 }
 .admin summary {
+  padding-block: var(--space-3);
+  color: var(--brand);
+  font-weight: var(--weight-strong);
   cursor: pointer;
-  color: var(--green);
-  font-weight: 600;
-  padding: 12px 0;
 }
 .admin details {
   width: 100%;
   min-width: 0;
 }
 .admin details[open] > * + * {
-  margin-top: 12px;
-}
-.admin fieldset.ad-content {
-  border: 0;
-  padding: 0;
+  margin-top: var(--space-3);
 }
 .admin .block-row strong[draggable] {
   cursor: grab;
@@ -615,123 +709,72 @@
 .admin .block-preview .content-blocks {
   pointer-events: none;
 }
-@media print {
-  .admin:has(.guide) :is(.ad-top, .ad-navigation, .guide-menu, button, a, .ad-main > .ad-note),
-  .shell:has(.guide) main > button {
-    display: none !important;
-  }
-  .admin:has(.guide) :is(.ad-layout, .ad-main, .guide, .guide article.print-only, .guide article) {
-    display: block;
-    border: 0;
-    padding: 0;
-    box-shadow: none;
-  }
-  .admin .guide article {
-    break-before: page;
-  }
-  .admin .guide article:first-of-type {
-    break-before: auto;
-  }
-  .admin .guide li {
-    break-inside: avoid;
-  }
+.admin .ad-progress {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
 }
-.admin .menu-heading {
-  font-size: 0.86rem;
-  color: var(--muted);
-  letter-spacing: 0.03em;
-  padding: 16px 16px 6px;
-  border-top: 1px solid var(--line);
-  margin-top: 8px;
-  grid-column: 1/-1;
+.admin progress {
+  width: 100%;
+  height: var(--space-3);
+  accent-color: var(--brand);
 }
-
 .ad-picture {
   max-inline-size: 100%;
-  max-block-size: 180px;
+  max-block-size: 11rem;
   object-fit: contain;
+  border-radius: var(--radius-md);
 }
 
+/* Confirmation dialog. */
 .ad-dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 65%);
-  z-index: 20;
+  background: var(--veil);
+  z-index: var(--layer-overlay);
 }
-
 .ad-dialog {
   position: fixed;
   inset: 50% auto auto 50%;
-  z-index: 21;
+  z-index: var(--layer-dialog);
   transform: translate(-50%, -50%);
+  display: grid;
+  gap: var(--space-4);
   inline-size: min(calc(100vw - 2rem), 32rem);
   max-block-size: calc(100dvh - 2rem);
   overflow: auto;
-  padding: clamp(1rem, 3vw, 1.75rem);
-  background: var(--paper);
+  padding: var(--space-5);
+  background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 0.65rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
 }
-
+.ad-dialog :is(h2, p) {
+  margin: 0;
+}
 .ad-dialog h2 {
-  margin-block-start: 0;
+  font-size: var(--text-xl);
   overflow-wrap: anywhere;
 }
-
 .ad-dialog .ad-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
-.admin .ad-field > label {
-  font: inherit;
-}
-.admin .ad-top .ad-status {
-  margin-left: auto;
-}
-.admin .ad-state {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  width: 100%;
-  padding: 20px;
-  border-radius: 14px;
-  background: var(--ad-soft);
-  border: 1px solid color-mix(in srgb, var(--green) 18%, white);
-}
-.admin .ad-state > svg {
-  color: var(--green);
-}
-.admin .ad-state > span {
-  flex: 1;
-  min-width: min(100%, 240px);
-}
-.admin .ad-state strong {
-  font-size: 1.12rem;
-}
-.admin .ad-state.ad-pending {
-  background: #fdf3e1;
-  border-color: #ecd3a4;
-}
-.admin .ad-state.ad-pending > svg {
-  color: #8a5a0b;
-}
+/* Save bar: stays at the bottom of the window while a form is open. */
 .admin .ad-sticky {
   position: sticky;
   bottom: 0;
-  z-index: 2;
-  margin: 0 calc(-1 * clamp(18px, 3.4vw, 42px)) calc(-1 * clamp(18px, 3.4vw, 42px));
-  width: auto;
+  z-index: var(--layer-sticky);
+  flex-wrap: wrap;
   justify-self: stretch;
-  padding: 14px clamp(18px, 3.4vw, 42px);
-  background: color-mix(in srgb, var(--ad-surface) 94%, transparent);
+  width: auto;
+  padding-block: var(--space-3);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
   backdrop-filter: blur(6px);
   border-top: 1px solid var(--line);
-  border-radius: 0 0 18px 18px;
-  flex-wrap: wrap;
 }
 .admin .ad-form .ad-form .ad-sticky,
 .admin .ad-advanced {
@@ -745,27 +788,134 @@ html:has(.ad-sticky) {
   flex-basis: 100%;
   margin: 0;
 }
-.admin :is(input, select, textarea)[aria-invalid='true'] {
-  border-color: #892b15;
-  border-width: 2px;
+
+@media (max-width: 1400px) {
+  .ad-help-full {
+    display: none;
+  }
+  .ad-help-short {
+    display: inline;
+  }
 }
-/* On a phone or a zoomed screen the save bar must leave room for the form. */
+/* The menu row of the site header also holds the administration links. */
+@media (max-width: 1240px) {
+  .ad-mast-links {
+    order: 5;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  /* The lock already says this is private; the name and the way out need the room. */
+  .mast .wordmark .ad-private {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .ad-status {
+    flex-basis: 100%;
+    justify-content: start;
+    margin-left: 0;
+  }
+  /* On a phone the tabs form a block of full rows, as on a person's page. */
+  .admin .ad-tabs {
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--line);
+  }
+  .admin .ad-tabs button {
+    flex: 1 1 auto;
+    justify-content: center;
+    margin: 0;
+    padding-inline: var(--space-2);
+    border: 0;
+    background: var(--surface);
+    font-size: var(--text-sm);
+  }
+  .admin .ad-tabs button:hover {
+    background: var(--tint);
+  }
+  .admin .ad-tabs [aria-pressed='true'] {
+    background: var(--tint-strong);
+    box-shadow: inset 0 -2px 0 var(--brand);
+  }
+}
+
+@media (max-width: 900px) {
+  .admin .ad-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .admin .ad-menu-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+  .admin .ad-menu-bar > span {
+    min-width: 0;
+    font-weight: var(--weight-strong);
+  }
+  .admin .ad-nav {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px var(--space-5);
+    margin-top: var(--space-2);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .admin .ad-nav a {
+    margin-left: 0;
+  }
+  .admin .ad-nav-open {
+    display: grid;
+  }
+}
+
 @media (max-width: 650px) {
+  .admin .ad-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin .ad-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin .ad-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin .ad-controls > select {
+    width: 100%;
+    max-width: 100%;
+  }
+  .admin .ad-record {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .admin .ad-record > span {
+    flex-basis: 65%;
+  }
+  .admin .guide-words dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* On a phone or a zoomed screen the save bar must leave room for the form. */
   .admin .ad-form:has(.writer):not(:focus-within) .ad-sticky {
     position: static;
   }
   .admin .ad-sticky {
-    padding-block: 10px;
-    gap: 8px;
+    padding-block: var(--space-2);
+    gap: var(--space-2);
   }
   .admin .ad-sticky > .btn {
     flex: 1 1 0;
-    padding-inline: 10px;
+    padding-inline: var(--space-3);
   }
   .admin .ad-sticky > small {
     display: none;
   }
 }
+
 @media (max-height: 640px), (max-width: 360px) {
   .admin .ad-sticky {
     position: static;
@@ -774,127 +924,59 @@ html:has(.ad-sticky) {
     scroll-padding-block: 0;
   }
 }
-.admin .ad-steps {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-  display: grid;
-  gap: 0;
-}
-.admin .ad-steps > li {
-  position: relative;
-  counter-increment: step;
-  padding: 16px 0 16px 54px;
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 12px;
-  justify-items: start;
-  min-height: 70px;
-  align-content: center;
-}
-.admin .ad-steps > li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: 15px;
-  display: grid;
-  place-items: center;
-  width: 37px;
-  height: 37px;
-  background: var(--ad-soft);
-  color: var(--green);
-  font-weight: bold;
-  border-radius: 50%;
-}
-.admin .ad-steps ul {
-  margin: 0;
-  padding-left: 1.2em;
-  display: grid;
-  gap: 6px;
-}
-.admin .ad-steps ul small {
-  display: inline;
-}
-.admin .ad-progress {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-}
-.admin progress {
-  width: 100%;
-  height: 10px;
-  accent-color: var(--green);
-}
-.admin .ad-note > span {
-  min-width: 0;
-}
-.admin .ad-note {
-  align-items: flex-start;
-}
-.admin .ad-note > svg {
-  margin-top: 3px;
-}
-.admin .ad-paired .ad-link,
-.admin .ad-heading .ad-link {
-  gap: 6px;
-  font-size: 0.95rem;
-}
-.admin .guide-words {
-  width: 100%;
-  margin-top: 12px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 16px;
-}
-.admin .guide-words dl {
-  margin: 0;
-  display: grid;
-  gap: 0;
-}
-.admin .guide-words dl > div {
-  display: grid;
-  grid-template-columns: minmax(150px, 28%) minmax(0, 1fr);
-  gap: 4px 20px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-.admin .guide-words dt {
-  font-weight: 650;
-}
-.admin .guide-words dd {
-  margin: 0;
-}
-@media (max-width: 650px) {
-  .admin .guide-words dl > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .admin .ad-top .ad-status {
-    margin-left: 0;
+
+@media (forced-colors: active) {
+  .admin :is(input, select, textarea)[aria-invalid='true'] {
+    border-color: Mark;
   }
 }
+
+/* Paper. The guide prints as a booklet: every chapter starts a page, then the word list. Other
+   administration pages print their content without the menu. */
 @media print {
+  .admin .ad-navigation,
+  .admin:has(.guide) :is(.guide-menu, button, a, .ad-main > .ad-note),
+  .shell:has(.guide) main > button {
+    display: none !important;
+  }
+  .admin :is(.ad-layout, .ad-main) {
+    display: block;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  .admin .guide article,
+  .admin .guide article.print-only {
+    display: grid;
+    gap: var(--space-3);
+    break-before: page;
+  }
+  .admin .guide article:first-of-type {
+    break-before: auto;
+  }
+  .admin .guide li {
+    padding-block: var(--space-3);
+    break-inside: avoid;
+  }
+  .admin .guide li::before,
+  .admin .ad-steps > li::before {
+    top: var(--space-3);
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--edge);
+  }
+  /* A tip keeps its place beside the steps as a ruled note. */
+  .admin .ad-note,
+  .admin [role='alert'] {
+    max-width: var(--measure-reading);
+    padding: 0 0 0 var(--space-4);
+    border-left: 2px solid var(--edge);
+    border-radius: 0;
+  }
   .admin .ad-sticky {
     position: static;
   }
   .admin:has(.guide) .guide-words {
-    display: block;
     break-before: page;
   }
-}
-
-.admin .ad-grid {
-  align-items: end;
-}
-.admin .ad-grid:has(> .ad-task),
-.admin .ad-grid:has(> .ad-theme) {
-  align-items: stretch;
-}
-
-.admin .ad-group {
-  display: grid;
-  gap: 12px;
-  width: 100%;
 }

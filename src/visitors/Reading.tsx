@@ -1,15 +1,16 @@
 import { lazy, Suspense } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { ArrowRight } from 'lucide-react'
-import { fullName } from '../family/graph'
+import { ArrowLeft, FileText, GitFork, Printer } from 'lucide-react'
+import * as t from '../locales/index.ts'
 import { discovery } from '../locales/nl/visitor'
 import type { Story, Tree } from '../model'
 import { nl } from '../nl'
 import { effectiveCollectionId } from '../shared/collections'
 import { safeImageUrl } from '../shared/urls'
-import { profile } from '../ui/familyPaths'
 import { Missing } from '../ui/Missing'
+import { PageHead } from '../ui/PageHead'
 import { usePageTitle } from '../ui/PageTitle'
+import { PersonRow } from '../ui/PersonRow'
 import { Collection } from './Collection'
 import { ContentBlocks } from './ContentBlocks'
 
@@ -17,43 +18,58 @@ const Article = lazy(() => import('../Article').then((module) => ({ default: mod
 
 function StoryPage({ story, tree }: { story: Story; tree: Tree }) {
   const image = safeImageUrl(story.image)
+  const pages = tree.site.pages.filter((page) =>
+    page.blocks.some((block) => block.type === 'story' && block.ref === story.id),
+  )
+  const people = tree.people.filter((person) => story.people.includes(person.id))
+  const sources = tree.sources.filter((source) => story.relatedSources?.includes(source.id))
+  const branches = tree.site.branches?.filter((branch) => story.branches?.includes(branch.id)) ?? []
+  const related = people.length + sources.length + branches.length > 0
   return (
-    <article className="reading">
-      <div className="article-trail">
-        {tree.site.pages
-          .filter((page) => page.blocks.some((block) => block.type === 'story' && block.ref === story.id))
-          .map((page) => (
+    <article className={'reading' + (related ? ' with-rail' : '')}>
+      <div className="reading-main">
+        <div className="article-trail">
+          {pages.map((page) => (
             <Link className="back" key={page.id} to={'/pagina/' + encodeURIComponent(page.id)}>
-              ← {page.title}
+              <ArrowLeft size={18} aria-hidden />
+              {page.title}
             </Link>
           ))}
+          <button type="button" className="link" onClick={() => window.print()}>
+            <Printer size={17} aria-hidden />
+            {t.common.print}
+          </button>
+        </div>
+        <h1>{story.title}</h1>
+        {image && <img src={image} alt="" />}
+        <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+          <Article story={story} tree={tree} />
+        </Suspense>
       </div>
-      <h1>{story.title}</h1>
-      {image && <img src={image} alt="" />}
-      <Suspense fallback={<p role="status">{nl.waiting}</p>}>
-        <Article story={story} tree={tree} />
-      </Suspense>
-      {tree.site.branches
-        ?.filter((branch) => story.branches?.includes(branch.id))
-        .map((branch) => (
-          <Link className="btn" key={branch.id} to={'/takken/' + encodeURIComponent(branch.id)}>
-            {[branch.title, branch.place].filter(Boolean).join(' · ')}
-          </Link>
-        ))}
-      {tree.sources
-        .filter((source) => story.relatedSources?.includes(source.id))
-        .map((source) => (
-          <Link key={source.id} className="btn" to={'/bron/' + encodeURIComponent(source.id)}>
-            {source.title}
-          </Link>
-        ))}
-      {tree.people
-        .filter((person) => story.people.includes(person.id))
-        .map((person) => (
-          <Link key={person.id} className="btn" to={profile(person)}>
-            {fullName(person)} <ArrowRight size={17} />
-          </Link>
-        ))}
+      {related && (
+        <aside className="story-rail" aria-labelledby="in-dit-verhaal">
+          <h2 id="in-dit-verhaal">{discovery.inStory}</h2>
+          {people.length > 0 && (
+            <div className="rows">
+              {people.map((person) => (
+                <PersonRow key={person.id} person={person} showPortrait={tree.site.charts.showPortraits} />
+              ))}
+            </div>
+          )}
+          {sources.map((source) => (
+            <Link key={source.id} className="link" to={'/bron/' + encodeURIComponent(source.id)}>
+              <FileText size={18} aria-hidden />
+              {source.title}
+            </Link>
+          ))}
+          {branches.map((branch) => (
+            <Link className="link" key={branch.id} to={'/takken/' + encodeURIComponent(branch.id)}>
+              <GitFork size={18} aria-hidden />
+              {[branch.title, branch.place].filter(Boolean).join(' · ')}
+            </Link>
+          ))}
+        </aside>
+      )}
     </article>
   )
 }
@@ -79,8 +95,7 @@ export function Reading({ tree }: { tree: Tree }) {
   if (page) {
     return (
       <section className="directory">
-        <h1>{page.title}</h1>
-        {page.introduction && <p className="introduction">{page.introduction}</p>}
+        <PageHead title={page.title} lead={page.introduction} />
         <ContentBlocks tree={tree} items={page.blocks} />
       </section>
     )
@@ -91,10 +106,13 @@ export function Reading({ tree }: { tree: Tree }) {
   )
   return (
     <section className="directory">
-      <h1>{discovery.collections}</h1>
+      <PageHead
+        title={collection?.title ? collection.title : discovery.collections}
+        back={collection ? { to: '/collecties', label: discovery.collections } : undefined}
+      />
       {!groups.some((group) => available.has(group.id)) && <p>{discovery.emptyCollection}</p>}
       {groups.map((group) => (
-        <Collection key={group.id} id={group.id} tree={tree} />
+        <Collection key={group.id} id={group.id} tree={tree} titled={!collection} />
       ))}
     </section>
   )

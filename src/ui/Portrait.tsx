@@ -5,7 +5,7 @@ import { safeImageUrl } from '../shared/urls'
 export function Portrait({
   person,
   show = true,
-  className = 'pf-portrait',
+  className = 'avatar',
 }: {
   person: Person
   show?: boolean
