@@ -50,6 +50,18 @@ const monthNames = [
 ]
 const months = new Map(monthNames.flatMap((names, i) => names.map((name) => [name, i + 1] as const)))
 
+// A sort key can use a year from a range. A lifeline needs an unqualified calendar year.
+export function calendarYear(date: string) {
+  const value = date.trim().toLowerCase()
+  const numeric = value.match(/^(\d{3,4})(?:-(\d\d)(?:-(\d\d))?)?$/)
+  const named = value.match(/^(?:(\d{1,2})\s+)?([a-z]+)\.?\s+(\d{3,4})$/)
+  const year = Number(numeric?.[1] ?? named?.[3])
+  const month = named ? months.get(named[2]) : Number(numeric?.[2] ?? 1)
+  const day = Number(numeric?.[3] ?? named?.[1] ?? 1)
+  if (!year || !month || month > 12 || !day || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return
+  return year
+}
+
 function dateParts(date: string) {
   const match = yearMatch(date)
   if (!match) return
@@ -248,6 +260,7 @@ export function indexTree(tree: Tree, scope: 'public' | 'private-workspace' = 'p
     return []
   }
   return {
+    isPrivate,
     people,
     sources,
     searchIndex,

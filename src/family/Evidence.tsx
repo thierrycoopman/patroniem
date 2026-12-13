@@ -7,6 +7,7 @@ import { safeImageUrl, safeMediaKey } from '../shared/urls'
 import { profile } from '../ui/familyPaths'
 import { fullName, type Graph } from './graph'
 import { PageActions, PersonLink, Place } from './common'
+import { SourceDiscoveries } from './SourceDiscoveries'
 
 export function sourcePath(source: Source, person: Person, event?: number) {
   const params = new URLSearchParams({ van: person.id })
@@ -30,10 +31,12 @@ export function SourceLink({ source, person, event }: { source: Source; person: 
 export function Evidence({
   source,
   graph,
+  focus,
   headingLevel = 3,
 }: {
   source: Source
   graph: Graph
+  focus?: Person
   headingLevel?: 2 | 3 | 4
 }) {
   const [enlarged, setEnlarged] = useState(false)
@@ -103,6 +106,7 @@ export function Evidence({
           })}
         </section>
       )}
+      <SourceDiscoveries key={source.id} source={source} graph={graph} focus={focus} />
     </>
   )
 }
@@ -124,8 +128,9 @@ export function SourcePage({
   const position = params.get('feit')
   const event = from && position && /^\d+$/.test(position) ? from.events[Number(position)] : undefined
   const isMatch = event?.sourceId === source.id
+  const anchor = params.get('tijd') === '1' ? '#familietijd-' : '#feit-'
   const back = from
-    ? profile(from) + (isMatch ? '/levensloop#feit-' + Number(position) : '/bronnen')
+    ? profile(from) + (isMatch ? '/levensloop' + anchor + Number(position) : '/bronnen')
     : '/zoeken'
   const Heading = embedded ? 'h2' : 'h1'
   return (
@@ -153,7 +158,7 @@ export function SourcePage({
         )}
       </div>
       <div className="pf-source-body">
-        <Evidence source={source} graph={graph} headingLevel={embedded ? 3 : 2} />
+        <Evidence source={source} graph={graph} focus={from} headingLevel={embedded ? 3 : 2} />
       </div>
     </article>
   )

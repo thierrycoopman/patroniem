@@ -20,6 +20,8 @@ For Patroniem’s [first visitor and editor journey](../design/experience.md), t
 - Open Archieven accepts a name with a year or period and shows the person's role in each record. Try “Marie de Wilde 1890-1910” in the prototype. Show interpreted dates as removable search filters. Preserve the original query when returning from a record. [Search help](https://www.openarchieven.nl/help/item.php/370)
 - The chart range in webtrees includes lifespan, hourglass, relationship and map views. Gramps Web offers interactive maps and full-text discovery across different records. Test whether a visitor can follow a household through time and place while keeping one selected person. Add a new chart only when it answers a distinct question. [webtrees charts](https://webtrees.net/features/) · [Gramps Web features](https://www.grampsweb.org/features/)
 
+Try the [family visualisation study](family-visualisations.md) to compare overlapping lives, follow two people across records and explore a place through its dated events.
+
 ## Scope for review
 
 **Prototype.** Test a name and year search, two namesakes, a shared marriage record and a correction that conflicts with a later import. Give the visitor a way back to the exact person, event and scroll position. Include a witness who must stay private. Test the fallback when the scan cannot be shown.
