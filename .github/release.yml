@@ -20,7 +20,7 @@ changelog:
         - accessibility
     - title: GEDCOM Workshop & CLI
       labels:
-        - "area: gedcom"
+        - 'area: gedcom'
     - title: Documentation
       labels:
         - documentation
@@ -28,7 +28,7 @@ changelog:
       labels:
         - dependencies
         - maintenance
-        - "area: ci"
+        - 'area: ci'
     - title: Other Changes
       labels:
-        - "*"
+        - '*'

@@ -1,30 +1,36 @@
 # A website described in YAML
 
-**Decision for v1.** Keep two independently versioned documents. Editors can maintain both through forms. An operator can import and export the same documents as files. The hosted installation keeps a revision history of the YAML in private storage and renders a validated snapshot. This works on a Worker without filesystem writes or a GitHub token.
+Patroniem stores two versioned configuration documents in the private draft. Editors update the site through forms and can edit or download the corresponding YAML under **Beheer → Website → Geavanceerd**. The private import profile can suggest how to interpret a GEDCOM export. Published pages receive the validated site settings they need.
 
-| Owner task | Document and behaviour |
-|---|---|
-| Change name, language or colours | [Site YAML](../../examples/site/site.yaml) uses named themes with tested contrast and type scales. |
+| Owner task                                       | Document and behaviour                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Change name or colours                           | [Site YAML](../../examples/site/site.yaml) sets the name and theme. The preview interface uses Dutch.                                |
 | Rearrange links, change the homepage, add a page | Navigation targets built-in routes or page IDs. Pages order approved story and collection references. Content stays in the database. |
-| Change family charts | Opening depth, mobile default and portrait preference. Server caps and individual accessibility controls still apply. |
-| Present collections | Stable collection IDs, titles and layouts control presentation. Membership, rights, files and captions stay in storage. |
-| Describe an exporter's conventions | [Import YAML](../../examples/site/import.yaml) proposes interpretations and matching hints. It stays private. Each import pins the exact profile revision. |
-
-## Composing a Patroniem site
-
-Start with the questions visitors bring to a family archive. Put name search first, then offer a route through places, a story or a curated collection. A site owner chooses a [theme](../design/themes.md), arranges approved material and previews the result on a phone and a wide screen. The person, household and source views keep the same navigation and accessibility controls across themes.
-
-An operator can prepare existing material in a private migration workspace. Only reviewed content and validated configuration enter the site. Keep source-specific paths, identifiers and transformation rules in that workspace.
+| Change family charts                             | Opening depth ranges from one to four. Chart settings also control the mobile default and portrait preference.                       |
+| Present collections                              | Stable collection IDs, titles and layouts control presentation. Membership, rights, files and captions stay in storage.              |
+| Describe an exporter's conventions               | [Import YAML](../../examples/site/import.yaml) proposes interpretations and matching hints. It stays private.                        |
 
 ## One editing path
 
-1. **Beheer → Website → Stamboom.** “Aantal zichtbare generaties” offers one to four. Changing three to two patches only `charts.initialGenerations`. Keep a syntax tree to preserve comments and ordering. Provide keyboard-operable block reordering. The expert YAML view edits the same draft.
-2. **Controleren.** Accept a single bounded UTF-8 YAML 1.2 document with JSON-compatible values. Reject duplicate keys, aliases, merges, explicit tags, non-string keys, non-finite numbers and excessive depth before constructing application objects. Validate with the pinned [site](../../schemas/site.v1.schema.json) or [import](../../schemas/import.v1.schema.json) schema. Resolve references locally. Reject future schema versions until supported. [YAML 1.2.2](https://yaml.org/spec/1.2.2/) · [JSON Schema 2020-12](https://json-schema.org/draft/2020-12)
-3. **Application checks.** Ensure unique IDs, valid navigation, compatible rule paths and payloads, consistent encoding and no overlapping rules. Validate story IDs against approved content. Render text as text. No raw scripts, SQL, external includes or arbitrary CSS. A rule can suggest a marriage but cannot remove a restriction, approve an identity or publish. Example error: “De verzameling ‘akten’ bestaat niet meer. Kies een andere verzameling.” Link the field and source location.
-4. **Voorbeeld bekijken.** Render the candidate on desktop and phone using the same public projection as the visitor route. Show changed blocks and any blocked references privately. Recheck permissions and current content restrictions on every render. Hide a withdrawn reference immediately, including its heading.
-5. **Publiceren.** Administrators activate an immutable validated revision by comparing the draft's base revision against the current one. On conflict, show both edits. An invalid document leaves the last working revision active. Record who changed what and when. A rollback creates a new revision and applies today's privacy rules. Import profiles have a separate approval action and never reach the browser's public payload.
+1. **Beheer → Website.** The site editor validates the same model whether values come from the forms or from YAML. The editor patches changed leaves in the original YAML syntax tree and preserves comments and styles where nodes remain. The import profile saves separately when its text changes.
+2. **Controleren.** Accept a single bounded UTF-8 YAML 1.2 document with JSON-compatible values. Reject duplicate keys, aliases, merges, explicit tags, non-string keys, reserved object keys, non-finite numbers and excessive depth before constructing application objects. Validate with the pinned [site](../../schemas/site.v1.schema.json) or [import](../../schemas/import.v1.schema.json) schema. [YAML 1.2.2](https://yaml.org/spec/1.2.2/) · [JSON Schema 2020-12](https://json-schema.org/draft/2020-12)
+3. **Application checks.** Check unique IDs, local navigation and references, circular ancestry and page links, rule paths and payloads, and overlapping rules. A profile can suggest facts and matches. The import review keeps a current matching baseline and a compact history for repeated imports.
+4. **Voorbeeld bekijken.** Preview the saved draft through the same public projection that visitors use. The authenticated preview includes the draft's safe, approved content. Keep names and sensitive material in free text or images under editorial review.
+5. **Publiceren.** An administrator publishes a validated revision. A stale base revision produces a conflict and leaves the newer editor changes in place. History records the actor and time for new changes. Restoring an older revision creates a new draft and reapplies current privacy restrictions.
 
-Treat uploaded files as candidate edits through this same flow. Avoid two writable masters. A future Git-managed mode can use read-only administration with downloadable patches. Migrate versions on a copy, show a diff and require approval. The included schema check demonstrates structure and internal links. Runtime policy, safe parsing, comment preservation and the editor remain implementation tasks.
+A Git-managed editing mode, configuration migrations reviewed as diffs, and field-level conflict review remain roadmap items. [Roadmap](../roadmap.md)
+
+## Publication and withdrawal
+
+Approval records a source or story's eligibility for a future publication. Changing `approved` in the draft takes effect on the published revision when an administrator publishes. **Meteen offline halen** records `withdrawn` and removes the person, source or story and its affected links from the live projection immediately. Current privacy restrictions also limit the live view around living and unknown people, private records and withdrawn or replaced media.
+
+For a legacy installation, the upgrade preserves a prior takedown where the latest pre-attribution draft unapproved material still approved in its live revision. A restore keeps such takedowns and current restrictions, while resetting approval on the restored draft. A backup or withdrawal retains historical records and private media in storage. Operators handle removal from storage and personal retention according to their own policy. [Hosting and migrations](hosting.md#apply-the-d1-migrations)
+
+## Version 1 validation
+
+The site, import and article schemas compile at build time to JavaScript functions. The editor runs checks without runtime code generation. The example checker runs the same schema and site-reference checks against fictional records.
+
+Article dates are empty or real Gregorian calendar dates in `YYYY-MM-DD` form. Import rules for names and occupations apply to person fields. GEDCOM 7 profiles accept UTF-8 or automatic detection.
 
 ## Branch directory
 
@@ -32,6 +38,6 @@ The short masthead uses `brand` with `title` as fallback. The optional `introduc
 
 ## Editorial documents
 
-The site schema defines ordered page blocks and optional homepage highlights. The editor uses `src/blocks.ts` for block labels. References are local, stable identifiers. Person blocks include profiles, families, trees, timelines and relationships. A text or quote block stores literal text in `ref`. The latest-articles block uses an optional category in `ref`. Directories, search and statistics use an empty string. The public projection strips references to unavailable records. Review free text separately.
+The site schema defines ordered page blocks and optional homepage highlights. The editor uses [block definitions](../../src/blocks.ts) and local, stable identifiers. Person blocks include profiles, families, trees, timelines and relationships. A text or quote block stores literal text in `ref`. The latest-articles block uses an optional category in `ref`. Directories, search and statistics use an empty string. The public projection strips references to unavailable records.
 
-Article content uses Markdown and a [front matter schema](../../schemas/article.v1.schema.json). React renders the supported formatting with raw HTML, embedded remote images and inline links disabled. Media and genealogical links are managed separately. The front matter cannot set approval. Each saved draft retains its content in the versioned database snapshot. YAML, Markdown and media are available through export without granting Git access to editors. Temporary article and source recovery uses session storage in the active tab and explicit sign-out clears it.
+Article content uses Markdown and a [front matter schema](../../schemas/article.v1.schema.json). The visitor renderer supports the allowed text formatting. Media and genealogical links are managed separately, and approval is managed in the editor. Each saved draft retains its content in the versioned database snapshot. YAML, Markdown and media are available through administrator export. Temporary article and source recovery uses session storage in the active tab and explicit sign-out clears it.

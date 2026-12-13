@@ -35,7 +35,8 @@ Include the file’s declared GEDCOM version, the software that produced it and 
 ## Propose a change
 
 1. For interface changes, include before and after views with fictional data. For schema changes, include a migration path and an example that validation should reject.
-2. Run the [development checks](README.md#development), including `npm run test:e2e` for UI, routing, server, privacy or workshop changes. Describe what you verified and any limitations that remain.
-3. Review the staged diff for private content. Disclose any AI assistance and document the origin and redistribution terms of external assets.
+2. Run the [development checks](README.md#development), including formatting, lint, type checking, unit and browser tests, the production build, example validation, the 50,000-person benchmark, dependency audit and whitespace checks. Describe what you verified and any limitations that remain.
+3. Rehearse hosting and migration changes against a fictional installation. Use the [hosting runbook](docs/architecture/hosting.md) to check access, withdrawal, restore and rollback.
+4. Review the staged diff for private content. Disclose any AI assistance and document the origin and redistribution terms of external assets.
 
 Human maintainers review and accept contributions. Submit original work under the [MIT License](LICENSE). AI agents should also follow the [repository instructions](AGENTS.md).

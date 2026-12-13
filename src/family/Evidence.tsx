@@ -1,0 +1,158 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { ArrowLeft, ArrowRight, CalendarDays, FileText, MapPin } from 'lucide-react'
+import { discovery, family } from '../locales/nl/visitor'
+import type { Person, Source } from '../model'
+import { safeImageUrl, safeMediaKey } from '../shared/urls'
+import { profile } from '../ui/familyPaths'
+import { fullName, type Graph } from './graph'
+import { PageActions, PersonLink, Place } from './common'
+
+export function sourcePath(source: Source, person: Person, event?: number) {
+  const params = new URLSearchParams({ van: person.id })
+  if (event !== undefined) params.set('feit', String(event))
+  return '/bron/' + encodeURIComponent(source.id) + '?' + params
+}
+
+export function SourceLink({ source, person, event }: { source: Source; person: Person; event?: number }) {
+  return (
+    <Link className="pf-document" to={sourcePath(source, person, event)}>
+      <FileText size={22} />
+      <span>
+        <strong>{source.title}</strong>
+        <small>{[source.date, source.place, source.citation].filter(Boolean).join(' · ')}</small>
+      </span>
+      <ArrowRight size={18} />
+    </Link>
+  )
+}
+
+export function Evidence({
+  source,
+  graph,
+  headingLevel = 3,
+}: {
+  source: Source
+  graph: Graph
+  headingLevel?: 2 | 3 | 4
+}) {
+  const [enlarged, setEnlarged] = useState(false)
+  const [failedUrl, setFailedUrl] = useState<string>()
+  const image = safeImageUrl(source.image)
+  const Heading = headingLevel === 2 ? 'h2' : headingLevel === 3 ? 'h3' : 'h4'
+  return (
+    <>
+      {image && failedUrl !== image && (
+        <figure className="pf-scan">
+          <button
+            type="button"
+            className="pf-action pf-screen"
+            onClick={() => setEnlarged(!enlarged)}
+            aria-pressed={enlarged}
+          >
+            {enlarged ? family.showWholeImage : family.enlarge}
+          </button>
+          <div tabIndex={0} role="region" aria-label={family.sourceImage}>
+            <img
+              src={image}
+              className={enlarged ? 'pf-enlarged' : undefined}
+              alt={source.title}
+              onError={() => setFailedUrl(image)}
+            />
+          </div>
+        </figure>
+      )}
+      {source.files?.map((file, index) => {
+        const url = '/api/media/' + file.view
+        const media = safeMediaKey(url)
+        if (!media) return null
+        if (media.endsWith('.pdf')) {
+          return (
+            <a key={index} className="btn" href={url} download>
+              {family.downloadPdf(file.caption || source.title)}
+            </a>
+          )
+        }
+        if (image === url) return file.caption ? <p key={index}>{file.caption}</p> : null
+        return (
+          <figure key={index} className="pf-file">
+            <img loading="lazy" src={url} alt={file.caption || source.title} />
+            {file.caption && <figcaption>{file.caption}</figcaption>}
+          </figure>
+        )
+      })}
+      {image && failedUrl === image && <p>{family.imageError}</p>}
+      {source.text && (
+        <div className="pf-transcription">
+          <Heading>{family.transcription}</Heading>
+          <p>{source.text}</p>
+        </div>
+      )}
+      {source.citation && (
+        <div className="pf-citation">
+          <Heading>{family.citation}</Heading>
+          <p>{source.citation}</p>
+        </div>
+      )}
+      {source.participants.some((entry) => graph.people.has(entry.personId)) && (
+        <section>
+          <Heading>{family.mentioned}</Heading>
+          {source.participants.map(({ personId, role }, index) => {
+            const member = graph.people.get(personId)
+            return member && <PersonLink key={index} person={member} role={role} />
+          })}
+        </section>
+      )}
+    </>
+  )
+}
+
+export function SourcePage({
+  source,
+  graph,
+  from,
+  offline,
+  embedded,
+}: {
+  source: Source
+  graph: Graph
+  from?: Person
+  offline: boolean
+  embedded: boolean
+}) {
+  const [params] = useSearchParams()
+  const position = params.get('feit')
+  const event = from && position && /^\d+$/.test(position) ? from.events[Number(position)] : undefined
+  const isMatch = event?.sourceId === source.id
+  const back = from
+    ? profile(from) + (isMatch ? '/levensloop#feit-' + Number(position) : '/bronnen')
+    : '/zoeken'
+  const Heading = embedded ? 'h2' : 'h1'
+  return (
+    <article className="pf-family pf-source">
+      <div className="pf-toolbar pf-screen">
+        <Link to={back} className="pf-action">
+          <ArrowLeft size={17} />
+          {from
+            ? family.backTo(event && isMatch ? family.eventOf(event.type, fullName(from)) : fullName(from))
+            : discovery.searchPeople}
+        </Link>
+        <PageActions offline={offline} />
+      </div>
+      <Heading>{source.title}</Heading>
+      <div className="pf-meta">
+        {source.date && (
+          <span>
+            <CalendarDays size={18} /> {source.date}
+          </span>
+        )}
+        {source.place && (
+          <span>
+            <MapPin size={18} /> <Place name={source.place} />
+          </span>
+        )}
+      </div>
+      <Evidence source={source} graph={graph} headingLevel={embedded ? 3 : 2} />
+    </article>
+  )
+}

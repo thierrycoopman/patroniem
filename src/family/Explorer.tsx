@@ -1,167 +1,231 @@
-import { useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowRight, Crosshair, GitFork, List, Maximize, Minus, Plus, Search } from 'lucide-react'
+import { Crosshair, GitFork, List, Maximize, Minus, Plus } from 'lucide-react'
+import { charts, family } from '../locales/nl/visitor'
 import type { Person, Site } from '../model'
-import { fullName, lifespan, relation, searchText, type Graph } from './graph'
-import { familyTree, PersonLink, Portrait, profile } from './common'
+import { formatNumber } from '../shared/format'
+import { familyTree, profile } from '../ui/familyPaths'
+import { Portrait } from '../ui/Portrait'
+import { branchLayout, type Branch } from './branchLayout'
+import { fullName, lifespan, relation, type Graph } from './graph'
 import { Pedigree } from './Pedigree'
-import { t } from '../locale/index.ts'
+import './family.css'
+import * as t from '../locales/index.ts'
 
-interface ExplorerProps {
+export { Kinship } from './Kinship'
+
+type ChartAnchor =
+  | { kind: 'zoom'; ratio: number; left: number; top: number }
+  | { kind: 'node'; id: string; left: number; top: number }
+  | { kind: 'origin' }
+
+export function BranchExplorer({
+  person,
+  graph,
+  settings,
+  embedded = false,
+}: {
   person: Person
   graph: Graph
-}
-
-interface Branch {
-  person: Person
-  key: string
-  parent?: Person
-  open: boolean
-  branches: Branch[]
-  remaining: number
-  relativeCount: number
-  repeated?: string
-}
-
-export function BranchExplorer({ person, graph, settings }: ExplorerProps & { settings: Site['charts'] }) {
+  settings: Site['charts']
+  embedded?: boolean
+}) {
+  const scope = useId()
   const [params, setParams] = useSearchParams()
   const descendants = params.get('richting') === 'nakomelingen'
+  const view = params.get('weergave')
+  const pedigree = !descendants && (view === 'kwartierstaat' || view === 'waaier')
   const [isList, setList] = useState(
     () => settings.mobile === 'list' && window.matchMedia('(max-width: 700px)').matches,
   )
-  const view = params.get('weergave')
-  const pedigree = !descendants && (view === 'kwartierstaat' || view === 'waaier')
   const [zoom, setZoom] = useState(1)
+  const zoomPercent = formatNumber(Math.round(zoom * 100)) + '%'
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [limits, setLimits] = useState<Record<string, number>>({})
+  const [size, setSize] = useState({ width: 0, height: 0 })
   const container = useRef<HTMLDivElement>(null)
   const chart = useRef<HTMLDivElement>(null)
+  const anchor = useRef<ChartAnchor | null>(null)
   const start = graph.people.get(params.get('van') ?? '')?.id || person.id
-  const byGeneration: Branch[][] = []
-  const firstSeen = new Map<string, string>()
+  const layout = useMemo(
+    () =>
+      branchLayout({
+        person,
+        graph,
+        descendants,
+        initialGenerations: settings.initialGenerations,
+        expanded,
+        limits,
+      }),
+    [person, graph, descendants, settings.initialGenerations, expanded, limits],
+  )
+  const isDiagram = !isList && !pedigree
+  const relatives = descendants ? charts.children : charts.parents
+  const Heading = embedded ? 'h3' : 'h2'
 
-  function branch(member: Person, key: string, generation: number, path: Person[]): Branch {
-    const relatives = (descendants ? graph.childrenOf(member) : graph.parentsOf(member)).filter(
-      (p) => !path.includes(p),
-    )
-    const open = expanded[key] ?? generation + 1 < settings.initialGenerations
-    const node: Branch = {
-      key,
-      person: member,
-      parent: path.at(-1),
-      open,
-      relativeCount: relatives.length,
-      branches: [],
-      remaining: 0,
-      repeated: firstSeen.get(member.id),
+  useLayoutEffect(() => {
+    const element = chart.current
+    if (!isDiagram || !element) return
+    const resize = new ResizeObserver(() => {
+      const width = element.offsetWidth
+      const height = element.offsetHeight
+      setSize((previous) =>
+        width === previous.width && height === previous.height ? previous : { width, height },
+      )
+    })
+    resize.observe(element)
+    return () => resize.disconnect()
+  }, [isDiagram])
+
+  useLayoutEffect(() => {
+    const viewport = container.current
+    const change = anchor.current
+    if (!viewport || !change) return
+    const element = chart.current
+    if (!element || element.offsetWidth !== size.width || element.offsetHeight !== size.height) return
+    anchor.current = null
+    if (change.kind === 'origin') viewport.scrollTo(0, 0)
+    if (change.kind === 'zoom') {
+      viewport.scrollTo(
+        change.left * change.ratio - viewport.clientWidth / 2,
+        change.top * change.ratio - viewport.clientHeight / 2,
+      )
     }
-    if (!node.repeated) firstSeen.set(member.id, key)
-    byGeneration[generation] ??= []
-    byGeneration[generation].push(node)
-    if (open) {
-      const shown = relatives.slice(0, limits[key] ?? 6)
-      node.remaining = relatives.length - shown.length
-      node.branches = shown.map((child, i) => branch(child, key + '-' + i, generation + 1, [...path, member]))
+    if (change.kind === 'node') {
+      const current = document.getElementById(change.id)?.getBoundingClientRect()
+      if (current) viewport.scrollBy(current.left - change.left, current.top - change.top)
     }
-    return node
-  }
-  const root = branch(person, descendants ? 'kind' : 'ouder', 0, [])
+  }, [layout, zoom, isDiagram, size])
 
   function chooseDirection(toChildren: boolean) {
     const updated = new URLSearchParams(params)
     updated.set('richting', toChildren ? 'nakomelingen' : 'voorouders')
     updated.delete('weergave')
+    container.current?.scrollTo(0, 0)
+    anchor.current = { kind: 'origin' }
     setParams(updated)
     setZoom(1)
-    container.current?.scrollTo(0, 0)
   }
+
   function showPedigree(mode: string) {
     const updated = new URLSearchParams(params)
     updated.delete('richting')
     updated.set('weergave', mode)
     setParams(updated)
   }
+
+  function changeZoom(next: number, fit = false) {
+    const viewport = container.current
+    if (!viewport) return
+    if (fit) {
+      viewport.scrollTo(0, 0)
+      anchor.current = next === zoom ? null : { kind: 'origin' }
+    } else if (next !== zoom) {
+      anchor.current = {
+        kind: 'zoom',
+        ratio: next / zoom,
+        left: viewport.scrollLeft + viewport.clientWidth / 2,
+        top: viewport.scrollTop + viewport.clientHeight / 2,
+      }
+    }
+    setZoom(next)
+  }
+
   function fit() {
     if (!chart.current || !container.current) return
-    setZoom(Math.max(0.35, Math.min(1, (container.current.clientWidth - 8) / chart.current.offsetWidth)))
-    container.current.scrollTo(0, 0)
+    changeZoom(
+      Math.max(0.35, Math.min(1, (container.current.clientWidth - 8) / chart.current.offsetWidth)),
+      true,
+    )
   }
-  function toggle(node: Branch) {
-    const card = document.getElementById(node.key)
-    const previous = card?.getBoundingClientRect()
-    setExpanded({ ...expanded, [node.key]: !node.open })
-    if (!card || !previous || isList) return
-    requestAnimationFrame(() => {
-      const current = card.getBoundingClientRect()
-      container.current?.scrollBy(current.left - previous.left, current.top - previous.top)
-    })
+
+  function keepAnchored(key: string) {
+    if (!isDiagram) return
+    const id = scope + '-' + key
+    const card = document.getElementById(id)?.getBoundingClientRect()
+    if (card) anchor.current = { kind: 'node', id, left: card.left, top: card.top }
   }
+
   function showMore(node: Branch) {
     return (
       <button
+        type="button"
         className="pf-action pf-screen"
-        onClick={() => setLimits({ ...limits, [node.key]: node.branches.length + 6 })}
+        onClick={() => {
+          keepAnchored(node.key)
+          setLimits((previous) => ({ ...previous, [node.key]: node.branches.length + 6 }))
+        }}
       >
         {t.family.tree.showMore(Math.min(6, node.remaining))}
       </button>
     )
   }
+
   function renderPerson(node: Branch) {
-    const p = node.person
-    const title = fullName(p)
+    const member = node.person
+    const name = fullName(member)
     const recenterParams = new URLSearchParams({ van: start })
     if (descendants) recenterParams.set('richting', 'nakomelingen')
     return (
-      <div id={node.key} className={'pf-node' + (node.parent ? '' : ' pf-focus-node')} tabIndex={-1}>
+      <div
+        id={scope + '-' + node.key}
+        className={'pf-node' + (node.parent ? '' : ' pf-focus-node')}
+        tabIndex={-1}
+      >
         {node.parent && (
           <span className="pf-path">
-            {t.family.relationOf(relation(node.parent, p), node.parent.first || fullName(node.parent))}
+            {charts.memberRelation(
+              relation(node.parent.person, member),
+              node.parent.person.first || fullName(node.parent.person),
+            )}
           </span>
         )}
-        <Link to={profile(p) + '?van=' + encodeURIComponent(person.id)} className="pf-node-link">
-          {settings.showPortraits && <Portrait person={p} />}
+        <Link to={profile(member) + '?van=' + encodeURIComponent(person.id)} className="pf-node-link">
+          {settings.showPortraits && <Portrait person={member} />}
           <span>
-            <strong>{title}</strong>
-            <small>{lifespan(p)}</small>
+            <strong>{name}</strong>
+            <small>{lifespan(member)}</small>
           </span>
         </Link>
         {node.repeated && (
-          <a className="pf-repeat" href={'#' + node.repeated}>
-            {t.family.tree.alsoInBranch}
+          <a className="pf-repeat" href={'#' + scope + '-' + node.repeated}>
+            {charts.repeated}
           </a>
         )}
-        <div className="pf-node-tools pf-screen">
-          {node.relativeCount > 0 && (
-            <button
-              className="pf-action"
-              aria-expanded={node.open}
-              onClick={() => toggle(node)}
-              aria-label={
-                descendants
-                  ? t.family.tree.toggleChildrenLabel(node.open, title)
-                  : t.family.tree.toggleParentsLabel(node.open, title)
-              }
-            >
-              {node.open ? <Minus size={16} /> : <Plus size={16} />}
-              {descendants ? t.family.tree.toggleChildren : t.family.tree.toggleParents}
-            </button>
-          )}
-          {node.parent && (
-            <Link
-              className="pf-action"
-              to={familyTree(p) + '?' + recenterParams}
-              title={t.family.tree.recenterTitle(title)}
-              aria-label={t.family.tree.recenterLabel(title)}
-            >
-              <Crosshair size={17} />
-              {t.family.tree.recenter}
-            </Link>
-          )}
-        </div>
+        {(!node.repeated && node.relativeCount > 0) || node.parent ? (
+          <div className="pf-node-tools pf-screen">
+            {!node.repeated && node.relativeCount > 0 && (
+              <button
+                type="button"
+                className="pf-action"
+                aria-expanded={node.open}
+                onClick={() => {
+                  keepAnchored(node.key)
+                  setExpanded((previous) => ({ ...previous, [node.key]: !node.open }))
+                }}
+                aria-label={charts.toggle(node.open, relatives, name)}
+              >
+                {node.open ? <Minus size={16} /> : <Plus size={16} />}
+                {relatives}
+              </button>
+            )}
+            {node.parent && (
+              <Link
+                className="pf-action"
+                to={familyTree(member) + '?' + recenterParams}
+                aria-label={charts.recenterLabel(name)}
+              >
+                <Crosshair size={17} />
+                {charts.recenter}
+              </Link>
+            )}
+          </div>
+        ) : null}
       </div>
     )
   }
-  function draw(node: Branch): React.ReactNode {
+
+  function draw(node: Branch): ReactNode {
     return (
       <li key={node.key}>
         {renderPerson(node)}
@@ -174,7 +238,13 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
       </li>
     )
   }
-  const generations = descendants ? t.family.tree.descendantGenerations : t.family.tree.ancestorGenerations
+
+  const titles = [
+    charts.start,
+    relatives,
+    descendants ? charts.grandchildren : charts.grandparents,
+    descendants ? charts.greatGrandchildren : charts.greatGrandparents,
+  ]
   return (
     <section className="pf-explorer">
       <div className="pf-toolbar pf-screen">
@@ -186,6 +256,7 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
             {t.family.tree.descendants}
           </button>
           <button
+            type="button"
             aria-pressed={pedigree && view === 'kwartierstaat'}
             onClick={() => showPedigree('kwartierstaat')}
           >
@@ -200,27 +271,30 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
             {!isList && (
               <>
                 <button
+                  type="button"
                   className="pf-action"
-                  onClick={() => setZoom(Math.max(0.35, zoom - 0.1))}
-                  aria-label={t.family.tree.zoomOut}
+                  onClick={() => changeZoom(Math.max(0.35, zoom - 0.1))}
+                  aria-label={charts.zoomOut}
                 >
                   <Minus size={18} />
                 </button>
                 <button
+                  type="button"
                   className="pf-action"
-                  onClick={() => setZoom(1)}
-                  aria-label={t.family.tree.resetZoom(Math.round(zoom * 100) + '%')}
+                  onClick={() => changeZoom(1)}
+                  aria-label={zoomPercent + ' · ' + charts.resetZoom}
                 >
-                  {Math.round(zoom * 100)}%
+                  {zoomPercent}
                 </button>
                 <button
+                  type="button"
                   className="pf-action"
-                  onClick={() => setZoom(Math.min(2, zoom + 0.1))}
-                  aria-label={t.family.tree.zoomIn}
+                  onClick={() => changeZoom(Math.min(2, zoom + 0.1))}
+                  aria-label={charts.zoomIn}
                 >
                   <Plus size={18} />
                 </button>
-                <button className="pf-action" onClick={fit}>
+                <button type="button" className="pf-action" onClick={fit}>
                   <Maximize size={16} />
                   {t.family.tree.fit}
                 </button>
@@ -255,17 +329,12 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
           graph={graph}
           fan={view === 'waaier'}
           initial={settings.initialGenerations}
+          embedded={embedded}
         />
       ) : (
         <>
-          {!root.relativeCount && (
-            <p role="status">
-              {descendants
-                ? t.family.tree.noChildren(fullName(person))
-                : t.family.tree.noParents(fullName(person))}
-            </p>
-          )}
-          {!isList && (
+          {!layout.root.relativeCount && <p>{charts.noRelatives(relatives, fullName(person))}</p>}
+          {isDiagram && (
             <div className="pf-canvas pf-screen">
               <div
                 className="pf-viewport"
@@ -274,16 +343,21 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
                 role="region"
                 aria-label={t.family.tree.chartRegion}
               >
-                <div className="pf-diagram" ref={chart} style={{ zoom }}>
-                  <ul>{draw(root)}</ul>
+                <div
+                  className="pf-chart-space"
+                  style={size.width ? { width: size.width * zoom, height: size.height * zoom } : undefined}
+                >
+                  <div className="pf-diagram" ref={chart} style={{ transform: 'scale(' + zoom + ')' }}>
+                    <ul>{draw(layout.root)}</ul>
+                  </div>
                 </div>
               </div>
             </div>
           )}
           <div className={isList ? '' : 'pf-print-only'}>
-            {byGeneration.map((generation, index) => (
+            {layout.generations.map((generation, index) => (
               <section key={index} className="pf-generation">
-                <h2>{generations[index] ?? t.family.tree.generation(index + 1)}</h2>
+                <Heading>{titles[index] ?? charts.generation(index + 1)}</Heading>
                 <div>
                   {generation.map((node) => (
                     <div key={node.key}>
@@ -291,10 +365,20 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
                         renderPerson(node)
                       ) : (
                         <p>
-                          {node.parent &&
-                            t.family.relationOf(relation(node.parent, node.person), fullName(node.parent)) +
-                              ' · '}
-                          {fullName(node.person)} {lifespan(node.person)}
+                          {[
+                            node.parent &&
+                              charts.memberRelation(
+                                relation(node.parent.person, node.person),
+                                fullName(node.parent.person),
+                              ),
+                            fullName(node.person),
+                            lifespan(node.person),
+                            node.person.birthPlace,
+                            node.person.deathPlace,
+                            family.sourceCount(graph.sourcesOf(node.person).length),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </p>
                       )}
                       {node.remaining > 0 && isList && showMore(node)}
@@ -304,147 +388,6 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
               </section>
             ))}
           </div>
-        </>
-      )}
-    </section>
-  )
-}
-
-export function Kinship({ person, graph }: ExplorerProps) {
-  const [params, setParams] = useSearchParams()
-  const [query, setQuery] = useState('')
-  const [shown, setShown] = useState(8)
-  const [limit, setLimit] = useState(8)
-  const target = graph.people.get(params.get('met') ?? '')
-  const choosing = !target || target === person
-  function reset() {
-    const updated = new URLSearchParams(params)
-    updated.delete('met')
-    setParams(updated)
-    setQuery('')
-    setShown(8)
-    setLimit(8)
-  }
-  const tokens = searchText(query).split(/\s+/)
-  const suggestions: Person[] = []
-  for (const candidate of graph.people.values()) {
-    if (!choosing) break
-    if (candidate === person) continue
-    const name = searchText(
-      [
-        fullName(candidate),
-        candidate.birth,
-        candidate.birthPlace,
-        candidate.death,
-        ...(candidate.aliases ?? []),
-      ].join(' '),
-    )
-    if (tokens.every((token) => name.includes(token))) suggestions.push(candidate)
-    if (suggestions.length > shown) break
-  }
-  const chosen = useRef(false)
-  function choose(candidate: Person) {
-    chosen.current = true
-    const updated = new URLSearchParams(params)
-    updated.set('met', candidate.id)
-    setParams(updated)
-  }
-  const path = target && !choosing ? graph.pathBetween(person, target, limit) : []
-  const participants = new Set(path.map((p) => p.id))
-  const evidence = [...new Set(path.flatMap(graph.sourcesOf))].filter(
-    (source) =>
-      new Set(source.participants.map((p) => p.personId).filter((id) => participants.has(id))).size > 1,
-  )
-  return (
-    <section className="pf-kin">
-      <h2>{t.family.kinship.title}</h2>
-      {!target || choosing ? (
-        <>
-          <label htmlFor="pf-search">{t.family.kinship.choose(fullName(person))}</label>
-          <div className="pf-kin-search">
-            <Search size={20} />
-            <input
-              type="search"
-              id="pf-search"
-              placeholder={t.family.kinship.searchPlaceholder}
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value)
-                setShown(8)
-              }}
-            />
-          </div>
-          {!suggestions.length && <p role="status">{t.family.kinship.noResults}</p>}
-          {suggestions.slice(0, shown).map((p) => (
-            <button key={p.id} className="pf-person-link" onClick={() => choose(p)}>
-              <Portrait person={p} />
-              <span>
-                <strong>{fullName(p)}</strong>
-                <small>{[lifespan(p), p.birthPlace].filter(Boolean).join(' · ')}</small>
-              </span>
-              <ArrowRight size={18} />
-            </button>
-          ))}
-          {suggestions.length > shown && (
-            <button className="pf-action" onClick={() => setShown(shown + 8)}>
-              {t.family.kinship.morePeople}
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="pf-toolbar">
-            {/* The chosen name disappears with the search list, so focus moves to the answer. */}
-            <p
-              tabIndex={-1}
-              ref={(answer) => {
-                if (!answer || !chosen.current) return
-                chosen.current = false
-                answer.focus({ preventScroll: true })
-              }}
-            >
-              {t.family.kinship.route(fullName(person), fullName(target), path.length - 1)}
-            </p>
-            <button className="pf-action pf-screen" onClick={reset}>
-              {t.family.kinship.chooseOther}
-            </button>
-          </div>
-          {path.length ? (
-            <ol>
-              {path.map((member, index) => (
-                <li key={member.id}>
-                  {index > 0 && (
-                    <span>
-                      {t.family.relationOf(relation(path[index - 1], member), fullName(path[index - 1]))}
-                    </span>
-                  )}
-                  <PersonLink person={member} from={person} />
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p role="status">{t.family.kinship.noPath(limit)}</p>
-          )}
-          {evidence.length > 0 && (
-            <section>
-              <h3>{t.family.kinship.sharedDocuments}</h3>
-              {evidence.map((source) => (
-                <Link
-                  className="pf-action"
-                  key={source.id}
-                  to={'/bron/' + encodeURIComponent(source.id) + '?van=' + encodeURIComponent(person.id)}
-                >
-                  {source.title}
-                  <ArrowRight size={17} />
-                </Link>
-              ))}
-            </section>
-          )}
-          {!path.length && limit < 16 && (
-            <button className="btn" onClick={() => setLimit(16)}>
-              {t.family.kinship.searchFurther}
-            </button>
-          )}
         </>
       )}
     </section>

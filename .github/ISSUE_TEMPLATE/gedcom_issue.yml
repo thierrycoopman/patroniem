@@ -1,7 +1,7 @@
 name: GEDCOM compatibility or conversion issue
 description: Report a GEDCOM parsing, comparison, export or GEDZIP problem with a minimal synthetic example.
-title: "[GEDCOM]: "
-labels: ["bug", "area: gedcom", "triage"]
+title: '[GEDCOM]: '
+labels: ['bug', 'area: gedcom', 'triage']
 body:
   - type: markdown
     attributes:

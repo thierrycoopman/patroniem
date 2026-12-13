@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { TreeDeciduous } from 'lucide-react'
-import { t } from './locale/index.ts'
+import * as t from './locales/index.ts'
 
 const copy = t.login
 export type Session = {
-  role?: 'admin' | 'reader' | 'guest'
+  role?: 'admin' | 'editor' | 'reader' | 'guest'
   magic?: boolean
   inviteOnly?: boolean
   authenticated: boolean
@@ -18,7 +18,7 @@ export async function logout() {
     if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
   location.replace('/')
 }
-export function Login({ token }: { token: string | null }) {
+export function Login({ token, embedded = false }: { token: string | null; embedded?: boolean }) {
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -44,49 +44,48 @@ export function Login({ token }: { token: string | null }) {
       setBusy(false)
     }
   }
-  return (
-    <main className="wrap">
-      <section className="entry card login">
-        <TreeDeciduous size={32} />
-        <h1>{token ? copy.confirm : copy.title}</h1>
-        {sent ? (
-          <p role="status">{copy.sent}</p>
-        ) : (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              void submit()
-            }}
-          >
-            {!token && (
-              <>
-                <p>{copy.intro}</p>
-                <label>
-                  {copy.label}
-                  <input
-                    required
-                    type="email"
-                    autoComplete="email"
-                    maxLength={254}
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                  />
-                </label>
-              </>
-            )}
-            <p>{copy.help}</p>
-            <button className="btn primary" disabled={busy}>
-              {busy ? t.common.waiting : token ? copy.title : copy.send}
-            </button>
-          </form>
-        )}
-        {error && <p role="alert">{error}</p>}
-        {(sent || token) && (
-          <p>
-            <a href="/aanmelden">{copy.again}</a>
-          </p>
-        )}
-      </section>
-    </main>
+  const content = (
+    <section className="entry card login">
+      <TreeDeciduous size={32} />
+      <h1>{token ? copy.confirm : copy.title}</h1>
+      {sent ? (
+        <p role="status">{copy.sent}</p>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void submit()
+          }}
+        >
+          {!token && (
+            <>
+              <p>{copy.intro}</p>
+              <label>
+                {copy.label}
+                <input
+                  required
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </label>
+            </>
+          )}
+          <p>{copy.help}</p>
+          <button className="btn primary" disabled={busy}>
+            {busy ? t.common.waiting : token ? copy.title : copy.send}
+          </button>
+        </form>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {(sent || token) && (
+        <p>
+          <a href="/aanmelden">{copy.again}</a>
+        </p>
+      )}
+    </section>
   )
+  return embedded ? content : <main className="wrap">{content}</main>
 }

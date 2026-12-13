@@ -1,14 +1,20 @@
 # The GEDCOM workshop
 
-Design the workshop as reusable TypeScript packages with a localisable interface. A historian can inspect a file without first creating a site. The same operations should work through an offline command line, an automated test and the administration screens.
+## Current workshop
 
-## Independent distribution
+The browser workshop opens from administration or from the generated `build/werkplaats.html` file. The standalone file embeds the application and its fonts, hashes the inline script for its content security policy, and processes files in memory. The editor can retain a short undo history and download a result without changing the opened file. Signed-in administrators can also load the original private archive where the operator has enabled it. [Archive setup](hosting.md#load-an-optional-private-research-archive)
 
-Publish the core as an installable TypeScript library with a documented API and the workshop as a separately installable CLI. Provide localised help and stable machine-readable reports. Support inspection, validation, comparison, merge planning, splitting and conversion without a website, account or network. A local workspace stores decisions and source baselines. Offline commands write new outputs and keep inputs intact. Recheck shareable exports against an explicit disclosure policy. Without a trusted approval record, withhold unreviewed content.
+The [TypeScript library](../../src/workshop/index.ts) and `npm run gedcom -- --help` expose the same core operations. The codec returns diagnostics with codes and parameters, and the interface and CLI format them in Dutch. GEDCOM 5.5, 5.5.1 and 7.0 inputs can be inspected. ZIP input is limited to one root-level GEDCOM entry, with bounded inflation and checks on entry size and integrity. Export writes 5.5.1 or 7.0 and reports omissions and structures retained as extensions. The CLI asks for `--allow-private` before writing an export with living, unknown or restricted material. When a byte-for-byte copy is needed, use the original file.
 
-Release gate: on a clean machine with the packages installed and networking disabled, inspect two fixtures, review a merge, extract a branch and reimport it. Run the same case through the library and web adapter. Compare normalised facts, restrictions, warnings and omissions. Document version compatibility and include an example with every release.
+The tokenizer can consume chunks. Graph operations use an indexed tree in memory. The browser's private research view and the site's public publication projection have their own permissions. The bridge preserves recorded restrictions when deriving relationships and evidence, including reciprocal family links. Site imports preserve comparison baselines and require decisions on suggested identity matches.
 
-## Three interfaces for three jobs
+## Planned distribution and design
+
+Publish the core as an installable TypeScript library with a documented API and the workshop as a separately installable CLI. Provide stable machine-readable reports and a durable offline workspace for decisions and source baselines. Recheck shareable exports against an explicit disclosure policy.
+
+The independent compatibility exercise uses packages installed on a clean offline machine. Inspect two fixtures, review a merge, extract a branch and reimport it. Run the same case through the library and web adapter. Compare normalised facts, restrictions, warnings and omissions. Document version compatibility and include an example with every release.
+
+## Target workflow
 
 A streaming codec can explain exactly where a malformed line came from and process a large file with bounded memory. Graph operations need a durable index and more than a stream. A general change planner can represent a complex split, but asking a casual editor to configure every traversal option would overwhelm them. The task wizard supplies tested defaults and an explanation of the result. Retain all three layers, with the codec below the planner and the wizard using its preview. Keep storage and translation out of the codec.
 
@@ -19,7 +25,7 @@ A streaming codec can explain exactly where a malformed line came from and proce
 5. **Repair or convert.** Offer individual fixes for missing reciprocal links, invalid pointers, missing media and encoding errors. Show proposed changes and side effects. Preserve unresolvable evidence privately. Renumber only verified references. Never perform a bulk identity merge as a repair.
 6. **Write and verify.** Choose 5.5.1, 7.0 or GEDZIP. Preview losses by destination program and version. Keep an independent list of preserved, transformed, omitted and blocked fields. Re-read the output, compare semantic graphs, then test with an independent reader. A shared file must pass a separate privacy scan covering text, linked evidence and media bytes.
 
-## Compatibility programme
+## Compatibility work and acceptance
 
 Maintain a matrix per reader, writer and exporter version with separate results for parsing, semantic fidelity, extension retention, media and privacy. Include synthetic generators, malformed mutations, upstream examples with verified licences and opt-in private tests. Track orphan evidence and unsupported fields explicitly. A successful parse alone earns no round-trip claim.
 

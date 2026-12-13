@@ -6,10 +6,10 @@ Do **not** open a public GitHub issue, discussion, or pull request for a securit
 
 ## Supported branches
 
-| Branch | Status |
-| --- | --- |
-| `main` | Active integration branch — receives security and privacy fixes |
-| `stable` | Release branch — receives promoted security and privacy fixes |
+| Branch   | Status                                                          |
+| -------- | --------------------------------------------------------------- |
+| `main`   | Active integration branch — receives security and privacy fixes |
+| `stable` | Release branch — receives promoted security and privacy fixes   |
 
 ## What to include
 

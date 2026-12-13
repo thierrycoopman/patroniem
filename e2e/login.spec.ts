@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures.ts'
 
 test('an administrator confirms a link explicitly and reviews a pasted list', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 375, height: 800 })

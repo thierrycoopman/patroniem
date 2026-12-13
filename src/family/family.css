@@ -1,6 +1,6 @@
 .pf-family {
   --pf-tint: color-mix(in srgb, var(--green) 8%, var(--paper));
-  --pf-panel: color-mix(in srgb, white 58%, var(--paper));
+  --pf-panel: var(--surface);
   --pf-edge: color-mix(in srgb, var(--green) 52%, var(--paper));
   color: var(--ink);
   padding-block: 1.4rem 5rem;
@@ -9,7 +9,7 @@
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
-.pf-family :is(h1, h2, h3) {
+.pf-family :is(h1, h2, h3, h4) {
   font-family: var(--serif);
   color: var(--ink);
   font-weight: 500;
@@ -18,7 +18,7 @@
   margin: 0;
   text-wrap: pretty;
 }
-.pf-family h1 {
+.pf-family :is(h1, .pf-heading h2, .pf-source > h2) {
   font-size: clamp(2.2rem, 4vw, 3.8rem);
 }
 .pf-family h2 {
@@ -115,6 +115,8 @@
   gap: 0.6rem;
 }
 .pf-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: clamp(1rem, 3vw, 2rem);
   margin: 1.7rem 0 2.4rem;
 }
@@ -182,7 +184,7 @@
   margin-top: 1.8rem;
   border-top: 1px solid var(--line);
 }
-.pf-household .pf-list + h2 {
+.pf-household .pf-list + :is(h2, h3) {
   margin-top: 1.8rem;
 }
 .pf-household .pf-bio {
@@ -192,7 +194,7 @@
 }
 .pf-facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: 0.5rem 2rem;
   padding-bottom: 0.6rem;
 }
@@ -278,7 +280,7 @@
   border: 3px solid var(--green);
   border-radius: 50%;
 }
-.pf-timeline h3 {
+.pf-timeline li :is(h3, h4) {
   margin: 0.25rem 0;
   font-size: 1.6rem;
 }
@@ -312,7 +314,7 @@
   padding: clamp(1rem, 4vw, 2rem);
   margin-block: 1rem;
 }
-.pf-transcription :is(h2, h3) {
+.pf-transcription :is(h2, h3, h4) {
   margin-top: 0;
   font-size: 1.35rem;
 }
@@ -341,6 +343,7 @@
 }
 .pf-switch {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.2rem;
   padding: 0.25rem;
   border-radius: 0.7rem;
@@ -375,9 +378,14 @@
 .pf-viewport:focus-visible {
   outline-offset: -3px;
 }
-.pf-diagram {
+.pf-chart-space {
   width: max-content;
   margin-inline: auto;
+  overflow: clip;
+}
+.pf-diagram {
+  width: max-content;
+  transform-origin: top left;
   padding: 1.7rem;
   --pf-gap: 1.8rem;
 }
@@ -426,14 +434,15 @@
   background: var(--pf-panel);
   border: 1px solid var(--line);
   border-radius: 0.8rem;
-  box-shadow: 0 2px 6px #00000008;
+  box-shadow: 0 2px 6px var(--shadow);
 }
 .pf-diagram .pf-node {
   width: 17rem;
 }
 .pf-node:target,
 .pf-node:focus-within {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .pf-node.pf-focus-node {
   background: var(--pf-tint);
@@ -469,7 +478,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 0.75rem;
 }
-.pf-generation h2 {
+.pf-family .pf-generation :is(h2, h3) {
   margin-block: 1.8rem 1rem;
   font-size: 1.35rem;
 }
@@ -478,7 +487,7 @@
   align-items: center;
   gap: 0.75rem;
   background: var(--pf-panel);
-  border: 1px solid var(--pf-edge);
+  border: 1px solid var(--field-border);
   border-radius: 0.6rem;
   padding: 0 1rem;
   margin: 1rem 0;
@@ -491,10 +500,13 @@
   background: transparent;
 }
 .pf-kin-search:focus-within {
-  outline: 2px solid var(--green);
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--paper);
 }
 .pf-kin-search input:focus {
   outline: none;
+  box-shadow: none;
 }
 .pf-kin ol {
   list-style: decimal;
@@ -515,6 +527,101 @@
 .pf-family .pf-small {
   display: none;
 }
+
+.pf-pedigree .pf-toolbar {
+  margin-bottom: 0.6rem;
+}
+.pf-pedigree .pf-toolbar :is(h2, h3) {
+  margin: 0;
+}
+.pf-pedigree select {
+  background: var(--pf-panel);
+  color: var(--ink);
+  padding: 0.5rem;
+  border: 1px solid var(--field-border);
+  min-height: 44px;
+  border-radius: 0.4rem;
+}
+.pf-pedigree section :is(h3, h4) {
+  margin-top: 1.8rem;
+  font-size: 1.6rem;
+}
+.pf-pedigree ol {
+  list-style: decimal;
+  margin-left: 2rem;
+}
+.pf-pedigree li {
+  padding: 0.85rem 0 0.85rem 0.5rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 5rem;
+}
+.pf-pedigree li::marker {
+  color: var(--green);
+  font-weight: 600;
+}
+.pf-pedigree li > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem 1rem;
+}
+.pf-pedigree small {
+  display: block;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.pf-fan {
+  max-width: 70rem;
+  margin: 1.5rem auto;
+  overflow: auto;
+  text-align: center;
+}
+.pf-fan svg {
+  width: 100%;
+  min-width: 39rem;
+  display: block;
+  max-width: none;
+}
+.pf-ring-5 text {
+  font-size: 13px;
+}
+.pf-fan p {
+  position: sticky;
+  left: 0;
+  padding: 0.45rem;
+}
+.pf-wedge path {
+  fill: var(--pf-tint);
+  stroke: var(--paper);
+  stroke-width: 3px;
+}
+.pf-wedge text {
+  fill: var(--ink);
+  font-size: 16px;
+}
+.pf-wedge:is(.pf-ring-3, .pf-ring-5) path {
+  fill: color-mix(in srgb, var(--green) 17%, var(--paper));
+}
+.pf-wedge:is(.pf-active, :focus, :hover) path {
+  fill: var(--green);
+}
+.pf-wedge:focus-visible > path {
+  stroke: var(--focus);
+  stroke-width: 7px;
+  paint-order: stroke;
+}
+.pf-wedge:is(.pf-active, :focus, :hover) text {
+  fill: white;
+}
+
+.pf-file {
+  margin-block: 0.8rem;
+}
+.pf-heading > div,
+.pf-meta > span,
+.pf-facts > dd {
+  min-width: 0;
+}
+
 @media (max-width: 850px) {
   .pf-household,
   .pf-with-source {
@@ -542,6 +649,18 @@
     padding-bottom: 0.65rem;
   }
 }
+
+@media (max-width: 640px) {
+  .pf-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .pf-pedigree li > div {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 560px) {
   .pf-family {
     padding-top: 0.5rem;
@@ -587,6 +706,36 @@
     gap: 0.65rem;
   }
 }
+
+@media (max-width: 440px) {
+  .pf-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+  .pf-pedigree ol {
+    margin-left: 1.3rem;
+  }
+  .pf-family .pf-action {
+    max-width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .pf-kin-search:focus-within,
+  .pf-node:target,
+  .pf-node:focus-within {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+  .pf-switch button[aria-pressed='true'] {
+    color: HighlightText;
+    background: Highlight;
+  }
+  .pf-wedge:focus-visible > path {
+    stroke: Highlight;
+  }
+}
+
 @media print {
   .pf-family {
     color: black;
@@ -600,7 +749,7 @@
   .pf-family .pf-small {
     display: block;
   }
-  .pf-family :is(h2, h3, dt) {
+  .pf-family :is(h2, h3, h4, dt) {
     break-after: avoid;
   }
   .pf-family :is(li, .pf-node, .pf-person-link, .pf-document, .pf-transcription) {

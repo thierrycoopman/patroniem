@@ -293,6 +293,11 @@ export const workshop = {
     EMIG: 'Emigratie',
     IMMI: 'Immigratie',
     ADOP: 'Adoptie',
+    CENS: 'Volkstelling',
+    FACT: 'Feit',
+    WILL: 'Testament',
+    PROB: 'Afwikkeling van nalatenschap',
+    ENGA: 'Verloving',
     EVEN: 'Gebeurtenis',
   },
   // Months and qualifiers of a GEDCOM date, by keyword.

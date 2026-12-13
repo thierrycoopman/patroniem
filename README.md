@@ -17,13 +17,13 @@ A visitor can start with a grandparent’s name, follow a branch to another town
 
 ## What you can do
 
-| Task | How Patroniem helps |
-| --- | --- |
-| **Explore a family** | Search by name, place or period. Compare namesakes, trace relationships and switch between family trees, pedigree charts and fan charts. |
-| **Document your research** | Connect people and events to sources. Keep multiple scans together, such as the front and back of a memorial card. |
-| **Tell the family’s story** | Write illustrated articles and build pages with interactive trees, family branches and collections. Choose a theme and arrange the navigation without editing code. |
-| **Review before publishing** | Save drafts, inspect the visitor view and restore earlier revisions. Living people and people whose living status is unknown stay private. |
-| **Keep a portable copy** | Export the saved draft, YAML settings, Markdown articles and linked media in a ZIP file. Installations with a private GEDCOM archive also include the original file. |
+| Task                         | How Patroniem helps                                                                                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Explore a family**         | Search by name, place or period. Compare namesakes, trace relationships and switch between family trees, pedigree charts and fan charts.                             |
+| **Document your research**   | Connect people and events to sources. Keep multiple scans together, such as the front and back of a memorial card.                                                   |
+| **Tell the family’s story**  | Write illustrated articles and build pages with interactive trees, family branches and collections. Choose a theme and arrange the navigation without editing code.  |
+| **Review before publishing** | Save drafts, inspect the visitor view and restore earlier revisions. Living people and people whose living status is unknown stay private.                           |
+| **Keep a portable copy**     | Export the saved draft, YAML settings, Markdown articles and linked media in a ZIP file. Installations with a private GEDCOM archive also include the original file. |
 
 ## Try the preview
 
@@ -34,6 +34,8 @@ npm ci
 npm run build
 npm start
 ```
+
+The local Node adapter is for preview. Cloudflare Pages with Access is the supported production deployment. [Hosting runbook](docs/architecture/hosting.md)
 
 Open [the family website](http://127.0.0.1:4173/) or go straight to [an interactive tree](http://127.0.0.1:4173/stamboom/marie). The sample family is fictional and the period illustrations are AI-generated.
 
@@ -52,12 +54,14 @@ For command-line usage, run `npm run gedcom -- --help`. See the [format referenc
 
 ## Manage a family site
 
-| In administration | What you can change |
-| --- | --- |
-| **Website** | Set the family name, theme, pages, menu and branches. A person can belong to several branches. Choosing a starting person does not assign descendants automatically. |
-| **Verhalen** | Write articles or exchange [Markdown files with YAML metadata](examples/site/article.md). Review imported text before approving it. |
-| **Foto’s en documenten** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page. |
-| **Reservekopie** | Download a private, unencrypted archive of the saved draft. Store it securely and keep independent backups of the database and original files. |
+| In administration        | What you can change                                                                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Website**              | Set the family name, theme, pages, menu and branches. A person can belong to several branches. Choosing a starting person does not assign descendants automatically. |
+| **Verhalen**             | Write articles or exchange [Markdown files with YAML metadata](examples/site/article.md). Review imported text before approving it.                                  |
+| **Foto’s en documenten** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page.                                         |
+| **Reservekopie**         | Download a private, unencrypted archive of the saved draft. Store it securely and keep independent backups of the database and original files.                       |
+
+Editors prepare drafts and can tighten privacy restrictions. Administrators publish and restore revisions. Approving material updates the draft, and **Meteen offline halen** removes an existing publication and its affected media immediately. [Publication and configuration](docs/architecture/configuration.md#publication-and-withdrawal)
 
 The editor uses the same [configuration model](docs/architecture/configuration.md) as the [example site](examples/site/site.yaml) and [import profile](examples/site/import.yaml). See the [site schema](schemas/site.v1.schema.json) for supported settings.
 
@@ -65,26 +69,33 @@ The editor uses the same [configuration model](docs/architecture/configuration.m
 
 Use `npm run dev` for live editing. The local server stores its database in `.local/preview.sqlite` and uploaded files in `.local/media/`.
 
-| Code | Responsibility |
-| --- | --- |
-| [Family explorer](src/family) | Profiles, relationships, timelines and charts |
-| [Administration](src/admin) | Editorial tools, import review, publication and the user guide |
-| [GEDCOM workshop](src/workshop) | File parsing, comparison, conversion and the [library entry point](src/workshop/index.ts) |
-| [Server](server) | API, visibility rules, local SQLite storage and fictional sample data |
-| [Cloudflare adapter](functions/api) | Pages Functions, D1 and R2 |
-| [Schemas](schemas) and [examples](examples/site) | Portable configuration and article formats |
+| Code                                             | Responsibility                                                                            |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| [Family explorer](src/family)                    | Profiles, relationships, timelines and charts                                             |
+| [Administration](src/admin)                      | Editorial tools, import review, publication and the user guide                            |
+| [GEDCOM workshop](src/workshop)                  | File parsing, comparison, conversion and the [library entry point](src/workshop/index.ts) |
+| [Server](server)                                 | API, visibility rules, local SQLite storage and fictional sample data                     |
+| [Cloudflare adapter](functions/api)              | Pages Functions, D1 and R2                                                                |
+| [Schemas](schemas) and [examples](examples/site) | Portable configuration and article formats                                                |
 
-Run the following checks before submitting changes. The example validator requires [uv](https://docs.astral.sh/uv/).
+From a clean checkout, install dependencies and Chromium, then run the checks. The example validator requires [uv](https://docs.astral.sh/uv/).
 
 ```sh
+npm ci
+npx playwright install chromium
+npm run format:check
+npm run lint
 npm run check
 npm test
 npm run build
 uv run scripts/check-examples.py
 npm run test:e2e
+node scripts/bench-50k.ts
+npm audit --audit-level=high
+git diff --check
 ```
 
-`npm run test:e2e` runs the Playwright suite against the built preview (run `npx playwright install chromium` once if Chromium is not installed locally).
+Playwright uses the built site and fictional data. CI installs Chromium with its system dependencies. The release rehearsal repeats the browser suite with `npm run test:e2e -- --repeat-each=2`.
 
 The [roadmap](docs/roadmap.md) distinguishes planned work from the current preview. Design notes cover the [visitor and editor experience](docs/design/experience.md), [themes](docs/design/themes.md) and [GEDCOM architecture](docs/architecture/gedcom.md).
 
@@ -92,6 +103,6 @@ The [roadmap](docs/roadmap.md) distinguishes planned work from the current previ
 
 **Human-authored, AI-implemented.** Human maintainers define the product, review changes and decide what ships. AI agents assist with research, documentation and implementation.
 
-Read the [contribution guide](CONTRIBUTING.md) and [instructions for agents](AGENTS.md). Use fictional examples in public discussions and tests. [Report security or privacy concerns privately](SECURITY.md).
+Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [instructions for agents](AGENTS.md). Use fictional examples in public discussions and tests. [Report security or privacy concerns privately](SECURITY.md).
 
 Patroniem is released under the [MIT License](LICENSE).

@@ -10,7 +10,7 @@ interface Options {
   waitUntil: (p: Promise<void>) => void
 }
 
-type Role = 'admin' | 'reader' | 'guest'
+type Identity = { email: string; role: 'admin' | 'reader' }
 const minute = 60_000
 const day = 24 * 60 * minute
 const cookie = '__Host-patroniem'
@@ -129,7 +129,11 @@ function success(value: string) {
   )
 }
 
-export async function auth(request: Request, db: AuthDB, options: Options): Promise<Response | Role> {
+export async function auth(
+  request: Request,
+  db: AuthDB,
+  options: Options,
+): Promise<Response | Identity | null> {
   const url = new URL(request.url)
   const path = url.pathname
   const method = request.method
@@ -137,7 +141,7 @@ export async function auth(request: Request, db: AuthDB, options: Options): Prom
   if (
     url.protocol !== 'https:' ||
     url.origin !== options.origin ||
-    (method !== 'GET' && request.headers.get('Origin') !== options.origin)
+    (method !== 'GET' && method !== 'HEAD' && request.headers.get('Origin') !== options.origin)
   )
     return fail(403)
 
@@ -173,15 +177,17 @@ export async function auth(request: Request, db: AuthDB, options: Options): Prom
     return success('')
   }
   const session = hash
-    ? await db.first<{ role: Role }>(
-        `SELECT u.role FROM users u JOIN sessions s ON u.email=s.email
+    ? await db.first<Identity>(
+        `SELECT u.email,u.role FROM users u JOIN sessions s ON u.email=s.email
      WHERE s.digest=? AND s.expires>? AND u.status='active'`,
         hash,
         Date.now(),
       )
     : null
-  const role = session?.role ?? 'guest'
-  if (path !== '/api/session') return role
-  if (method !== 'GET') return fail(405)
-  return Response.json({ authenticated: role !== 'guest', role, local: false, magic: true }, { headers })
+  if (path !== '/api/session') return session && { email: session.email, role: session.role }
+  if (method !== 'GET' && method !== 'HEAD') return fail(405)
+  return Response.json(
+    { authenticated: !!session, role: session?.role ?? 'guest', local: false, magic: true },
+    { headers },
+  )
 }

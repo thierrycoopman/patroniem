@@ -6,7 +6,7 @@ Read [README.md](README.md), [docs/roadmap.md](docs/roadmap.md), and [CONTRIBUTI
 
 ## Product, privacy and domain rules
 
-- **Language and copy**: Use English for project documentation, issues, pull requests, and code identifiers. Write interface copy in clear, everyday language. The current UI locale is Dutch; keep translatable strings in the locale catalogue (`src/nl.ts`).
+- **Language and copy**: Use English for project documentation, issues, pull requests, and code identifiers. Write interface copy in clear, everyday language. The current UI locale is Dutch; keep translatable strings in the locale catalogue (`src/locales/nl/`).
 - **Original product design**: Design from Patroniem’s visitor and editor journeys and theme brief. Keep product comparisons in `docs/research/`. Create original navigation, page compositions, labels, and components. Keep installation-specific adapters and mappings in the operator’s private workspace.
 - **Fictional data only**: Never use real people or private family records. Keep GEDCOM exports, database dumps, scans, production configuration, logs, credentials, and identifiable screenshots out of Git, CI, GitHub issues, pull requests, and agent prompts. Never search parent directories for test data.
 - **GEDCOM integrity**: Keep the GEDCOM codec (`src/workshop/`) independent of storage, UI, and hosting. Preserve raw evidence, provenance, uncertainty, and restrictions. Report conversion losses. Never merge records by name or document-local ID alone.
@@ -46,12 +46,12 @@ Agents should proactively track scoped bugs, feature requests, GEDCOM edge cases
 5. **Match repository issue templates and labels**:
    Inspect available labels with `gh label list -R thierrycoopman/patroniem`, always apply `triage` to new issues, and apply `needs-human-decision` (plus `blocked` when work cannot continue) for product, privacy policy, schema migration, or release decisions:
 
-   | Kind | Title prefix | Template | Required labels |
-   | --- | --- | --- | --- |
-   | Bug report | `[Bug]: <summary>` | `.github/ISSUE_TEMPLATE/bug_report.yml` | `bug`, `triage`, `<area:*>` (+ `privacy` / `accessibility` if applicable) |
-   | Feature request | `[Feature]: <summary>` | `.github/ISSUE_TEMPLATE/feature_request.yml` | `enhancement`, `triage`, `<area:*>` |
-   | GEDCOM issue | `[GEDCOM]: <summary>` | `.github/ISSUE_TEMPLATE/gedcom_issue.yml` | `bug`, `area: gedcom`, `triage` |
-   | Engineering / Docs / CI task | `[Task]: <summary>` | `.github/ISSUE_TEMPLATE/task.yml` | `triage`, `<documentation\|maintenance\|accessibility\|security\|privacy>`, `<area:*>` |
+   | Kind                         | Title prefix           | Template                                     | Required labels                                                                        |
+   | ---------------------------- | ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
+   | Bug report                   | `[Bug]: <summary>`     | `.github/ISSUE_TEMPLATE/bug_report.yml`      | `bug`, `triage`, `<area:*>` (+ `privacy` / `accessibility` if applicable)              |
+   | Feature request              | `[Feature]: <summary>` | `.github/ISSUE_TEMPLATE/feature_request.yml` | `enhancement`, `triage`, `<area:*>`                                                    |
+   | GEDCOM issue                 | `[GEDCOM]: <summary>`  | `.github/ISSUE_TEMPLATE/gedcom_issue.yml`    | `bug`, `area: gedcom`, `triage`                                                        |
+   | Engineering / Docs / CI task | `[Task]: <summary>`    | `.github/ISSUE_TEMPLATE/task.yml`            | `triage`, `<documentation\|maintenance\|accessibility\|security\|privacy>`, `<area:*>` |
 
    Area labels: `area: family-explorer`, `area: admin-cms`, `area: gedcom`, `area: hosting`, `area: schemas`, `area: ci`, `area: i18n`.
 
@@ -83,16 +83,22 @@ Agents should proactively track scoped bugs, feature requests, GEDCOM edge cases
 
 ## Verification before pushing
 
-Run the checks relevant to your changes (all checks are required before a PR is ready for review):
+Install dependencies and Chromium as described in the [development guide](README.md#development). Run from the repository root with fictional data.
 
 ```sh
+npm run format:check
+npm run lint
 npm run check
 npm test
 npm run build
 uv run scripts/check-examples.py
-npm run test:e2e   # required when touching UI, routing, server, privacy, or workshop
+npm run test:e2e
+node scripts/bench-50k.ts
+npm audit --audit-level=high
 git diff --check
 ```
+
+For release changes, repeat the browser suite with `npm run test:e2e -- --repeat-each=2`. Rehearse hosting and data changes on isolated staging with fictional fixtures. [Hosting runbook](docs/architecture/hosting.md)
 
 Inspect `git status` and `git diff --cached` before committing to confirm no private files, credentials, or unintended `.local/` artifacts are included. In your summary and PR description, state **exactly** what was executed and passed, what was skipped (and why), and what remains a proposal.
 

@@ -1,3 +1,6 @@
+import type { Actor } from './api.ts'
+import { errorResponse, privateHeaders, readObject } from './http.ts'
+import type { Sql } from './sql.ts'
 import { auth, normalizeEmail, type AuthDB } from './auth.ts'
 
 export async function membership(
@@ -6,19 +9,21 @@ export async function membership(
   options: Parameters<typeof auth>[2] & { access: string; archive?: boolean },
 ) {
   const url = new URL(request.url)
-  const headers = { 'Cache-Control': 'private, no-store' }
+  const headers = privateHeaders
   const fail = (status: number) => new Response(null, { status, headers })
   const json = (data: unknown) => Response.json(data, { headers })
   if (
     url.origin !== options.origin ||
     !['public', 'invite-only'].includes(options.access) ||
-    (request.method !== 'GET' && request.headers.get('Origin') !== options.origin)
+    (request.method !== 'GET' &&
+      request.method !== 'HEAD' &&
+      request.headers.get('Origin') !== options.origin)
   )
     return fail(403)
   const result = await auth(request, db, options)
   const path = url.pathname
   if (result instanceof Response) {
-    if (path === '/api/session' && request.method === 'GET' && result.ok) {
+    if (path === '/api/session' && ['GET', 'HEAD'].includes(request.method) && result.ok) {
       const session = (await result.json()) as { role: string }
       return json({
         ...session,
@@ -28,17 +33,17 @@ export async function membership(
     }
     return result
   }
-  if (result === 'guest' && options.access === 'invite-only') return fail(401)
-  if (!path.startsWith('/api/users')) return result === 'admin'
-  if (result !== 'admin') return fail(403)
+  if (!result && options.access === 'invite-only') return fail(401)
+  const actor: Actor | undefined =
+    result?.role === 'admin' ? { email: result.email, role: 'admin' } : undefined
+  if (path !== '/api/users' && !path.startsWith('/api/users/')) return { actor }
+  if (!actor) return fail(403)
   if (path === '/api/users' && request.method === 'GET') {
     return json({ users: await db.all('SELECT email,role,status FROM users ORDER BY email') })
   }
   if (request.method !== 'POST' || !request.headers.get('Content-Type')?.startsWith('application/json'))
     return fail(400)
-  const raw = await request.text()
-  if (raw.length > 70000) return fail(413)
-  const body = JSON.parse(raw) as { email?: string; text?: string; mode?: string }
+  const body = await readObject(request, 70000)
   if (path === '/api/users/disable' && typeof body.email === 'string') {
     const changed = await db.run(
       "UPDATE users SET status='disabled' WHERE email=? AND role='reader'",
@@ -49,7 +54,7 @@ export async function membership(
   if (
     path !== '/api/users/bulk' ||
     typeof body.text !== 'string' ||
-    !['preview', 'commit'].includes(body.mode ?? '')
+    (body.mode !== 'preview' && body.mode !== 'commit')
   )
     return fail(400)
   if (new TextEncoder().encode(body.text).length > 32768) return fail(413)
@@ -92,4 +97,29 @@ export async function membership(
       row.status = inserted.has(row.email) ? 'added' : (statuses.get(row.email) ?? 'new')
   }
   return json({ rows })
+}
+
+export async function membershipRoute(request: Request, sql: Sql, options: Parameters<typeof membership>[2]) {
+  try {
+    const result = await membership(
+      request,
+      {
+        all: (text, ...parameters) => sql.all({ text, parameters }),
+        first: async <T>(text: string, ...parameters: (string | number)[]) =>
+          (await sql.first<T>({ text, parameters })) ?? null,
+        run: (text, ...parameters) => sql.run({ text, parameters }),
+      },
+      options,
+    )
+    if (!(result instanceof Response)) return result
+    const headers = new Headers(privateHeaders)
+    result.headers.forEach((value, name) => headers.set(name, value))
+    if (request.method === 'HEAD') {
+      await result.body?.cancel()
+      return new Response(null, { status: result.status, headers })
+    }
+    return new Response(result.body, { status: result.status, headers })
+  } catch (error) {
+    return errorResponse(error)
+  }
 }

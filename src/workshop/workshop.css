@@ -41,11 +41,11 @@
 .wk svg {
   flex: none;
 }
-.wk button:not(:disabled),
+.wk button:not(:disabled, [aria-disabled='true']),
 .wk summary {
   cursor: pointer;
 }
-.wk button:disabled {
+.wk button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: default;
 }
@@ -131,6 +131,8 @@
   gap: 0.25rem;
 }
 .wk-work nav button {
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   gap: 0.6rem;
   align-items: center;
@@ -305,17 +307,34 @@
 .wk .wk-work:has(.research) > nav button {
   width: auto;
 }
-.research .pf-tools,
-.research .pf-screen.pf-tools {
-  display: none;
-}
 .research .resultlist a {
   color: var(--ink);
 }
 
-.wk label small {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
-  margin-top: 4px;
+.wk .wk-status:empty {
+  margin: 0;
+  padding: 0;
+}
+.wk-split-field {
+  margin-bottom: 0.8rem;
+}
+.wk .wk-split-field label.wk-check {
+  margin-bottom: 0;
+}
+.wk-split-field details {
+  margin-inline-start: 1.8rem;
+}
+.wk-split-field summary {
+  font-size: 0.88em;
+}
+@media print {
+  .wk:has(.research) > :is(h1, .wk-lead, .wk-bar, .wk-status),
+  .wk .wk-work:has(.research) > nav,
+  .research > .wk-actions {
+    display: none;
+  }
+  .wk:has(.research),
+  .wk .wk-work:has(.research) .wk-content {
+    padding: 0;
+  }
 }

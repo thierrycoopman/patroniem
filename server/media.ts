@@ -1,78 +1,60 @@
-import { server } from '../src/locale/nl/server.ts'
-import type { Store } from './api.ts'
-import { project } from './publication.ts'
+import { serverText } from './nl.ts'
+import { sha256Hex } from '../src/shared/hash.ts'
+import { maxMediaBytes, mediaExtension, mediaTypes } from '../src/shared/media.ts'
+import { safeMediaKey } from '../src/shared/urls.ts'
+import { errorResponse, methodNotAllowed, privateHeaders, readBody, reply } from './http.ts'
 
 export interface MediaStore {
   get(key: string): Promise<Uint8Array | ReadableStream | null>
-  put(key: string, bytes: Uint8Array): Promise<void>
+  put(key: string, bytes: Uint8Array<ArrayBuffer>): Promise<void>
 }
-const formats = {
-  jpg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-  pdf: 'application/pdf',
+interface PublicMedia {
+  isPublicMedia(key: string): Promise<boolean>
 }
-export function extension(bytes: Uint8Array) {
-  const head = String.fromCharCode(...bytes.slice(0, 12))
-  if (head.startsWith('%PDF-')) return 'pdf'
-  if (head.startsWith('\xff\xd8\xff')) return 'jpg'
-  if (head.startsWith('\x89PNG\r\n\x1a\n')) return 'png'
-  if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') return 'webp'
-}
-export async function media(request: Request, store: Store, admin: boolean, storage?: MediaStore) {
-  const headers = new Headers({
-    'Cache-Control': 'private, no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'none'; sandbox",
-    'Cross-Origin-Resource-Policy': 'same-origin',
-  })
-  const fail = (status = 404, message = server.media.unavailable) =>
-    new Response(message, { status, headers })
-  const key = new URL(request.url).pathname.slice('/api/media/'.length)
-  if (!storage) return fail(503, server.media.notConnected)
-  if (request.method === 'POST' && !key) {
-    if (!admin) return fail(401)
-    const limit = 25 * 1024 * 1024
-    if (!request.body || Number(request.headers.get('content-length')) > limit)
-      return fail(413, server.media.tooLarge)
-    const reader = request.body.getReader()
-    const chunks: Uint8Array[] = []
-    let size = 0
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      size += value.length
-      if (size > limit) {
-        await reader.cancel()
-        return fail(413, server.media.tooLarge)
-      }
-      chunks.push(value)
+export { mediaExtension as extension } from '../src/shared/media.ts'
+
+export async function media(
+  request: Request,
+  store: PublicMedia,
+  authenticated: boolean,
+  storage?: MediaStore,
+) {
+  const path = new URL(request.url).pathname
+  const upload = path === '/api/media/' || path === '/api/media'
+  const headers = {
+    ...privateHeaders,
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
+  }
+  const fail = (status = 404, message = serverText.unavailableMedia) => reply(status, message, headers)
+  if (upload ? request.method !== 'POST' : request.method !== 'GET' && request.method !== 'HEAD')
+    return methodNotAllowed(upload ? ['POST'] : ['GET', 'HEAD'])
+  if (upload && !authenticated) return fail(401)
+  const key = upload ? undefined : safeMediaKey(path)
+  if (!upload && !key) return fail()
+  if (!storage) return fail(503, serverText.noMediaBinding)
+  if (!key) {
+    let bytes: Uint8Array<ArrayBuffer>
+    try {
+      bytes = await readBody(request, maxMediaBytes)
+    } catch (error) {
+      return errorResponse(error)
     }
-    const bytes = new Uint8Array(size)
-    let offset = 0
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset)
-      offset += chunk.length
-    }
-    const ext = extension(bytes)
-    if (!ext) return fail(415, server.media.wrongFormat)
-    const digest = await crypto.subtle.digest('SHA-256', bytes)
-    const id = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('') + '.' + ext
+    const ext = mediaExtension(bytes)
+    if (!ext) return fail(415, serverText.mediaFormat)
+    const id = (await sha256Hex(bytes)) + '.' + ext
     await storage.put(id, bytes)
     return Response.json({ id }, { headers })
   }
-  if (request.method !== 'GET' || !/^[a-f0-9]{64}\.(jpg|webp|png|pdf)$/.test(key)) return fail()
-  if (!admin) {
-    const last = await store.read()
-    if (!last) return fail()
-    const live = last.live === last.id ? last : await store.read(last.live)
-    if (!live || !project(live.data, last.data).sources.some((s) => s.files?.some((f) => f.view === key)))
-      return fail()
-  }
+  if (!authenticated && !(await store.isPublicMedia(key))) return fail()
   const bytes = await storage.get(key)
   if (!bytes) return fail()
-  const ext = key.split('.')[1] as keyof typeof formats
-  headers.set('Content-Type', formats[ext])
-  if (ext === 'pdf') headers.set('Content-Disposition', 'attachment; filename="document.pdf"')
-  return new Response(bytes as BodyInit, { headers })
+  const ext = key.slice(key.lastIndexOf('.') + 1) as keyof typeof mediaTypes
+  const responseHeaders = new Headers(headers)
+  responseHeaders.set('Content-Type', mediaTypes[ext])
+  if (ext === 'pdf') responseHeaders.set('Content-Disposition', 'attachment; filename="document.pdf"')
+  if (request.method === 'HEAD') {
+    if (bytes instanceof ReadableStream) await bytes.cancel()
+    return new Response(null, { headers: responseHeaders })
+  }
+  return new Response(bytes as BodyInit, { headers: responseHeaders })
 }

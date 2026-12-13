@@ -1,26 +1,38 @@
-import { useState } from 'react'
+import * as t from '../locales/index.ts'
+import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Printer } from 'lucide-react'
+import { charts, family } from '../locales/nl/visitor'
 import type { Person } from '../model'
+import { formatNumber } from '../shared/format'
+import { profile } from '../ui/familyPaths'
 import { ancestors, fullName, lifespan, relation, type Ancestor, type Graph } from './graph'
-import { profile } from './common'
-import { t } from '../locale/index.ts'
 
-const innerRadius = 104
-const band = 116
+const titles = [
+  charts.start,
+  charts.parents,
+  charts.grandparents,
+  charts.greatGrandparents,
+  charts.secondGreatGrandparents,
+]
+const innerRadius = 108
+const band = 128
 
 function point(angle: number, radius: number) {
   return [Math.cos(angle) * radius, -Math.sin(angle) * radius].join(' ')
 }
 
-function Fan({ rows, generations }: { rows: Ancestor[]; generations: number }) {
-  const outer = innerRadius + (generations - 1) * band + 6
+function Fan({ rows, generations, origin }: { rows: Ancestor[]; generations: number; origin: Person }) {
+  const scope = useId()
+  const outer = innerRadius + (generations - 1) * band + 8
   const [selected, setSelected] = useState(1)
   const focus = rows.find((row) => row.number === selected) ?? rows[0]
+  if (!focus) return null
+  const linkTo = (person: Person) => profile(person) + '?van=' + encodeURIComponent(origin.id)
   return (
     <div className="pf-fan pf-screen">
       <svg
-        viewBox={[-outer, -outer, outer * 2, outer + 22].join(' ')}
+        viewBox={[-outer, -outer, outer * 2, outer + 24].join(' ')}
         role="group"
         aria-label={t.family.pedigree.fanLabel}
       >
@@ -31,6 +43,7 @@ function Fan({ rows, generations }: { rows: Ancestor[]; generations: number }) {
           const mid = (start + end) / 2
           const outerEdge = innerRadius + (generation - 1) * band
           const inner = generation === 1 ? 0 : outerEdge - band
+          const radius = (inner + outerEdge) / 2
           const arc = [
             'M',
             point(start, outerEdge),
@@ -53,42 +66,58 @@ function Fan({ rows, generations }: { rows: Ancestor[]; generations: number }) {
             'Z',
           ].join(' ')
           const angle = 90 - (mid * 180) / Math.PI
-          const maxLength = generation === 5 ? 9 : 16
           const label = fullName(person)
-          const short = label.length > maxLength ? label.slice(0, maxLength - 1) + '…' : label
+          const span = 2 * (radius - 22) * Math.sin(Math.PI / (2 * count)) - 10
+          const outerRing = generation === 5
+          const limit = Math.max(4, Math.min(19, Math.floor(span / (outerRing ? 8 : 10))))
+          const characters = Array.from(label)
+          const short = characters.length > limit ? characters.slice(0, limit - 1).join('') + '…' : label
+          const dates = lifespan(person)
+          const shownDates = dates.length <= limit + 2 ? dates : ''
+          const position = formatNumber(number)
+          const visibleName = [position, short, shownDates].filter(Boolean).join(' ')
+          const accessibleName = [visibleName, short !== label && label, !shownDates && dates]
+            .filter(Boolean)
+            .join(' · ')
+          const clip = scope + '-wedge-' + number
           return (
             <Link
               key={number}
-              to={profile(person) + '?van=' + encodeURIComponent(rows[0].person.id)}
+              to={linkTo(person)}
               onFocus={() => setSelected(number)}
               onMouseEnter={() => setSelected(number)}
               className={'pf-wedge pf-ring-' + generation + (number === focus.number ? ' pf-active' : '')}
-              aria-label={number + '. ' + label + ' ' + lifespan(person)}
+              aria-label={accessibleName}
             >
-              <title>
-                {number}. {label} {lifespan(person)}
-              </title>
+              <title>{[formatNumber(number), label, dates].filter(Boolean).join(' · ')}</title>
               <path d={arc} />
-              <text
-                transform={'translate(' + point(mid, (inner + outerEdge) / 2) + ') rotate(' + angle + ')'}
-                textAnchor="middle"
-              >
-                <tspan x="0" dy="-16">
-                  {number}
-                </tspan>
-                <tspan x="0" dy="22" fontWeight="600">
-                  {short}
-                </tspan>
-                <tspan x="0" dy="20">
-                  {lifespan(person).length <= 14 ? lifespan(person) : ''}
-                </tspan>
-              </text>
+              <defs>
+                <clipPath id={clip}>
+                  <path d={arc} />
+                </clipPath>
+              </defs>
+              <g clipPath={'url(#' + clip + ')'}>
+                <text
+                  transform={'translate(' + point(mid, radius) + ') rotate(' + angle + ')'}
+                  textAnchor="middle"
+                >
+                  <tspan x="0" dy={outerRing ? '-12' : '-17'}>
+                    {position}
+                  </tspan>{' '}
+                  <tspan x="0" dy={outerRing ? '18' : '22'} fontWeight="600">
+                    {short}
+                  </tspan>{' '}
+                  <tspan x="0" dy={outerRing ? '16' : '20'}>
+                    {shownDates}
+                  </tspan>
+                </text>
+              </g>
             </Link>
           )
         })}
       </svg>
       <p>
-        {focus.number}. <Link to={profile(focus.person)}>{fullName(focus.person)}</Link>{' '}
+        {formatNumber(focus.number)}. <Link to={linkTo(focus.person)}>{fullName(focus.person)}</Link>{' '}
         {lifespan(focus.person)}
       </p>
     </div>
@@ -100,94 +129,98 @@ export function Pedigree({
   graph,
   fan,
   initial,
+  embedded = false,
 }: {
   person: Person
   graph: Graph
   fan: boolean
   initial: number
+  embedded?: boolean
 }) {
   const [depth, setDepth] = useState(Math.max(2, Math.min(5, initial)))
-  const { rows, hasUnnumbered } = ancestors(graph, person, depth)
+  const scope = useId()
+  const prefix = 'kwartier-' + (embedded ? scope + '-' : '')
+  const { rows, hasUnnumbered } = useMemo(() => ancestors(graph, person, depth), [graph, person, depth])
+  const Heading = embedded ? 'h3' : 'h2'
+  const Subheading = embedded ? 'h4' : 'h3'
   return (
     <section className="pf-pedigree">
       <div className="pf-toolbar">
-        <h2>
-          {fan
-            ? t.family.pedigree.fanTitle(fullName(person))
-            : t.family.pedigree.chartTitle(fullName(person))}
-        </h2>
+        <Heading>{charts.title(fan ? charts.pedigreeFan : charts.pedigree, fullName(person))}</Heading>
         <div className="pf-tools pf-screen">
           <label>
             {t.family.pedigree.depth}{' '}
             <select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
               {[2, 3, 4, 5].map((level) => (
                 <option value={level} key={level}>
-                  {level}
+                  {formatNumber(level)}
                 </option>
               ))}
             </select>
           </label>
-          <button className="pf-action" onClick={() => window.print()}>
+          <button type="button" className="pf-action" onClick={() => window.print()}>
             <Printer size={16} />
             {fan ? t.family.pedigree.printFan : t.family.pedigree.printChart}
           </button>
         </div>
       </div>
-      <p className="pf-hint">{t.family.pedigree.hint(fullName(person))}</p>
-      {hasUnnumbered && <p className="pf-hint">{t.family.pedigree.unnumbered}</p>}
-      {fan && <Fan rows={rows} generations={depth} />}
-      {t.family.pedigree.generations.map((title, index) => {
+      <p>{charts.numbering}</p>
+      {hasUnnumbered && <p>{charts.unnumbered}</p>}
+      {fan && <Fan rows={rows} generations={depth} origin={person} />}
+      {titles.map((title, index) => {
         const generation = rows.filter((row) => row.generation === index + 1)
+        if (!generation.length) return null
         return (
-          generation.length > 0 && (
-            <section key={title}>
-              <h3>{title}</h3>
-              <ol>
-                {generation.map(({ number, person: member, child, repeated }) => {
-                  const evidence = graph.sourcesOf(member)
-                  return (
-                    <li key={number} value={number} id={'kwartier-' + number}>
-                      <div>
-                        <span>
-                          <Link to={profile(member) + '?van=' + encodeURIComponent(person.id)}>
-                            {fullName(member)}
-                          </Link>
-                          {child && (
-                            <small>{t.family.relationOf(relation(child, member), fullName(child))}</small>
-                          )}
-                          {repeated && (
-                            <a href={'#kwartier-' + repeated}>{t.family.pedigree.samePerson(repeated)}</a>
-                          )}
-                        </span>
-                        <span>
-                          {(member.birth || member.birthPlace) && (
-                            <small>{t.family.pedigree.born(member.birth, member.birthPlace)}</small>
-                          )}
-                          {(member.death || member.deathPlace) && (
-                            <small>{t.family.pedigree.died(member.death, member.deathPlace)}</small>
-                          )}
-                          {evidence.map((source) => (
-                            <small key={source.id}>
-                              <Link
-                                to={
-                                  '/bron/' +
-                                  encodeURIComponent(source.id) +
-                                  '?van=' +
-                                  encodeURIComponent(member.id)
-                                }
-                              >
-                                {source.title}
-                              </Link>
-                            </small>
-                          ))}
-                        </span>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
-            </section>
-          )
+          <section key={title}>
+            <Subheading>{title}</Subheading>
+            <ol>
+              {generation.map(({ number, person: member, child, repeated }) => {
+                const evidence = graph.sourcesOf(member)
+                return (
+                  <li key={number} value={number} id={prefix + number} tabIndex={-1}>
+                    <div>
+                      <span>
+                        <Link to={profile(member) + '?van=' + encodeURIComponent(person.id)}>
+                          {fullName(member)}
+                        </Link>
+                        {child && (
+                          <small>{charts.memberRelation(relation(child, member), fullName(child))}</small>
+                        )}
+                        {repeated && <a href={'#' + prefix + repeated}>{charts.repeatedNumber(repeated)}</a>}
+                      </span>
+                      <span>
+                        {(member.birth || member.birthPlace) && (
+                          <small>
+                            {[family.born, member.birth, member.birthPlace].filter(Boolean).join(' ')}
+                          </small>
+                        )}
+                        {(member.death || member.deathPlace) && (
+                          <small>
+                            {[family.deceased, member.death, member.deathPlace].filter(Boolean).join(' ')}
+                          </small>
+                        )}
+                        {evidence.map((source) => (
+                          <small key={source.id}>
+                            <Link
+                              to={
+                                '/bron/' +
+                                encodeURIComponent(source.id) +
+                                '?van=' +
+                                encodeURIComponent(member.id)
+                              }
+                            >
+                              {source.title}
+                            </Link>
+                          </small>
+                        ))}
+                        <small className="pf-print-only">{family.sourceCount(evidence.length)}</small>
+                      </span>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
         )
       })}
     </section>

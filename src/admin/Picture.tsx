@@ -1,45 +1,54 @@
-import { useState } from 'react'
-import { t } from '../locale/index.ts'
+import { useRef, useState } from 'react'
+import { mediaText as text } from '../locales/nl/admin'
+import { safeImageUrl } from '../shared/urls'
+import { imageTypes, resizedImage, upload } from './media'
 
 export function Picture({
   value,
   change,
-  label = t.admin.picture.label,
-  hint,
+  loading,
+  setLoading,
 }: {
   value?: string
   change: (image?: string) => void
-  label?: string
-  hint?: string
+  loading: boolean
+  setLoading: (active: boolean) => void
 }) {
   const [message, setMessage] = useState('')
+  const running = useRef(false)
+  const image = safeImageUrl(value)
   async function select(file: File) {
-    if (file.size > 12 * 1024 * 1024 || !['image/png', 'image/webp', 'image/jpeg'].includes(file.type)) {
-      setMessage(t.admin.picture.unusable)
+    if (running.current || loading) return
+    if (file.size > 12 * 1024 * 1024 || !imageTypes.includes(file.type)) {
+      setMessage(text.imageLimit)
       return
     }
+    running.current = true
+    setLoading(true)
+    setMessage('')
     try {
-      const bitmap = await createImageBitmap(file)
-      const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-      bitmap.close()
-      change(canvas.toDataURL('image/webp', 0.84))
-      setMessage('')
-    } catch {
-      setMessage(t.admin.picture.unreadable)
+      let view: Blob
+      try {
+        view = await resizedImage(file, 1400)
+      } catch {
+        throw Error(text.decodeFailed)
+      }
+      change('/api/media/' + (await upload(view)))
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : text.uploadFailed)
+    } finally {
+      running.current = false
+      setLoading(false)
     }
   }
   return (
     <div className="ad-field">
       <label>
-        {value ? t.admin.picture.replace(label) : label}
-        {hint && <small>{hint}</small>}
+        {text.image}
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={imageTypes.join(',')}
+          disabled={loading}
           onChange={(event) => {
             const file = event.target.files?.[0]
             if (file) void select(file)
@@ -48,11 +57,11 @@ export function Picture({
         />
       </label>
       {message && <p role="alert">{message}</p>}
-      {value && (
+      {image && (
         <>
-          <img src={value} alt={t.admin.picture.chosen(label)} style={{ maxHeight: 180 }} />
-          <button type="button" className="ad-link" onClick={() => change()}>
-            {t.admin.picture.remove}
+          <img src={image} alt={text.selectedImage} className="ad-picture" />
+          <button type="button" className="ad-link" disabled={loading} onClick={() => change()}>
+            {text.clearImage}
           </button>
         </>
       )}

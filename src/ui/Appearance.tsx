@@ -1,17 +1,41 @@
 import * as Dialog from '@radix-ui/react-dialog'
+import * as t from '../locales/index.ts'
 import { ALargeSmall, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { t } from '../locale/index.ts'
+import { visitor } from '../locales/nl/visitor'
+import { readSizePreference, type PreferredTheme, type TextSize } from './preferences'
 
-export function Appearance({ onTheme }: { onTheme: (value: string) => void }) {
-  const [size, setSize] = useState(localStorage.getItem('lettergrootte') || '17')
-  const [theme, setTheme] = useState(localStorage.getItem('thema') || '')
+const sizes: ReadonlyArray<[TextSize, string]> = [
+  ['normal', visitor.normalSize],
+  ['large', visitor.largeSize],
+  ['extra-large', visitor.extraLargeSize],
+]
+
+const themes: ReadonlyArray<[PreferredTheme, string]> = [
+  ['', visitor.defaultTheme],
+  ['linde', visitor.lindeTheme],
+  ['inkt', visitor.inktTheme],
+]
+
+export function Appearance({
+  theme,
+  onTheme,
+}: {
+  theme: PreferredTheme
+  onTheme: (value: PreferredTheme) => void
+}) {
+  const [size, setSize] = useState(readSizePreference)
+
   useEffect(() => {
-    document.documentElement.style.fontSize = size + 'px'
-    localStorage.setItem('lettergrootte', size)
-    localStorage.setItem('thema', theme)
-    onTheme(theme)
-  }, [size, theme, onTheme])
+    document.documentElement.dataset.textSize = size
+    try {
+      localStorage.setItem('lettergrootte', size)
+      localStorage.setItem('thema', theme)
+    } catch {
+      // Preferences still apply for the current page.
+    }
+  }, [size, theme])
+
   return (
     <Dialog.Root>
       <Dialog.Trigger
@@ -33,12 +57,8 @@ export function Appearance({ onTheme }: { onTheme: (value: string) => void }) {
           </div>
           <Dialog.Description>{t.site.appearance.description}</Dialog.Description>
           <fieldset>
-            <legend>{t.site.appearance.size}</legend>
-            {[
-              ['17', t.site.appearance.sizeNormal],
-              ['20', t.site.appearance.sizeLarge],
-              ['23', t.site.appearance.sizeExtraLarge],
-            ].map(([value, label]) => (
+            <legend>{visitor.fontSize}</legend>
+            {sizes.map(([value, label]) => (
               <label key={value}>
                 <input
                   type="radio"
@@ -52,19 +72,15 @@ export function Appearance({ onTheme }: { onTheme: (value: string) => void }) {
             ))}
           </fieldset>
           <fieldset>
-            <legend>{t.site.appearance.theme}</legend>
-            {[
-              ['', t.site.appearance.themeDefault],
-              ['linde', t.site.appearance.themeLinde],
-              ['inkt', t.site.appearance.themeInkt],
-            ].map(([value, label]) => (
+            <legend>{visitor.theme}</legend>
+            {themes.map(([value, label]) => (
               <label key={value}>
                 <input
                   type="radio"
                   name="theme"
                   value={value}
                   checked={value === theme}
-                  onChange={() => setTheme(value)}
+                  onChange={() => onTheme(value)}
                 />
                 {label}
               </label>

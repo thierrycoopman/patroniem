@@ -12,3 +12,15 @@ test('database snapshots retain legacy revisions and large Unicode family data',
   }
   await assert.rejects(decodeSnapshot('gzip:AAAA'))
 })
+
+test('both stored and incoming snapshots have a ceiling on actual UTF-8 bytes', async () => {
+  const { gzipSync } = await import('node:zlib')
+  const { snapshotLimit } = await import('./snapshot.ts')
+  const { CapacityError } = await import('./streams.ts')
+  const tooLarge = gzipSync(new Uint8Array(snapshotLimit + 1)).toString('base64')
+  await assert.rejects(decodeSnapshot('gzip:' + tooLarge), CapacityError)
+  const tree = demo()
+  tree.siteYaml = '€'.repeat(Math.ceil(snapshotLimit / 3))
+  await assert.rejects(encodeSnapshot(tree), CapacityError)
+  await assert.rejects(decodeSnapshot(JSON.stringify(tree)), CapacityError)
+})

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { t } from '../locale/index.ts'
+import * as t from '../locales/index.ts'
 
 const copy = t.users
 
@@ -14,9 +14,10 @@ type Row = {
   status: User['status'] | 'new' | 'invalid' | 'duplicate' | 'added'
 }
 
-async function request<T>(path: string, body?: object): Promise<T> {
+async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch('/api/users' + path, {
     cache: 'no-store',
+    signal,
     ...(body && {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -44,19 +45,25 @@ export function Users() {
     if (rows.length) summary.current?.focus()
   }, [rows])
 
-  async function load() {
+  async function load(signal?: AbortSignal) {
     try {
-      const result = await request<{ users: User[] }>('')
+      const result = await request<{ users: User[] }>('', undefined, signal)
+      if (signal?.aborted) return
       setUsers(result.users)
       setListError('')
     } catch {
+      if (signal?.aborted) return
       setUsers(undefined)
       setListError(copy.loadError)
     }
   }
 
   useEffect(() => {
-    void load()
+    const controller = new AbortController()
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) void load(controller.signal)
+    })
+    return () => controller.abort()
   }, [])
 
   async function bulk(mode: 'preview' | 'commit') {

@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { adminCopy as copy } from '../locales/nl/admin'
+import { useId, useState } from 'react'
 import { ArrowDown, ArrowUp, X, Plus } from 'lucide-react'
-import type { Block, Site, Tree } from '../model'
+import type { Block, BlockType, Site, Tree } from '../model'
 import { blocks, personTypes } from '../blocks'
 import { PeoplePicker, Field } from './fields'
+import { ConfirmAction } from './ConfirmDialog'
+import { adminText, settingsText } from '../locales/nl/admin'
 import { ContentBlocks } from '../visitors'
 import { project } from '../../server/publication'
-import { t } from '../locale/index.ts'
+import * as t from '../locales/index.ts'
 
 export function BlockEditor({
   items,
@@ -22,7 +25,9 @@ export function BlockEditor({
 }) {
   const [preview, toggle] = useState(false)
   const [drag, setDrag] = useState<number>()
-  const [type, choose] = useState('text')
+  const [type, choose] = useState<BlockType>('text')
+  const categoryId = useId()
+  const categories = [...new Set(tree.stories.flatMap(({ category }) => (category ? [category] : [])))]
   function choices(key: string) {
     switch (key) {
       case 'story':
@@ -47,6 +52,11 @@ export function BlockEditor({
   const view = preview ? project({ ...tree, site: { ...site, highlights: items } }) : null
   return (
     <div className="block-editor">
+      <datalist id={categoryId}>
+        {categories.map((category) => (
+          <option key={category} value={category} />
+        ))}
+      </datalist>
       {items.map((block, i) => {
         const options = choices(block.type)
         const name = blocks[block.type as keyof typeof blocks]
@@ -87,22 +97,22 @@ export function BlockEditor({
                 >
                   <ArrowDown size={18} /> {t.adminSite.order.down}
                 </button>
-                <button
-                  type="button"
-                  className="ad-link"
-                  aria-label={t.adminSite.blocks.removeLabel(name)}
-                  title={t.adminSite.blocks.removeTitle}
-                  onClick={() => change(items.filter((_, j) => j !== i))}
+                <ConfirmAction
+                  className="ad-icon"
+                  label={name + copy.removeSuffix}
+                  title={settingsText.removeHeading}
+                  description={settingsText.draftOnly}
+                  disabled={!!page && items.length === 1}
+                  onConfirm={() => change(items.filter((_, j) => j !== i))}
                 >
-                  <X size={18} /> {t.adminSite.blocks.remove}
-                </button>
+                  <X size={18} />
+                </ConfirmAction>
               </div>
             </div>
             {personTypes.includes(block.type) ? (
               <PeoplePicker
                 people={tree.people}
-                title={t.adminSite.blocks.person}
-                single
+                title={copy.person}
                 selected={block.ref ? [block.ref] : []}
                 change={(ids) => set(ids.at(-1) ?? '')}
               />
@@ -116,24 +126,24 @@ export function BlockEditor({
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.title}
+                      {'approved' in o && (!o.approved || o.withdrawn) ? ' · ' + adminText.private : ''}
                     </option>
                   ))}
                 </select>
               </label>
             ) : block.type === 'latest' ? (
-              <Field
-                label={t.adminSite.blocks.latestCategory}
-                hint={t.adminSite.blocks.latestCategoryHint}
-                value={block.ref}
-                onChange={set}
-              />
+              <Field label={copy.allStoryCategories} value={block.ref} onChange={set} list={categoryId} />
             ) : null}
           </div>
         )
       })}
       {!items.length && <p>{t.adminSite.blocks.empty}</p>}
       <div className="ad-controls">
-        <select aria-label={t.adminSite.blocks.kind} value={type} onChange={(e) => choose(e.target.value)}>
+        <select
+          aria-label={copy.blockType}
+          value={type}
+          onChange={(e) => choose(e.target.value as BlockType)}
+        >
           {Object.entries(blocks).map(([v, title]) => (
             <option key={v} value={v}>
               {title}

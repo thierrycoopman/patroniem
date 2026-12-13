@@ -48,8 +48,7 @@
             "maxLength": 750
           },
           "root": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,100}$"
+            "$ref": "#/$defs/recordId"
           }
         }
       }
@@ -123,7 +122,8 @@
             }
           }
         ]
-      }
+      },
+      "uniqueItems": true
     },
     "pages": {
       "type": "array",
@@ -245,7 +245,62 @@
           "type": "string",
           "maxLength": 8000
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["text", "quote"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "ref": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["person", "family", "tree", "timeline", "kinship", "source", "story"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "ref": {
+                "$ref": "#/$defs/recordId"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["branch", "collection", "page"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "ref": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "recordId": {
+      "type": "string",
+      "pattern": "^(?![.]{1,2}$)[A-Za-z0-9_@:.-]{1,150}$"
     }
   }
 }

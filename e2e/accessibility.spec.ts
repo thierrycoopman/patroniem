@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { test, expect, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { test, expect } from './fixtures.ts'
 
 // The administrator is older and not technical, and visitors of every age read these pages. These checks keep
 // the WCAG 2.2 AA basics from regressing; docs/design/experience.md lists what still needs a person to test.
-const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const visitor = [
   '/',
   '/zoeken?q=marie',
@@ -44,18 +43,12 @@ async function signIn(page: Page) {
   await expect(page.getByRole('navigation', { name: 'Beheer' })).toBeVisible()
 }
 async function violations(page: Page) {
-  await page.addScriptTag({ content: axe })
-  return page.evaluate(async () => {
-    const run = (window as unknown as { axe: { run: (context: Document, options: object) => Promise<any> } })
-      .axe.run
-    const result = await run(document, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-    })
-    return result.violations.map(
-      (v: { id: string; nodes: { target: string[] }[] }) =>
-        v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).join(', '),
-    )
-  })
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  return result.violations.map(
+    ({ id, nodes }) => id + ': ' + nodes.map(({ target }) => target.join(' ')).join(', '),
+  )
 }
 const widest = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth)
 
@@ -90,6 +83,9 @@ test('every page has its own title and announces itself after navigation', async
   expect(new Set(titles.values()).size).toBe(titles.size)
 
   await page.goto('/')
+  await expect(page.locator('main h1')).toBeVisible()
+  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  if (await menu.isVisible()) await menu.click()
   await page
     .getByRole('navigation', { name: 'Hoofdnavigatie' })
     .getByRole('link', { name: 'Familietakken' })
@@ -153,7 +149,7 @@ for (const [name, width, height] of [
 test('pages reflow at 320 pixels and with the largest reading size', async ({ page }) => {
   test.setTimeout(60_000)
   await page.setViewportSize({ width: 320, height: 600 })
-  await page.addInitScript(() => localStorage.setItem('lettergrootte', '23'))
+  await page.addInitScript(() => localStorage.setItem('lettergrootte', 'extra-large'))
   for (const path of visitor.filter((path) => !path.startsWith('/stamboom'))) {
     await page.goto(path)
     await expect(page.locator('main h1').first()).toBeVisible()

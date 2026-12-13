@@ -28,7 +28,7 @@ pages:
     title: Verhalen
     blocks:
       - type: story
-        ref: het-oude-station
+        ref: article
       - type: collection
         ref: akten
 home:

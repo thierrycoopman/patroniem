@@ -1,7 +1,7 @@
 name: Maintenance, documentation or architecture task
 description: Track a scoped engineering, documentation, accessibility, CI or non-sensitive hardening task.
-title: "[Task]: "
-labels: ["triage"]
+title: '[Task]: '
+labels: ['triage']
 body:
   - type: markdown
     attributes:

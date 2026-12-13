@@ -1,18 +1,26 @@
 import { createRoot } from 'react-dom/client'
 import { TreeDeciduous } from 'lucide-react'
-import '@fontsource-variable/source-serif-4/index.css'
-import '@fontsource-variable/dm-sans/index.css'
+import headingFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?inline'
+import textFont from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?inline'
 import './styles.css'
+import { workshop } from './locales/nl/workshop'
 import Workshop from './workshop/Workshop'
-import { workshop } from './workshop/nl.ts'
+import { readSizePreference, readThemePreference } from './ui/preferences'
+
+document.documentElement.dataset.theme = readThemePreference() || 'linde'
+document.documentElement.dataset.textSize = readSizePreference()
 createRoot(document.getElementById('root')!).render(
   <div className="shell">
+    <style>{`
+      @font-face { font-family: 'Source Serif 4 Variable'; font-weight: 200 900; font-display: swap; src: url(${headingFont}) format('woff2'); }
+      @font-face { font-family: 'DM Sans Variable'; font-weight: 100 1000; font-display: swap; src: url(${textFont}) format('woff2'); }
+    `}</style>
     <header className="mast">
       <div className="wrap">
         <strong className="wordmark">
           <TreeDeciduous /> Patroniem
         </strong>
-        <span>{workshop.offlineTagline}</span>
+        <span>{workshop.offlineTitle}</span>
       </div>
     </header>
     <main className="wrap">

@@ -10,12 +10,12 @@ An administrator adds selected readers. Each reader requests a short-lived sign-
 
 Support two explicit site policies. Preserve today's public behaviour on upgrades. For an invitation-only installation, require a session even for the published tree. Use the same reviewed publication projection in both modes. Signing in never reveals additional facts about living, unknown, withdrawn or restricted people.
 
-| Resource | Public site guest | Invite-only guest | Reader | Administrator |
-| --- | --- | --- | --- | --- |
-| Sign-in, confirmation, session status | Yes | Yes | Yes | Yes |
-| Published tree, approved media, submit correction | Yes | No | Yes | Yes |
-| Drafts, preview, history, editing, publication, inbox | No | No | No | Yes |
-| Private media, workshop API, backups, enabled archive, user management | No | No | No | Yes |
+| Resource                                                               | Public site guest | Invite-only guest | Reader | Administrator |
+| ---------------------------------------------------------------------- | ----------------- | ----------------- | ------ | ------------- |
+| Sign-in, confirmation, session status                                  | Yes               | Yes               | Yes    | Yes           |
+| Published tree, approved media, submit correction                      | Yes               | No                | Yes    | Yes           |
+| Drafts, preview, history, editing, publication, inbox                  | No                | No                | No     | Yes           |
+| Private media, workshop API, backups, enabled archive, user management | No                | No                | No     | Yes           |
 
 Keep the sign-in shell independent of family data. In invite-only mode, resolve the session before fetching the tree in `src/main.tsx`. Gate the corresponding APIs even if the UI is bypassed. Audit static assets and old caches before changing an existing public installation to private. Previously downloaded files cannot be recalled.
 

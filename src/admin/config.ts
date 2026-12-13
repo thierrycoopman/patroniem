@@ -1,65 +1,79 @@
-import Ajv2020 from 'ajv/dist/2020'
-import { isAlias, isMap, isScalar, parseDocument, visit } from 'yaml'
-import articleSchema from '../../schemas/article.v1.schema.json'
-import siteSchema from '../../schemas/site.v1.schema.json'
-import importSchema from '../../schemas/import.v1.schema.json'
-import { admin } from '../locale/nl/admin.ts'
+import { isMap, isSeq, type Document } from 'yaml'
 
-const validator = new Ajv2020({ strict: false })
-const schemas = {
-  article: validator.compile(articleSchema),
-  site: validator.compile(siteSchema),
-  profile: validator.compile(importSchema),
+export { readConfiguration as readYaml } from '../shared/validate.ts'
+
+/** Patch the original AST, preserving the comments and styles of unchanged YAML nodes. */
+export function patchYaml(doc: Document, before: unknown, after: unknown, path: (string | number)[] = []) {
+  if (Object.is(before, after)) return
+  const node = path.length ? doc.getIn(path, true) : doc.contents
+  if (Array.isArray(before) && Array.isArray(after) && isSeq(node)) {
+    const beforeKeys = sequenceKeys(before)
+    const afterKeys = sequenceKeys(after)
+    if (beforeKeys && afterKeys) {
+      const current = new Map(
+        beforeKeys.map((key, index) => [key, { node: node.items[index], value: before[index] }]),
+      )
+      node.items.splice(
+        0,
+        node.items.length,
+        ...afterKeys.map((key, index) => current.get(key)?.node ?? doc.createNode(after[index])),
+      )
+      for (const [index, key] of afterKeys.entries()) {
+        const previous = current.get(key)
+        if (previous) patchYaml(doc, previous.value, after[index], [...path, index])
+      }
+      return
+    }
+    for (let index = 0; index < after.length; index++)
+      patchYaml(doc, before[index], after[index], [...path, index])
+    for (let index = before.length - 1; index >= after.length; index--) doc.deleteIn([...path, index])
+    return
+  }
+  if (record(before) && record(after) && isMap(node)) {
+    for (const key of Object.keys(before)) if (after[key] === undefined) doc.deleteIn([...path, key])
+    for (const [key, value] of Object.entries(after))
+      if (value !== undefined) patchYaml(doc, before[key], value, [...path, key])
+    return
+  }
+  doc.setIn(path, after)
 }
 
-export function readYaml(text: string, type: keyof typeof schemas) {
-  if (text.length > 200_000) throw Error(admin.yaml.tooLong)
-  const document = parseDocument(text, { version: '1.2', uniqueKeys: true, prettyErrors: true })
-  const error = document.errors[0] ?? document.warnings[0]
-  if (error) {
-    const line = error.linePos?.[0].line
-    throw Error(admin.yaml.invalid(line))
+function sequenceKeys(items: unknown[]) {
+  const keys: string[] = []
+  for (const item of items) {
+    if (typeof item === 'string') keys.push('text:' + item)
+    else if (record(item) && typeof item.id === 'string') keys.push('id:' + item.id)
+    else if (record(item) && item.type === 'search') keys.push('home:search')
+    else if (record(item) && item.type === 'collection' && typeof item.collection === 'string')
+      keys.push('home:collection:' + item.collection)
+    else return undefined
   }
-  visit(document, (_, node, path) => {
-    if (!node || typeof node !== 'object') return
-    if (
-      path.length > 40 ||
-      isAlias(node) ||
-      ('tag' in node && node.tag) ||
-      ('anchor' in node && node.anchor)
-    ) {
-      throw Error(admin.yaml.plainValues)
-    }
-    if (
-      isMap(node) &&
-      node.items.some(({ key }) => !isScalar(key) || typeof key.value !== 'string' || key.value === '<<')
-    ) {
-      throw Error(admin.yaml.textKeys)
-    }
-    if (isScalar(node) && typeof node.value === 'number' && !Number.isFinite(node.value)) {
-      throw Error(admin.yaml.finiteNumber)
-    }
-  })
-  const value = document.toJS({ maxAliasCount: 0 })
-  const check = schemas[type]
-  if (!check(value)) {
-    const problem = check.errors?.[0]
-    const path = problem?.instancePath || '/'
-    const detail = problem?.params.additionalProperty ?? problem?.params.missingProperty ?? ''
-    throw Error(admin.yaml.notAllowed(path, detail))
+  return new Set(keys).size === keys.length ? keys : undefined
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function downloadBlob(name: string, blob: Blob) {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = name
+  document.body.append(anchor)
+  try {
+    anchor.click()
+  } finally {
+    anchor.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }
-  return document
 }
 
 export function downloadText(name: string, text: string) {
-  const url = URL.createObjectURL(
+  downloadBlob(
+    name,
     new Blob([text], {
       type: name.endsWith('.md') ? 'text/markdown;charset=utf-8' : 'text/yaml;charset=utf-8',
     }),
   )
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = name
-  anchor.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

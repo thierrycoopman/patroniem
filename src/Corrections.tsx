@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Person, Correction } from './model'
 import { fullName } from './family/graph'
-import { t } from './locale/index.ts'
+import { visitor } from './locales/nl/visitor'
+import { nl } from './nl'
+
+const labels = visitor.correction
+import * as t from './locales/index.ts'
 
 export function Suggestion({ person }: { person: Person }) {
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState(false)
   const [sending, setSending] = useState(false)
+  const submitting = useRef(false)
   return (
     <details className="correction pf-screen">
       <summary>{t.site.corrections.summary}</summary>
@@ -17,19 +22,32 @@ export function Suggestion({ person }: { person: Person }) {
         <form
           onSubmit={async (e) => {
             e.preventDefault()
+            if (submitting.current) return
+            setMessage('')
+            const fields = new FormData(e.currentTarget)
+            const text = String(fields.get('text') || '').trim()
+            if (text.length < 5 || text.length > 1500) {
+              setMessage(labels.invalid)
+              return
+            }
+            submitting.current = true
             setSending(true)
             try {
-              const details = Object.fromEntries(new FormData(e.currentTarget))
               const response = await fetch('/api/corrections', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...details, personId: person.id }),
+                body: JSON.stringify({ text, kind: fields.get('kind'), personId: person.id }),
               })
-              if (!response.ok) throw Error()
+              if (response.status === 400) {
+                setMessage(labels.invalid)
+                return
+              }
+              if (!response.ok) throw new Error(labels.error)
               setSent(true)
             } catch {
               setMessage(t.site.corrections.notSent)
             } finally {
+              submitting.current = false
               setSending(false)
             }
           }}
@@ -66,26 +84,81 @@ export function Suggestion({ person }: { person: Person }) {
 export function Inbox({ people }: { people: Person[] }) {
   const [items, setItems] = useState<Correction[]>()
   const [error, setError] = useState('')
-  async function load(id?: string) {
-    const response = await fetch(
-      '/api/corrections',
-      id ? { method: 'DELETE', body: JSON.stringify({ id }) } : {},
-    )
-    if (!response.ok) {
-      setError(t.site.corrections.inbox.loadFailed)
-      return
+  const [busy, setBusy] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  const deleting = useRef(false)
+
+  const load = useCallback(async (id?: string) => {
+    pending.current?.abort()
+    const controller = new AbortController()
+    pending.current = controller
+    try {
+      const response = await fetch('/api/corrections', {
+        signal: controller.signal,
+        ...(id
+          ? {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id }),
+            }
+          : {}),
+      })
+      if (!response.ok) throw new Error(labels.loadError)
+      const list = (await response.json()) as Correction[]
+      if (!controller.signal.aborted) {
+        setError('')
+        setItems(list)
+      }
+    } catch {
+      if (!controller.signal.aborted) setError(id ? labels.removeError : labels.loadError)
+    } finally {
+      if (pending.current === controller) pending.current = null
     }
-    setItems(await response.json())
-  }
-  useEffect(() => {
-    void load()
   }, [])
+
+  useEffect(() => {
+    const start = new AbortController()
+    queueMicrotask(() => {
+      if (!start.signal.aborted) void load()
+    })
+    return () => {
+      start.abort()
+      pending.current?.abort()
+    }
+  }, [load])
+
+  async function remove(id: string) {
+    if (deleting.current || !window.confirm(labels.confirm)) return
+    deleting.current = true
+    setBusy(true)
+    setError('')
+    try {
+      await load(id)
+    } finally {
+      deleting.current = false
+      setBusy(false)
+    }
+  }
+
   return (
     <>
       <h2>{t.site.corrections.inbox.title}</h2>
       <p>{t.site.corrections.inbox.intro}</p>
       {error && <p role="alert">{error}</p>}
-      {items?.length === 0 && <p className="ad-note">{t.site.corrections.inbox.empty}</p>}
+      {!items && !error && <p role="status">{nl.waiting}</p>}
+      {!items && error && (
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setError('')
+            void load()
+          }}
+        >
+          {visitor.retry}
+        </button>
+      )}
+      {items?.length === 0 && <p>{labels.empty}</p>}
       {items?.map((item) => {
         const person = people.find((p) => p.id === item.personId)
         return (
@@ -97,20 +170,17 @@ export function Inbox({ people }: { people: Person[] }) {
               )}
             </strong>
             <p>
-              {person && (
+              {person ? (
                 <Link to={'/beheer/personen/' + encodeURIComponent(person.id)}>
                   {t.site.corrections.inbox.openPerson(fullName(person))}
                 </Link>
+              ) : (
+                item.personId
               )}
             </p>
             <p>{item.text}</p>
-            <button
-              className="btn"
-              onClick={() => {
-                if (confirm(t.site.corrections.inbox.confirmDone)) void load(item.id)
-              }}
-            >
-              {t.site.corrections.inbox.done}
+            <button type="button" className="btn" disabled={busy} onClick={() => void remove(item.id)}>
+              {labels.delete}
             </button>
           </article>
         )

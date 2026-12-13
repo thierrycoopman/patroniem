@@ -106,7 +106,10 @@ test('links and cookies are hashed, one confirmation wins and logout revokes the
   )
   const cookie = header.split(';')[0]
   assert.equal(sqlite.prepare('SELECT 1 FROM sessions WHERE digest=?').get(cookie.split('=')[1]), undefined)
-  assert.equal(await call('tree', 'GET', undefined, 'lang=nl; ' + cookie), 'reader')
+  assert.deepEqual(await call('tree', 'GET', undefined, 'lang=nl; ' + cookie), {
+    email: 'reader@example.org',
+    role: 'reader',
+  })
   const session = await endpoint('session', 'GET', undefined, cookie)
   assert.deepEqual(await session.json(), { authenticated: true, role: 'reader', local: false, magic: true })
   assert.equal((await endpoint('session', 'POST')).status, 405)
@@ -119,21 +122,24 @@ test('links and cookies are hashed, one confirmation wins and logout revokes the
     (await endpoint('session', 'DELETE', undefined, cookie)).headers.get('Set-Cookie')!,
     /Max-Age=0/,
   )
-  assert.equal(await call('tree', 'GET', undefined, cookie), 'guest')
+  assert.equal(await call('tree', 'GET', undefined, cookie), null)
 })
 
 test('role changes apply immediately and disabled users lose all credentials permanently', async () => {
   const { sqlite, issue, verify, call, request, links } = setup()
   const cookie = (await verify(await issue())).headers.get('Set-Cookie')!.split(';')[0]
   sqlite.exec("UPDATE users SET role='admin'")
-  assert.equal(await call('admin', 'GET', undefined, cookie), 'admin')
+  assert.deepEqual(await call('admin', 'GET', undefined, cookie), {
+    email: 'reader@example.org',
+    role: 'admin',
+  })
   const token = await issue()
   sqlite.exec("UPDATE users SET status='disabled'")
   await request()
   assert.equal(links.length, 2)
   sqlite.exec("UPDATE users SET status='active'")
   assert.equal((await verify(token)).status, 400)
-  assert.equal(await call('admin', 'GET', undefined, cookie), 'guest')
+  assert.equal(await call('admin', 'GET', undefined, cookie), null)
 })
 
 test('expired tokens and sessions are denied before cleanup', async () => {
@@ -143,7 +149,7 @@ test('expired tokens and sessions are denied before cleanup', async () => {
   assert.equal((await verify(token)).status, 400)
   const cookie = (await verify(await issue())).headers.get('Set-Cookie')!.split(';')[0]
   sqlite.exec('UPDATE sessions SET expires=0')
-  assert.equal(await call('tree', 'GET', undefined, cookie), 'guest')
+  assert.equal(await call('tree', 'GET', undefined, cookie), null)
 })
 
 test('a rejected email revokes only the new token and unknown addresses get the same response', async () => {

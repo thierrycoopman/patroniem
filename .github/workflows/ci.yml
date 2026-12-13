@@ -41,6 +41,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check formatting and lint
+        run: |
+          npm run format:check
+          npm run lint
+
       - name: Typecheck
         run: npm run check
 
@@ -55,6 +60,9 @@ jobs:
 
       - name: Smoke-test GEDCOM CLI
         run: npm run gedcom -- --help
+
+      - name: Run the 50,000-person benchmark
+        run: node scripts/bench-50k.ts
 
   schemas:
     name: Schemas & Examples
@@ -109,7 +117,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          forbidden=$(git ls-files | grep -iE '(^|/)(\.local|private|legacy|imports|backups)/|\.(ged|gedcom|gdz|zip|sql|sqlite|sqlite3|db|php)$|(^|/)\.env(\.|$)|(^|/)\.dev\.vars(\.|$)' || true)
+          forbidden=$(git ls-files | grep -vE '^migrations/[0-9]{4}_[a-z0-9_]+[.]sql$' | grep -iE '(^|/)(\.local|private|legacy|imports|backups)/|\.(ged|gedcom|gdz|zip|sql|sqlite|sqlite3|db|php)$|(^|/)\.env(\.|$)|(^|/)\.dev\.vars(\.|$)' || true)
           if [ -n "$forbidden" ]; then
             echo "::error::Forbidden private, archive, or environment files tracked in Git:"
             echo "$forbidden"

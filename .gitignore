@@ -18,3 +18,10 @@ node_modules/
 dist/
 build/
 .DS_Store
+!migrations/*.sql
+playwright-report/
+test-results/
+coverage/
+wrangler.json
+wrangler.jsonc
+wrangler.toml

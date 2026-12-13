@@ -1,17 +1,18 @@
 import { useId, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import type { Person, Tree } from '../model'
-import { t } from '../locale/index.ts'
+import { adminText } from '../locales/nl/admin'
+import { simplify } from '../shared/format'
+import * as t from '../locales/index.ts'
 
 export type Save = (tree: Tree, label: string) => Promise<boolean>
 
 export const individualName = (person: Person) =>
   [person.first, person.last].filter(Boolean).join(' ') || t.admin.nameUnknown
 export const lifetime = (person: Person) => [person.birth || '?', person.death || '?'].join(' – ')
-export const showable = (person: Person) => person.status === 'deceased' && !person.private
+export const showable = (person: Person) =>
+  person.status === 'deceased' && !person.private && !person.withdrawn
 export const uniqueId = () => 'p-' + crypto.randomUUID()
-export const simplify = (value: string) =>
-  value.toLocaleLowerCase('nl').normalize('NFD').replace(/\p{M}/gu, '')
 export function findPeople(people: Person[], query: string) {
   const words = simplify(query).split(/\s+/).filter(Boolean)
   if (!words.length) return people
@@ -35,6 +36,7 @@ type FieldProps = {
   placeholder?: string
   list?: string
   invalid?: boolean
+  error?: string
 }
 export function Field({
   label,
@@ -46,15 +48,17 @@ export function Field({
   placeholder,
   list,
   invalid,
+  error,
 }: FieldProps) {
   const id = useId()
+  const descriptions = [hint && id + '-hint', error && id + '-error'].filter(Boolean).join(' ')
   const shared = {
     id,
     value: value ?? '',
     required,
     placeholder,
     'aria-invalid': invalid || undefined,
-    'aria-describedby': hint ? id + '-hint' : undefined,
+    'aria-describedby': descriptions || undefined,
     onChange: (event: { target: { value: string } }) => onChange(event.target.value),
   }
   return (
@@ -65,6 +69,11 @@ export function Field({
       </label>
       {hint && <small id={id + '-hint'}>{hint}</small>}
       {rows ? <textarea rows={rows} {...shared} /> : <input list={list} {...shared} />}
+      {error && (
+        <small id={id + '-error'} role="alert">
+          {error}
+        </small>
+      )}
     </div>
   )
 }
@@ -127,11 +136,17 @@ export function PeoplePicker({
         return (
           <div key={id} className="ad-paired">
             <span>
-              {name} {person && <small>{lifetime(person)}</small>}
+              {name}{' '}
+              {person && (
+                <small>
+                  {lifetime(person)}{' '}
+                  {!showable(person) && <span className="ad-private">{adminText.private}</span>}
+                </small>
+              )}
             </span>
             <button
               type="button"
-              className="ad-link"
+              className="ad-icon"
               aria-label={t.admin.picker.removeNamed(name)}
               title={t.admin.picker.removeTitle}
               onClick={() => change(selected.filter((other) => other !== id))}
@@ -141,12 +156,7 @@ export function PeoplePicker({
           </div>
         )
       })}
-      <SearchBox
-        label={single && selected.length ? t.admin.picker.chooseOther : t.admin.picker.addSomeone}
-        name={t.admin.picker.searchName(title)}
-        value={query}
-        change={setQuery}
-      />
+      <SearchBox label={adminText.searchPeople(title)} value={query} change={setQuery} />
       {query.trim() && (
         <div className="ad-suggestions">
           {!options.length && <p>{t.admin.picker.nobody}</p>}
@@ -155,11 +165,12 @@ export function PeoplePicker({
               key={p.id}
               type="button"
               onClick={() => {
-                change([...selected, p.id])
+                change(single ? [p.id] : [...selected, p.id])
                 setQuery('')
               }}
             >
-              {[individualName(p), lifetime(p), p.birthPlace].filter(Boolean).join(' · ')}
+              {individualName(p)} · {lifetime(p)} {p.birthPlace}{' '}
+              {!showable(p) && <span className="ad-private">{adminText.private}</span>}
             </button>
           ))}
         </div>
@@ -171,7 +182,7 @@ export function PeoplePicker({
 export function FormActions({
   busy,
   cancel,
-  label = t.common.saveDraft,
+  label = adminText.saveDraft,
   error,
 }: {
   busy: boolean

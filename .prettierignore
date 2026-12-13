@@ -1,0 +1,12 @@
+build/
+dist/
+.local/
+private/
+legacy/
+imports/
+backups/
+.wrangler/
+playwright-report/
+test-results/
+coverage/
+package-lock.json

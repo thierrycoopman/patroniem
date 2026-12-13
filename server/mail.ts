@@ -1,4 +1,4 @@
-import { loginMail } from '../src/locale/nl/login.ts'
+import { loginMail } from '../src/locales/nl/login.ts'
 import { normalizeEmail } from './auth.ts'
 
 export function emailMessage(email: string, link: string, from: string) {

@@ -1,55 +1,81 @@
-# Hosting the preview
+# Hosting Patroniem on Cloudflare Pages
 
-One Pages project per family can track an upstream Git repository. The operator owns the project settings, release policy, data, domains and Access policies in Cloudflare. The repository provides the application, a portable build and a Pages Functions adapter. No CI deploy token or per-installation configuration belongs here.
+Cloudflare Pages with Access is the supported production deployment. The Node 24.2+ adapter uses `node:sqlite` and binds to loopback for local preview with fictional data. Keep that preview on the operator's computer. [Local setup](../../README.md#try-the-preview)
 
-## Git and environments
+## Prepare the project and its environments
 
-Grant the Cloudflare GitHub App access to the selected repository. In Pages use Git integration, the repository root, Node 24, build command `npm run build` and output `dist`. Set the compatibility date in Cloudflare. Use a protected release branch for production. Limit preview builds to a trusted integration branch. Exclude untrusted PRs from data-bearing builds. Protect staging before exposing it. Disable automatic production releases until acceptance. Each instance can independently decide when to promote a reviewed revision.
+1. Grant the Cloudflare GitHub App access to the repository. Create a Pages project with the repository root, Node 24.2 or newer, `npm run build` as the build command and `dist` as the output directory. Set the compatibility date used by the build. Use a protected release branch and restrict data-bearing previews to trusted changes. [Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/) · [Branch controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)
+2. Give production and staging their own D1 databases bound as `DB` and private R2 buckets bound as `MEDIA`. Keep R2 public access disabled. Set bindings in the Pages dashboard, or start with [wrangler.example.jsonc](../../wrangler.example.jsonc) in the operator's private checkout. Replace its example project, database and bucket values. When using Wrangler for deployment, keep preview binding overrides explicit and review the file as the source of truth for Pages configuration. Keep installation settings and credentials out of Git. [Bindings](https://developers.cloudflare.com/pages/functions/bindings/) · [Wrangler configuration](https://developers.cloudflare.com/pages/functions/wrangler-configuration/)
+3. Protect staging before exposing it. Enable the Pages preview Access policy and restrict staging to authorised operators. Apply equivalent protection to any staging custom hostname. That preview policy covers the generated preview URLs. Check the project hostname and custom hostnames separately. Use `DEMO=1` only with isolated fictional data. [Preview deployment access](https://developers.cloudflare.com/pages/configuration/preview-deployments/#customize-preview-deployments-access)
 
-Cloudflare documents a limit of five Pages projects per repository. Use a downstream fork or private mirror when an operator needs an independent release cadence, lacks access to upstream, or reaches the project limit. Keep the fork free of family data. [Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/) · [Multiple projects](https://developers.cloudflare.com/pages/configuration/monorepos/) · [Branch controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)
+Cloudflare documents a limit of five Pages projects per repository. Operators who reach the limit or need an independent release cadence can track a downstream fork or private mirror containing code alone. [Multiple Pages projects](https://developers.cloudflare.com/pages/configuration/monorepos/)
 
-## Preview runtime
+## Apply the D1 migrations
 
-Create a separate D1 database for each environment and bind each as `DB`. Provision the following schema in each database. Set `DEMO=1` only for an isolated fictional preview. The first request will seed that empty database. A missing database or an unseeded production database fails closed.
+Apply all four [versioned migrations](../../migrations) in order on an empty staging database first. For an existing installation, take a private database backup, inspect the migration history, and rehearse the upgrade on an isolated copy. The migrations provision revisions and the correction inbox, archive chunks and manifests, actor attribution, and the public media index and its state. In particular, migration 0003 adds the actor column to existing revisions. Verify that manually managed databases agree with the migration history before applying it.
 
-```sql
-CREATE TABLE IF NOT EXISTS versions (
-  id INTEGER PRIMARY KEY, label TEXT, date TEXT, live INTEGER, data TEXT
-);
-CREATE TABLE IF NOT EXISTS inbox (
-  id TEXT PRIMARY KEY, date TEXT, personId TEXT, kind TEXT, text TEXT
-);
+Use the local command against a configured local binding. For a remote staging rehearsal, replace the example database name with the configured staging database and verify the binding before applying. Select the corresponding Wrangler environment when using a named override. Apply the same migrations to production before promoting the build. [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/) · [Wrangler commands](https://developers.cloudflare.com/d1/cli-commands/)
+
+```sh
+npx wrangler d1 migrations apply DB --local
+npx wrangler d1 migrations apply patroniem-staging --remote
 ```
 
-Use Cloudflare Access for the preview hostname and all administration entry points. Set `ACCESS_ISSUER` to the team's HTTPS origin without a trailing slash, `ACCESS_AUD` to the Access application audience and `ADMIN_EMAILS` to a comma-separated allowlist. The adapter verifies the signed assertion. The local preview login is only in the Node adapter. Verify alternate hostnames, protected API routes and logout on each installation. [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/)
+A missing database or an unseeded production database fails closed. Arrange production's initial approved revision through the operator's private migration process. The demonstration setting seeds a fictional revision when the demo installation is empty.
 
-## Limits before a live family site
+The upgrade preserves a legacy takedown when the latest pre-attribution draft set a live-approved source or story to unapproved. The new draft represents that takedown as a withdrawal. After migration, clearing ordinary approval changes the draft and publication activates it. Use **Meteen offline halen** to withdraw an eligible record from the live tree immediately. R2 guest access uses an index of the resulting public media keys. The first guest media read can rebuild a legacy index, and revision writes update it with the corresponding visibility changes. Existing plain JSON revisions remain readable. The stored compressed representation is capped at 1.8 MB.
 
-The preview uses small JSON revisions with a 1.8 MB D1 guard, a single administrator role and a full public tree response. Large archives need indexed storage, paginated queries, independent media storage, background import processing and tested backups. Images added in the preview are resized derivatives. Retain originals separately. Configure moderation rate limits, disclosure review, retention and editor permissions before collecting real submissions. Complete privacy and restore rehearsals before a domain switch.
+## Configure Access and public routes
 
-## Optional private research archive
+Use a public visitor hostname and a separate staff hostname pointing to the same Pages project. Protect the whole staff hostname with one Access application so its requests carry the same audience across the editor, preview and API paths. Send staff the protected URL for **Beheer**. Guest media reads and correction submissions use the visitor hostname. Staff requests to those same API paths require the signed Access assertion for private reads, uploads and moderation. Keep the staff paths under the Access application so the assertion is available. [Access application paths](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/) · [Access public paths](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#make-specific-paths-public)
 
-For a protected installation, set `PRIVATE_ARCHIVE=1` only in the environment with the private database. The administrator opens the latest archive from the workshop. The browser receives the entire file, including living people. Use trusted devices and close the tab after use. Exported files remain on the device. Workshop changes do not update the stored original or publish records.
+Configure the Pages Function environment with these settings.
 
-```sql
-CREATE TABLE IF NOT EXISTS archive_chunks (
-  digest TEXT, part INTEGER, payload TEXT NOT NULL, PRIMARY KEY(digest,part)
-);
-CREATE TABLE IF NOT EXISTS archive_manifest (
-  digest TEXT PRIMARY KEY, people INTEGER, families INTEGER, parts INTEGER, bytes INTEGER, created TEXT
-);
-```
+| Setting         | Meaning                                                                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ACCESS_ISSUER` | `https://<team>.cloudflareaccess.com` without a trailing slash.                                                                                                                                 |
+| `ACCESS_AUD`    | The Application Audience tag from the staff Access application.                                                                                                                                 |
+| `ADMIN_EMAILS`  | Comma-separated accounts that can publish, restore versions and backups, moderate corrections and access the private archive.                                                                   |
+| `EDITOR_EMAILS` | Optional comma-separated accounts that can prepare drafts, upload media, preview and tighten existing visibility restrictions. An administrator reviews any change that widens live visibility. |
 
-Hash the original bytes with SHA-256 (lowercase hexadecimal), gzip the file once, split the compressed bytes into small chunks and base64 encode each independently. Number parts from zero. Verify the reassembled file before inserting its manifest with an ISO UTC timestamp. Keep all source files and database exports outside Git. Only the authenticated workshop endpoint reads these tables. The offline download contains no archive.
+The Function verifies the signed `Cf-Access-Jwt-Assertion` header and uses the email allowlists to decide the role. Configure the Access policy and the allowlists for each environment. Verify both user roles, logout and denied access through the project and preview hostnames as well as the intended custom hostnames. [Access JWTs and audience](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
 
-Large D1 revisions use gzip and base64 with a `gzip:` prefix. Existing plain JSON rows remain readable. Deploy a compatible reader before importing a compressed snapshot, and retain a tested backup before rolling back software. The 1.8 MB limit applies to the stored representation. The browser still loads the full visitor projection.
+[public/_routes.json](../../public/_routes.json) sends `/api` and `/api/*` to Pages Functions. The build serves the application and fingerprinted assets through Pages, and the authenticated workshop handler reads its HTML template from an internal asset. [public/_headers](../../public/_headers) sets the content security policy, caching and other security headers for static responses. The Function supplies its own headers for API responses. Keep shared proxies from caching the tree, media, private API or draft preview responses. [Pages routing](https://developers.cloudflare.com/pages/functions/routing/) · [Pages headers](https://developers.cloudflare.com/pages/configuration/headers/)
 
-## Media and editorial backups
-
-Bind a separate private R2 bucket as `MEDIA` for each Pages environment. Do not enable a public bucket URL or custom domain. The local adapter stores objects under `.local/media`. Objects use content hashes and are immutable by convention. The upload handler accepts authenticated same-origin requests for JPEG, PNG, WebP or PDF up to 25 MB per file. Image previews are resized in the editor. A reviewed PDF is distributed as a whole download. Verify ownership and sensitive content before approval. Private files are served only through authenticated routes. Guest delivery requires a live, approved source and a matching current attachment. Removing a reference does not erase stored bytes or older revisions. Account for orphaned uploads and version retention in your deletion policy.
-
-The ZIP contains a versioned `concept.json` snapshot for restoration and separate human-readable exports. Restore uses the snapshot and verifies referenced media hashes. Use a trusted archive from the same site, with an unchanged site title. Restore creates a draft and revokes source and article approval. It does not import the private GEDCOM into the archive tables. The GEDCOM copy is the original input and excludes subsequent edits. Preserve D1 backups separately for history, the archive, and the moderation inbox. Browser memory, transfer time and the compressed revision limit constrain large installations.
+Set a Cloudflare WAF rate limiting rule for correction submissions on the visitor zone. Match `POST /api/corrections` where the plan supports method matching. On a path-only plan, test how the rule affects moderation on the staff hostname. Choose thresholds using staging traffic and confirm that ordinary submissions still reach the inbox. Review reachability through alternate hostnames when applying the rule. The app also caps individual submissions and the pending inbox. [Rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/) · [Pages alternate hostnames](https://developers.cloudflare.com/pages/platform/known-issues/)
 
 ## Optional email login
 
-For staging, see [invite-only access](email-login.md) and the [operator checklist](email-login-cloudflare.md). Email login supports Workers, Pages and Node. Leave the existing Access settings in place on installations that have not opted in.
+See [invite-only access](email-login.md) and the [operator checklist](email-login-cloudflare.md) for staging on Pages, Workers or hosted Node. Apply the publication migrations above and the additive login schema before enabling email login. Cloudflare Access remains the default for existing Pages installations. The email account list has reader and administrator roles. The Access allowlists support editors as well as administrators.
+
+## Load an optional private research archive
+
+Apply the archive migration and use the packager from a trusted private workspace. It validates one original GEDCOM file up to 64 MiB, preserves the original bytes, verifies the gzip round trip against SHA-256, and writes D1-ready SQL with 70 KiB gzip parts. The manifest is emitted after the numbered chunks. A new digest becomes active when its manifest is imported. Reapplying an import for a completed digest preserves its chunks and activation date. Retrying an incomplete import replaces orphan chunks for that digest. The packager creates a new file with owner-only permissions on filesystems that support them. Keep both inputs and outputs out of Git, logs and support tickets. [Archive packager](../../scripts/pack-archive.ts)
+
+Use paths under the private workspace. The following example packages and imports fictional data into the configured local database.
+
+```sh
+node scripts/pack-archive.ts private/example.ged private/example-archive.sql
+npx wrangler d1 execute DB --local --file private/example-archive.sql
+```
+
+For a remote import use `npx wrangler d1 execute <DATABASE> --remote --file <FILE>` with the verified target database and private file. Rehearse on isolated staging first and run one archive import at a time. Each chunk statement fits within D1's 100,000-byte SQL statement limit. Patroniem reads one manifest and fetches chunks in groups of eight. Include the manifest read when sizing an archive against D1's per-request query cap. At 70 KiB per chunk, roughly 26 MiB of compressed data already consumes almost the entire 50-query Free allowance. Test loading the archive at the target plan and size. [D1 import](https://developers.cloudflare.com/d1/best-practices/import-export-data/) · [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
+
+Verify which manifest is active on the database you just imported into. Compare its digest to the SHA-256 of the original GEDCOM before opening the archive in staging. For remote verification, use the same verified database and replace `--local` with `--remote`.
+
+```sh
+npx wrangler d1 execute DB --local --command "SELECT digest, parts, bytes, created FROM archive_manifest ORDER BY created DESC, digest LIMIT 1"
+```
+
+Reimporting a completed digest preserves its original activation. To recover an earlier archive, rehearse a D1 restore on an isolated copy or review a targeted manifest change with the operator before applying it.
+
+Set `PRIVATE_ARCHIVE=1` only on the intended environment. An administrator can open it in the workshop or include the original in a backup. This sends the complete original file to the browser, including living people. Use trusted devices. **Downloaden voor offline gebruik** returns the standalone tool without archive data. The workshop works on a local copy and its edits do not change the stored original.
+
+## Rehearse publication, backup and rollback
+
+- Give an editor and administrator separate fictional accounts. Confirm editor drafts stay private, the administrator can publish, and a guest sees only the live projection. Withdraw one source with an attachment and check the visitor tree and direct media URL with a signed-out browser.
+- Verify uploads, image derivatives and an approved PDF. The application stores files under content hashes in the private R2 bucket. The public media index gates guest delivery and the editor links uploads to records. Removing a reference leaves the stored object and older revisions available to authorised operators. Account for orphan uploads in retention planning.
+- Download a private editorial ZIP and restore it in staging. It carries the saved draft as `concept.json`, readable YAML and Markdown, and linked media. When enabled for an administrator, it can also include the original GEDCOM. The ZIP is unencrypted. A restore validates the snapshot and media, creates a new draft and retains current restrictions. Keep a database backup for revision history, attribution, corrections and archive tables and a separate copy of the R2 objects. [D1 export and recovery](https://developers.cloudflare.com/d1/best-practices/import-export-data/)
+- Record the tested Pages deployment and its required migrations. Roll back to a previously tested production deployment with compatible revision and withdrawal behaviour. Pages rollback switches code independently of D1 and R2. Exercise data recovery separately on copies before changing production bindings. [Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/)
+
+The public tree is a complete projected response. Larger archives and installations need a rehearsal for Worker limits, transfer time, editorial backup size and restoration. Review free text, scans and rights before publication. Keep the approval and recovery records in the operator's private workspace.

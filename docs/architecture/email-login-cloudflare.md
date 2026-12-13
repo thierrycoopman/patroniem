@@ -15,6 +15,7 @@ Create a private Wrangler JSON file under the ignored `.local/` directory. Repla
   "preview_urls": false,
   "assets": {
     "directory": "../dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
@@ -25,13 +26,15 @@ Create a private Wrangler JSON file under the ignored `.local/` directory. Repla
     "EMAIL_FROM": "login@notify.example.org",
     "DEMO": "1"
   },
-  "send_email": [{"name": "EMAIL", "allowed_sender_addresses": ["login@notify.example.org"]}],
-  "d1_databases": [{"binding": "DB", "database_name": "family-login-staging", "database_id": "<database-id>"}],
-  "r2_buckets": [{"binding": "MEDIA", "bucket_name": "family-login-staging", "jurisdiction": "eu"}]
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["login@notify.example.org"] }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "family-login-staging", "database_id": "<database-id>" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "family-login-staging", "jurisdiction": "eu" }]
 }
 ```
 
-Provision the sender as described below. Workers use the native binding without an API token in the application. Create the base tables in the [hosting guide](hosting.md) and apply the authentication schema. Use the same schema on Pages. Pass one private address over standard input. Set `CLOUDFLARE_ACCOUNT_ID` and an operator `CLOUDFLARE_API_TOKEN` with D1 write access in the operator shell only. The first run without `--apply` prints the intended target. The command never sends email or changes an existing account.
+Provision the sender as described below. Workers use the native binding without an API token in the application. Apply the publication migrations in the [hosting guide](hosting.md) and the authentication schema. Use the same schema on Pages. Pass one private address over standard input. Set `CLOUDFLARE_ACCOUNT_ID` and an operator `CLOUDFLARE_API_TOKEN` with D1 write access in the operator shell only. The first run without `--apply` prints the intended target. The command never sends email or changes an existing account.
 
 ```sh
 node scripts/bootstrap.ts schema > .local/auth.sql
