@@ -7,7 +7,9 @@ export function storyCover(story: Story, tree: Tree) {
   if (cover) return cover
   for (const item of story.placements ?? []) {
     if (item.type !== 'source') continue
-    const image = safeImageUrl(tree.sources.find((s) => s.id === item.ref)?.image)
+    const image =
+      (item.detail && safeImageUrl(tree.sources.find((s) => s.id === item.detail)?.image)) ||
+      safeImageUrl(tree.sources.find((s) => s.id === item.ref)?.image)
     if (image) return image
   }
 }

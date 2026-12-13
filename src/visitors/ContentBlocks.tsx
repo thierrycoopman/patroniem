@@ -28,13 +28,20 @@ function storyTeaser(story: Story) {
           .replace(/[\x60*_~]/g, '')
       : story.text
   const teaser = text.replace(/\s+/g, ' ').trim()
-  return teaser.slice(0, 135) + (teaser.length > 135 ? '…' : '')
+  return teaser.length > 150 ? teaser.slice(0, 150).replace(/\s+\S*$/, '') + '…' : teaser
 }
 
 export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
   const graph = useVisitorGraph(tree)
   return (
-    <div className="content-blocks">
+    <div
+      className={
+        'content-blocks' +
+        (items.length > 1 && items.every((item) => item.type === 'story' || item.type === 'page')
+          ? ' story-index'
+          : '')
+      }
+    >
       {items.map(({ type, ref }, index) => {
         function link(url: string, title: string, detail?: string, image?: string) {
           const photo = safeImageUrl(image)

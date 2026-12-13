@@ -161,3 +161,50 @@ test('article photographs link to a reviewed detail and disappear when it is wit
   await expect(photo).toHaveCount(0)
   await expect(page.locator('.reading a[href="/bron/gezin"]')).toHaveCount(0)
 })
+
+test('long menus wrap whole links and illustrated Markdown uses the larger scan', async ({
+  page,
+  baseURL,
+}) => {
+  await login(page.request, baseURL!)
+  const { draft, revision } = await draftState(page.request)
+  const story = draft.stories.find((s) => s.id === 'hoeve')!
+  story.format = 'markdown'
+  story.text = '# Het erf\n\n> Een herinnering\n\n- De schuur\n- Het huis\n\nEen **oude** boom.'
+  story.placements = [{ type: 'source', ref: 'gezin', detail: 'huwelijk', after: 2 }]
+  draft.sources.find((s) => s.id === 'huwelijk')!.image = '/marie.webp'
+  for (const [i, title] of [
+    'Verhalen',
+    'Familiebrieven',
+    'Vereniging',
+    'Kronieken',
+    'Beeldarchief',
+    'Getuigenissen',
+  ].entries()) {
+    const id = 'rubriek' + i
+    draft.site.pages.push({ id, title, blocks: [{ type: 'story', ref: story.id }] })
+    draft.site.navigation.push(`page:${id}`)
+  }
+  const saved = await saveDraft(page.request, baseURL!, draft, revision)
+  await publish(page.request, baseURL!, saved.revision)
+  await page.goto('/verhaal/hoeve')
+  await expect(page.locator('.article-media img')).toHaveAttribute('src', '/marie.webp')
+  await expect(page.locator('.reading h1')).toHaveCount(1)
+  await expect(page.locator('.article-copy h2')).toHaveText('Het erf')
+  await expect(page.locator('.article-copy blockquote')).toContainText('Een herinnering')
+  await expect(page.locator('.article-copy li')).toHaveCount(2)
+  await page.evaluate(() => document.fonts.ready)
+  const toggle = page.locator('.burger')
+  if (await toggle.isVisible()) await toggle.press('Enter')
+  await expect(page.locator('#hoofdnavigatie')).toContainText('Getuigenissen')
+  expect(
+    await page.locator('#hoofdnavigatie a').evaluateAll((links) =>
+      links.every((link) => {
+        const range = document.createRange()
+        range.selectNodeContents(link.lastChild!)
+        return range.getClientRects().length <= 1
+      }),
+    ),
+  ).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

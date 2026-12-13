@@ -1,3 +1,4 @@
+import { ArrowUpRight, ArrowRight } from 'lucide-react'
 import Markdown from 'react-markdown'
 import type { Placement, Story, Tree } from './model'
 import { Link } from 'react-router'
@@ -6,6 +7,7 @@ import { paragraphs } from './shared/paragraphs'
 import { safeImageUrl } from './shared/urls'
 const articleElements = [
   'p',
+  'h1',
   'h2',
   'h3',
   'h4',
@@ -29,8 +31,9 @@ function Insert({ entry, tree }: { entry: Placement; tree: Tree }) {
     const target = tree.stories.find((s) => s.id === entry.ref)
     return (
       target && (
-        <Link className="content-link" to={'/verhaal/' + encodeURIComponent(target.id)}>
+        <Link className="article-reference" to={'/verhaal/' + encodeURIComponent(target.id)}>
           {target.title}
+          <ArrowRight size={17} aria-hidden="true" />
         </Link>
       )
     )
@@ -38,13 +41,15 @@ function Insert({ entry, tree }: { entry: Placement; tree: Tree }) {
   const source = tree.sources.find((s) => s.id === entry.ref)
   const detail = entry.detail ? tree.sources.find((s) => s.id === entry.detail) : source
   if (!source || !detail) return null
-  const file = source.files?.find((f) => !f.view.endsWith('.pdf'))
-  const image = safeImageUrl(file ? '/api/media/' + file.view : source.image)
+  const file = detail.files?.find((f) => !f.view.endsWith('.pdf'))
+  const image = safeImageUrl(file ? '/api/media/' + file.view : detail.image) ?? safeImageUrl(source.image)
   return (
     <figure className="article-media">
       <Link to={'/bron/' + encodeURIComponent(detail.id)}>
-        {image && <img loading="lazy" src={image} alt="" />}
-        <span>{file?.caption.trim() || source.title}</span>
+        {image && <img loading="lazy" decoding="async" src={image} alt="" />}
+        <span>
+          {source.files?.[0]?.caption.trim() || source.title} <ArrowUpRight size={16} aria-hidden="true" />
+        </span>
       </Link>
     </figure>
   )
@@ -64,7 +69,7 @@ export function Article({ story, tree }: { story: Story; tree: Tree }) {
   return (
     <div className="article-copy">
       {(story.date || story.category) && (
-        <small>
+        <small className="article-meta">
           {[story.category, story.date && story.date.split('-').reverse().join('-')]
             .filter(Boolean)
             .join(' · ')}
@@ -77,11 +82,16 @@ export function Article({ story, tree }: { story: Story; tree: Tree }) {
           <Fragment key={end}>
             {body &&
               (story.format === 'markdown' ? (
-                <Markdown skipHtml allowedElements={articleElements} unwrapDisallowed>
+                <Markdown
+                  components={{ h1: ({ children }) => <h2>{children}</h2> }}
+                  skipHtml
+                  allowedElements={articleElements}
+                  unwrapDisallowed
+                >
                   {body}
                 </Markdown>
               ) : (
-                <p>{body}</p>
+                parts.slice(stops[index - 1] ?? 0, end).map((text, i) => <p key={i}>{text}</p>)
               ))}
             {entries.length > 0 && (
               <div className="article-inserts">
