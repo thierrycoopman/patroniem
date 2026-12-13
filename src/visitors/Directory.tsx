@@ -5,6 +5,7 @@ import { discovery } from '../locales/nl/visitor'
 import type { Person, Tree } from '../model'
 import { nl } from '../nl'
 import { formatNumber } from '../shared/format'
+import { Missing } from '../ui/Missing'
 import { usePageTitle } from '../ui/PageTitle'
 import { SearchForm } from './SearchForm'
 import { Results } from './Results'
@@ -205,7 +206,9 @@ export function IndexView({ tree, workspace, embedded = false }: DirectoryProps)
   }, [graph, place])
   const title = place ? nl.places : nl.people
   const Heading = embedded ? 'h2' : 'h1'
-  usePageTitle(name || title, tree.site.title, !embedded)
+  const missing = !!name && !groups.has(name)
+  usePageTitle(name || title, tree.site.title, !embedded && !missing)
+  if (missing) return <Missing site={tree.site.title} embedded={embedded} />
   return (
     <section className="directory">
       {name && <Link to={place ? '/plaatsen' : '/familienamen'}>{title}</Link>}

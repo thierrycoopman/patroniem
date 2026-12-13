@@ -52,7 +52,21 @@ test('invite-only membership reviews pasted addresses, preserves roles and revok
     const token = links.at(-1)!.split('=')[1]
     return (await call('auth/verify', '', { token })).headers.get('set-cookie')!.split(';')[0]
   }
-  assert.equal((await call('tree')).status, 401)
+  for (const path of [
+    'tree',
+    'preview',
+    'admin',
+    'archief',
+    'werkplaats',
+    'import-backup',
+    'media/fictional.pdf',
+  ]) {
+    const denied = await call(path)
+    assert.equal(denied.status, 401)
+    assert.equal(denied.headers.get('X-Robots-Tag'), 'noindex')
+    assert.equal(denied.headers.get('Cache-Control'), 'private, no-store')
+    assert.equal(await denied.text(), '')
+  }
   const admin = await login('admin@example.org')
   const text =
     '\ufeffreader@example.org\r\n READER@example.org \n\nbad\nreader+branch@example.org\ndisabled@example.org\nadmin@example.org'

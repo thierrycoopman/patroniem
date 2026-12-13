@@ -17,7 +17,7 @@ Create a private Wrangler JSON file under the ignored `.local/` directory. Repla
     "directory": "../dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/sitemap.xml"]
   },
   "vars": {
     "AUTH_MODE": "magic-link",
