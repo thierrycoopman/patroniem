@@ -173,6 +173,7 @@ footer button,
 }
 .mast .wrap {
   min-height: 84px;
+  padding-block: 0.6rem;
   gap: 1.6vw;
   justify-content: space-between;
 }
@@ -188,7 +189,9 @@ footer button,
 }
 .mast nav {
   flex: 1;
-  gap: clamp(12px, 1.4vw, 25px);
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 0 clamp(12px, 1.4vw, 25px);
   font-size: 0.94rem;
   font-weight: 550;
 }
@@ -486,8 +489,8 @@ footer button,
 }
 .tiles img {
   aspect-ratio: 1.6;
-  object-fit: cover;
-  object-position: center 36%;
+  object-fit: scale-down;
+  background: var(--surface);
   width: 100%;
   border-radius: 12px;
 }
@@ -592,6 +595,10 @@ footer button,
 }
 .reading .btn {
   margin: 4px;
+}
+/* The loading message is much shorter than the page that replaces it. */
+main.wrap:has(> p[role='status']:only-child) + footer.wrap {
+  visibility: hidden;
 }
 footer.wrap {
   padding: 24px 0 30px;
@@ -774,7 +781,7 @@ footer button,
 .content-link img {
   width: clamp(75px, 24%, 215px);
   aspect-ratio: 4/3;
-  object-fit: cover;
+  object-fit: scale-down;
   border-radius: 10px;
 }
 .content-link strong {
@@ -817,6 +824,16 @@ footer button,
 }
 
 @media (min-width: 1111px) {
+  .mast nav > * {
+    flex: none;
+    max-width: 100%;
+  }
+  .mast .wordmark {
+    max-width: 28%;
+  }
+  .mast .appearance {
+    flex-shrink: 0;
+  }
   [data-text-size='large'] .mast nav,
   [data-text-size='extra-large'] .mast nav {
     flex-wrap: wrap;
@@ -842,7 +859,7 @@ footer button {
   }
   .mast nav.open {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
     flex-basis: 100%;
     padding-bottom: 18px;
     gap: 6px;
@@ -1213,5 +1230,245 @@ fieldset.criteria {
   select,
   textarea {
     border: 1px solid ButtonText;
+  }
+}
+
+.placement-list,
+.placement-list fieldset,
+.placement-list select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.placement-list fieldset {
+  margin-block: 1rem;
+}
+
+/* Let a long menu flow in whole labels, with account actions kept together. */
+@media (min-width: 1111px) {
+  .mast .wrap:has(nav > :nth-child(8)) {
+    flex-wrap: wrap;
+    row-gap: 0.45rem;
+    padding-bottom: 0.25rem;
+  }
+  .mast nav:has(> :nth-child(8)) {
+    order: 3;
+    flex-basis: 100%;
+    border-top: 1px solid var(--line);
+    padding-block: 0.25rem;
+    column-gap: 1.15rem;
+    row-gap: 0.35rem;
+  }
+}
+.article-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+.article-trail:empty {
+  display: none;
+}
+.reading h1 {
+  font: 520 clamp(2.1rem, 5vw, 3.65rem)/1.08 var(--serif);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  margin: 0.55em 0 0.45em;
+}
+.reading > img {
+  margin-inline: auto;
+  height: auto;
+  object-fit: contain;
+}
+.article-copy {
+  font: 1.17rem/1.7 var(--serif);
+  margin-block: 1.5rem 2.5rem;
+}
+.article-copy .article-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  font:
+    650 0.82rem/1.45 'DM Sans Variable',
+    sans-serif;
+  color: var(--green);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  margin-bottom: 1.6rem;
+}
+.article-meta:before {
+  content: '';
+  width: 2.25rem;
+  height: 2px;
+  background: var(--accent);
+  flex: none;
+}
+.article-copy p {
+  font: inherit;
+  margin-block: 0.9em;
+  text-wrap: pretty;
+  hyphens: auto;
+}
+.article-copy :is(h2, h3, h4, h5, h6) {
+  font-family: var(--serif);
+  line-height: 1.22;
+  text-wrap: balance;
+  margin: 1.65em 0 0.45em;
+  letter-spacing: -0.02em;
+  break-after: avoid;
+}
+.article-copy h2 {
+  font-size: 1.58em;
+  font-weight: 550;
+}
+.article-copy h3 {
+  font-size: 1.22em;
+  color: var(--green);
+}
+.article-copy :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+.article-copy li {
+  padding-inline-start: 0.3em;
+  margin-block: 0.35em;
+}
+.article-copy li::marker {
+  color: var(--accent);
+  font-weight: 650;
+}
+.article-copy blockquote {
+  margin: 1.55em 0;
+  padding: 0.15em 0 0.15em 1.15em;
+  color: var(--green);
+  font: italic 1.15em/1.5 var(--serif);
+}
+.article-copy blockquote p {
+  margin-block: 0.45em;
+}
+.article-copy hr {
+  border: 0;
+  border-top: 2px solid var(--accent);
+  width: 3.5rem;
+  margin: 2.3em auto;
+}
+.article-copy pre {
+  white-space: pre-wrap;
+  padding: 1em;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.article-copy code {
+  font-size: 0.86em;
+}
+.article-inserts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.4rem 1rem;
+  margin-block: 1.6rem;
+  align-items: start;
+  font:
+    500 0.94rem/1.5 'DM Sans Variable',
+    sans-serif;
+}
+.article-inserts > * {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+.article-media a {
+  display: block;
+  text-decoration: none;
+}
+.article-media img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 70vh;
+  margin-inline: auto;
+  object-fit: contain;
+  border-radius: 0.45rem;
+}
+.article-media span {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  justify-content: center;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.article-media a:hover span,
+.article-reference:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+.article-inserts:has(figure:nth-child(3)) .article-media a {
+  display: grid;
+  grid-template-rows: clamp(10rem, 24vw, 14rem) auto;
+  align-items: center;
+}
+.article-inserts:has(figure:nth-child(3)) img {
+  max-height: 100%;
+  min-height: 0;
+}
+.article-reference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  border-top: 1px solid var(--line);
+  min-height: 44px;
+  padding-block: 0.6em;
+  text-decoration: none;
+}
+.article-inserts:has(.article-reference) {
+  row-gap: 0.3rem;
+}
+.story-index {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 2.1rem 1.6rem;
+  margin-top: 2rem;
+}
+.story-index .content-link {
+  display: block;
+  position: relative;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 1rem 0 0;
+  background: none;
+}
+.story-index .content-link img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 12rem;
+  aspect-ratio: auto;
+  object-fit: contain;
+  margin: 0 auto 1rem;
+}
+.story-index .content-link strong {
+  display: block;
+  padding-right: 1.6rem;
+  text-wrap: balance;
+}
+.story-index .content-link svg {
+  position: absolute;
+  right: 0;
+  top: 1.4rem;
+}
+.story-index .content-link:hover strong {
+  text-decoration: underline;
+}
+@media print {
+  .article-copy {
+    font-size: 11pt;
+  }
+  .article-inserts:has(figure:nth-child(3)) .article-media a {
+    grid-template-rows: auto auto;
   }
 }

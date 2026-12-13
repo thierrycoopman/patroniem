@@ -128,3 +128,35 @@ test('compares a stale draft with the latest revision and reloads after confirma
   await page.goto('/beheer/verhalen')
   await expect(page.locator('.ad-main')).toContainText('De nieuwe gedeelde versie')
 })
+
+test('editors can place a photograph and a story between paragraphs with a keyboard', async ({ page }) => {
+  await openAdmin(page, '/beheer/verhalen/nieuw')
+  const main = page.locator('.ad-main')
+  await main.getByLabel('Titel (verplicht)', { exact: true }).fill('Familiegeschiedenis '.repeat(9))
+  const editor = main.getByRole('textbox', { name: 'Tekst van het verhaal' })
+  await editor.fill('De eerste alinea.')
+  await editor.press('Enter')
+  await page.keyboard.type('Tweede alinea.')
+  await main.locator('summary').filter({ hasText: 'in de tekst' }).press('Enter')
+  const list = main.locator('.placement-list')
+  await list.getByRole('combobox', { name: 'Foto of document' }).selectOption('gezin')
+  await list.getByLabel('Plaats in de tekst').selectOption('1')
+  await list.getByRole('button', { name: 'In de tekst plaatsen' }).press('Enter')
+  await list.locator('select').first().selectOption('story')
+  await list.getByRole('combobox', { name: 'Verhaal', exact: true }).selectOption('atelier')
+  await list.getByRole('button', { name: 'In de tekst plaatsen' }).press('Enter')
+  const preview = main.locator('details').filter({ has: page.locator('.article-copy') })
+  await preview.locator('summary').press('Enter')
+  await expect(preview.locator('a[href="/bron/gezin"] img')).toBeVisible()
+  await expect(preview.locator('a[href="/verhaal/atelier"]')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  )
+  await main.getByRole('button', { name: 'Concept opslaan' }).click()
+  await expect(main.locator('.ad-record').first()).toContainText('Familiegeschiedenis')
+  const { draft } = await draftState(page.request)
+  expect(draft.stories[0].placements).toEqual([
+    { type: 'source', ref: 'gezin', after: 1 },
+    { type: 'story', ref: 'atelier', after: 1 },
+  ])
+})

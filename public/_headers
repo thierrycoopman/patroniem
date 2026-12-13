@@ -3,14 +3,11 @@
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
-  Referrer-Policy: same-origin
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex
+  Cache-Control: private, no-store
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
-
-/beheer
-  Cache-Control: private, no-store
-
-/beheer/*
-  Cache-Control: private, no-store

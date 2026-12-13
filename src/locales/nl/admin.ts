@@ -988,3 +988,24 @@ export const admin = {
       'Controleer de instelling bij ' + path + ' ' + detail + '. De waarde ontbreekt of is niet toegestaan.',
   },
 }
+
+export const placementText = {
+  edit: 'Aanpassen',
+  title: 'Foto’s, documenten en verhalen in de tekst',
+  help: 'Kies een plek tussen de alinea’s. Controleer de plaats opnieuw als u de tekst wijzigt. Bezoekers zien alleen goedgekeurde inhoud.',
+  position: 'Plaats in de tekst',
+  start: 'Boven de tekst',
+  after: (n: number) => 'Na alinea ' + n,
+  kind: 'Wat wilt u toevoegen?',
+  source: 'Foto of document',
+  story: 'Verhaal',
+  detail: 'Bij aanklikken openen',
+  same: 'Hetzelfde document',
+  add: 'In de tekst plaatsen',
+  remove: 'Uit de tekst halen',
+  up: 'Naar boven',
+  down: 'Naar beneden',
+  find: 'Zoek op titel',
+  choose: 'Maak een keuze',
+  private: 'Nog niet gepubliceerd',
+}

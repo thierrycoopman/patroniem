@@ -233,6 +233,7 @@ export function ContentEditor({
             >
               <Suspense fallback={<p role="status">{adminText.busy}</p>}>
                 <Writer
+                  tree={tree}
                   key={record.id + String(!!recovery) + loadCount}
                   story={record}
                   change={patch}

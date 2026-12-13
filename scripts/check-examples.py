@@ -124,7 +124,7 @@ def reject(validator, document, changes):
 
 site, site_validator = check_document("site")
 article_path = EXAMPLES / "article.md"
-people, sources, stories = {"marie"}, set(), {article_path.stem}
+people, sources, stories = {"marie"}, {"gezin"}, {article_path.stem}
 check_references(site, people=people, sources=sources, stories=stories)
 reject(site_validator, site, [
     {"showLiving": True},
@@ -152,5 +152,10 @@ article_validator.validate(article)
 for key, targets in (("people", people), ("branches", ids(site.get("branches", []))), ("relatedSources", sources)):
     for ref in article.get(key, []):
         require(ref, targets)
+for entry in article.get("placements", []):
+    require(entry["ref"], sources if entry["type"] == "source" else stories)
+    if "detail" in entry:
+        require(entry["detail"], sources)
+reject(article_validator, article, [{"placements": [{"after": -1, "type":"source", "ref":"album"}]}])
 reject(article_validator, article, [{"approved": True}, {"branches": ["west", "west"]}, {"date": "2023-02-29"}])
 print("Checked the site, import and article examples, references, and invalid variants.")

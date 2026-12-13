@@ -34,6 +34,46 @@
     },
     "relatedSources": {
       "$ref": "#/$defs/references"
+    },
+    "placements": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "ref", "after"],
+        "properties": {
+          "type": {
+            "enum": ["story", "source"]
+          },
+          "ref": {
+            "$ref": "#/$defs/id"
+          },
+          "detail": {
+            "$ref": "#/$defs/id"
+          },
+          "after": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "if": {
+          "properties": {
+            "type": {
+              "const": "story"
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": ["detail"],
+            "properties": {
+              "detail": {}
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -42,9 +82,12 @@
       "uniqueItems": true,
       "maxItems": 1000,
       "items": {
-        "type": "string",
-        "pattern": "^(?![.]{1,2}$)[A-Za-z0-9_@:.-]{1,150}$"
+        "$ref": "#/$defs/id"
       }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^(?![.]{1,2}$)[A-Za-z0-9_@:.-]{1,150}$"
     }
   }
 }

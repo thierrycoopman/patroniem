@@ -5,6 +5,8 @@ date: '2026-04-03'
 people: [marie]
 branches: [west]
 relatedSources: []
+placements:
+  - { after: 2, type: source, ref: gezin }
 ---
 
 ## Een lange tafel
