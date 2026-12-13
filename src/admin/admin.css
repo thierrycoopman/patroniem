@@ -4,7 +4,7 @@
   color: var(--ink);
   padding-block: clamp(24px, 5vw, 64px) 84px;
   line-height: 1.55;
-  font-size: 17px;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 .admin :is(h1, h2, h3, h4, p, legend, fieldset) {
@@ -21,6 +21,8 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 .admin h2 {
   font-size: clamp(1.9rem, 3vw, 2.45rem);
@@ -45,9 +47,11 @@
   opacity: 0.48;
   cursor: not-allowed;
 }
-.admin :is(input, button, a, select, textarea):focus-visible {
-  outline: 3px solid var(--green);
+.admin :is(input, button, a, select, textarea, summary, .tiptap):focus-visible,
+.ad-dialog :is(button, a):focus-visible {
+  outline: 3px solid var(--focus, var(--ink));
   outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--paper);
 }
 .admin :is(svg, input[type='checkbox'], input[type='radio']) {
   flex-shrink: 0;
@@ -235,8 +239,10 @@
   padding: 13px 10px;
   border-bottom: 1px solid var(--line);
 }
-.admin .ad-record + .ad-record {
-  margin-top: -20px;
+.admin .ad-records {
+  width: 100%;
+  display: grid;
+  gap: 0.25rem;
 }
 .admin .ad-note,
 .admin [role='alert'] {
@@ -517,7 +523,7 @@
 .admin .writer .btn {
   font-size: 0.92rem;
   padding: 8px;
-  min-height: 42px;
+  min-height: 44px;
 }
 .admin .writer [aria-pressed='true'] {
   background: var(--green);
@@ -592,4 +598,43 @@
   .admin .menu-heading {
     display: none;
   }
+}
+
+.ad-picture {
+  max-inline-size: 100%;
+  max-block-size: 180px;
+  object-fit: contain;
+}
+
+.ad-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 65%);
+  z-index: 20;
+}
+
+.ad-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  z-index: 21;
+  transform: translate(-50%, -50%);
+  inline-size: min(calc(100vw - 2rem), 32rem);
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+
+.ad-dialog h2 {
+  margin-block-start: 0;
+  overflow-wrap: anywhere;
+}
+
+.ad-dialog .ad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }

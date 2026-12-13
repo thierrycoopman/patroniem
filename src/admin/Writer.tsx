@@ -1,44 +1,110 @@
-import { EditorContent, useEditor } from '@tiptap/react'
+import { Editor, EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { Bold, Italic, Heading2, List, Quote, Undo2, Redo2 } from 'lucide-react'
+import { useEffect } from 'react'
 import type { Story } from '../model'
+import { writerText as text } from '../locales/nl/admin'
 import { Field } from './fields'
 import { Article } from '../Article'
 
-export default function Writer({ story, change }: { story: Story; change: (patch: Partial<Story>) => void }) {
+const extensions = () => [
+  StarterKit.configure({ link: false, heading: { levels: [2] }, underline: false }),
+  Markdown,
+]
+
+export function sanitizeMarkdown(markdown: string) {
+  const editor = new Editor({ extensions: extensions(), content: markdown, contentType: 'markdown' })
+  try {
+    return editor.getMarkdown()
+  } finally {
+    editor.destroy()
+  }
+}
+
+function plainDocument(contents: string) {
+  return {
+    type: 'doc',
+    content: contents
+      .replace(/\r\n?/g, '\n')
+      .split(/\n\n+/)
+      .map((part) => {
+        const lines = part
+          .split('\n')
+          .flatMap((line, index) => [
+            ...(index ? [{ type: 'hardBreak' }] : []),
+            ...(line ? [{ type: 'text', text: line }] : []),
+          ])
+        return { type: 'paragraph', content: lines }
+      }),
+  }
+}
+
+export default function Writer({
+  story,
+  change,
+  disabled,
+}: {
+  story: Story
+  change: (patch: Partial<Story>) => void
+  disabled: boolean
+}) {
   const editor = useEditor({
-    extensions: [StarterKit.configure({ link: false, heading: { levels: [2] }, underline: false }), Markdown],
-    content: story.text,
-    contentType: 'markdown',
+    extensions: extensions(),
+    content: story.format === 'markdown' ? story.text : plainDocument(story.text),
+    contentType: story.format === 'markdown' ? 'markdown' : 'json',
+    editable: !disabled,
     editorProps: {
-      attributes: { 'aria-label': 'Tekst van het verhaal', role: 'textbox', 'aria-multiline': 'true' },
+      attributes: { 'aria-label': text.storyText, role: 'textbox', 'aria-multiline': 'true' },
     },
     onUpdate: ({ editor }) => change({ text: editor.getMarkdown(), format: 'markdown' }),
     shouldRerenderOnTransaction: true,
   })
+  useEffect(() => {
+    editor?.setEditable(!disabled, false)
+  }, [editor, disabled])
   if (!editor) return null
   const tools = [
-    ['Vet', Bold, 'bold', () => editor.chain().focus().toggleBold().run()],
-    ['Cursief', Italic, 'italic', () => editor.chain().focus().toggleItalic().run()],
-    ['Tussenkop', Heading2, 'heading', () => editor.chain().focus().toggleHeading({ level: 2 }).run()],
-    ['Lijst', List, 'bulletList', () => editor.chain().focus().toggleBulletList().run()],
-    ['Citaat', Quote, 'blockquote', () => editor.chain().focus().toggleBlockquote().run()],
-    ['Ongedaan maken', Undo2, '', () => editor.chain().focus().undo().run()],
-    ['Opnieuw', Redo2, '', () => editor.chain().focus().redo().run()],
+    [text.bold, Bold, 'bold', () => editor.chain().focus().toggleBold().run(), true],
+    [text.italic, Italic, 'italic', () => editor.chain().focus().toggleItalic().run(), true],
+    [text.heading, Heading2, 'heading', () => editor.chain().focus().toggleHeading({ level: 2 }).run(), true],
+    [text.list, List, 'bulletList', () => editor.chain().focus().toggleBulletList().run(), true],
+    [text.quote, Quote, 'blockquote', () => editor.chain().focus().toggleBlockquote().run(), true],
+    [text.undo, Undo2, '', () => editor.chain().focus().undo().run(), editor.can().undo()],
+    [text.redo, Redo2, '', () => editor.chain().focus().redo().run(), editor.can().redo()],
   ] as const
   return (
     <>
       <div className="ad-grid">
-        <Field label="Categorie" value={story.category} onChange={(category) => change({ category })} />
+        <Field label={text.category} value={story.category} onChange={(category) => change({ category })} />
         <label className="ad-field">
-          Datum van het artikel
+          {text.date}
           <input type="date" value={story.date ?? ''} onChange={(e) => change({ date: e.target.value })} />
         </label>
       </div>
       <div className="writer">
-        <div className="ad-tools" role="group" aria-label="Tekst opmaken">
-          {tools.map(([title, Icon, key, run]) => (
+        <div
+          className="ad-tools"
+          role="toolbar"
+          aria-label={text.toolbar}
+          onKeyDown={(event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+            const buttons = [
+              ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+            ]
+            const current = buttons.findIndex((button) => button === event.target)
+            if (current < 0) return
+            event.preventDefault()
+            const target =
+              event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? buttons.length - 1
+                  : (current + (event.key === 'ArrowLeft' ? -1 : 1) + buttons.length) % buttons.length
+            buttons[target].focus()
+          }}
+        >
+          {tools.map(([title, Icon, key, run, enabled]) => (
             <button
               type="button"
               className="btn"
@@ -46,6 +112,7 @@ export default function Writer({ story, change }: { story: Story; change: (patch
               key={title}
               title={title}
               onClick={run}
+              disabled={disabled || !enabled}
             >
               <Icon size={17} />
               {title}
@@ -55,7 +122,7 @@ export default function Writer({ story, change }: { story: Story; change: (patch
         <EditorContent editor={editor} />
       </div>
       <details>
-        <summary>Voorbeeld van het verhaal</summary>
+        <summary>{text.preview}</summary>
         <Article story={story} />
       </details>
     </>

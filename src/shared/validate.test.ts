@@ -22,6 +22,17 @@ test('validate a complete fictional draft and imported person references', () =>
   assert.doesNotThrow(() => validateTree(tree))
 })
 
+test('accept compact import history alongside a complete matching baseline', () => {
+  const tree = demo()
+  const historical = { name: 'Voorbeeldarchief', digest: 'a'.repeat(64) }
+  const baseline = { ...historical, digest: 'b'.repeat(64), people: tree.people, matches: { I1: 'marie' } }
+  assert.doesNotThrow(() => validateTree({ ...tree, imports: [historical, baseline] }))
+  assert.throws(
+    () => validateTree({ ...tree, imports: [{ ...historical, matches: { I1: 'marie' } }] }),
+    ValidationError,
+  )
+})
+
 test('reject untrusted draft shapes and unsafe attachment URLs', () => {
   assert.throws(() => validateTree({ ...demo(), people: [null] }), ValidationError)
   const tree = demo()

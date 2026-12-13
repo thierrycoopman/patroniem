@@ -47,11 +47,6 @@ export default tseslint.config(
     },
   },
   {
-    // These effects are being rewritten in the visitor and editor workstreams.
-    files: ['src/main.tsx', 'src/Corrections.tsx', 'src/admin/Edit.tsx'],
-    rules: { 'react-hooks/set-state-in-effect': 'warn' },
-  },
-  {
     files: ['functions/**/*.ts'],
     languageOptions: { globals: { ...globals.worker } },
   },

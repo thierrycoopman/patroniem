@@ -1,64 +1,80 @@
+import { adminCopy as copy } from '../locales/nl/admin'
 import { BlockEditor } from './Blocks'
 import { checkReferences } from '../shared/validate'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Download, Plus, X } from 'lucide-react'
 import { stringify } from 'yaml'
-import type { ChartSettings, CollectionLayout, Site, Tree } from '../model'
+import type { ChartSettings, Site, Tree } from '../model'
 import defaultProfile from '../../examples/site/import.yaml?raw'
-import { downloadText, readYaml } from './config'
-import { Field, PeoplePicker, type Save } from './fields'
+import { downloadText, patchYaml, readYaml } from './config'
+import { ConfirmAction } from './ConfirmDialog'
+import { useUnsavedGuard } from './useUnsavedGuard'
+import { nl } from '../nl'
+import { settingsText as text } from '../locales/nl/admin'
+import { Field, type Save } from './fields'
+import { Branches, Collections, Pages } from './SiteRecords'
 import { profileFrom } from './profile'
 
-const sections = [
-  'Startpagina',
-  'Familietakken',
-  'Vormgeving',
-  'Stamboom',
-  'Menu',
-  'Pagina’s',
-  'Verzamelingen',
-  'YAML',
-  'Inleesprofiel',
-]
+const sections = {
+  home: copy.homepage,
+  branches: nl.branches,
+  appearance: copy.appearance,
+  charts: nl.tree,
+  menu: copy.menu,
+  pages: copy.pages,
+  collections: copy.collections,
+  yaml: 'YAML',
+  profile: copy.profile,
+}
+type Section = keyof typeof sections
+const tabs = Object.keys(sections) as Section[]
 const fixedNames: Record<string, string> = {
-  home: 'Startpagina',
-  branches: 'Familietakken',
-  search: 'Zoeken',
-  statistics: 'Statistieken',
-  people: 'Familienamen',
-  places: 'Plaatsen',
-  collections: 'Verzamelingen',
+  home: copy.homepage,
+  branches: nl.branches,
+  search: nl.search,
+  statistics: nl.statistics,
+  people: nl.people,
+  places: nl.places,
+  collections: nl.collections,
 }
 
 export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: boolean }) {
   const [site, setSite] = useState(tree.site)
-  const [yaml, setYaml] = useState(tree.siteYaml ?? stringify(tree.site))
+  const [yamlBase, setYamlBase] = useState(() => tree.siteYaml ?? stringify(tree.site))
+  const [yaml, setYaml] = useState(yamlBase)
   const [profile, setProfile] = useState(tree.importYaml ?? defaultProfile)
-  const [section, setSection] = useState(sections[0])
+  const [profileBase, setProfileBase] = useState(profile)
+  const [dirty, setDirty] = useState(false)
+  const profileDirty = profile !== profileBase
+  const guard = useUnsavedGuard(dirty || profileDirty)
+  const running = useRef(false)
+  const [section, setSection] = useState<Section>('home')
   const [error, setError] = useState('')
   const [checked, setChecked] = useState(false)
-  const profileMode = section === 'Inleesprofiel'
+  const profileMode = section === 'profile'
   const names: Record<string, string> = {
     ...fixedNames,
     ...Object.fromEntries(site.pages.map((page) => ['page:' + page.id, page.title])),
   }
   const homeSearch = site.home.find((block) => block.type === 'search')
   function update(change: Partial<Site>) {
-    setSite({ ...site, ...change })
+    setSite((current) => ({ ...current, ...change }))
+    setDirty(true)
     setError('')
     setChecked(false)
   }
   function manual(value: string) {
     if (profileMode) setProfile(value)
-    else setYaml(value)
+    else {
+      setYaml(value)
+      setDirty(true)
+    }
     setChecked(false)
     setError('')
   }
   function generated() {
-    const doc = readYaml(tree.siteYaml ?? stringify(tree.site), 'site')
-    for (const key of Object.keys(site) as Array<keyof Site>) {
-      if (JSON.stringify(tree.site[key]) !== JSON.stringify(site[key])) doc.set(key, site[key])
-    }
+    const doc = readYaml(yamlBase, 'site')
+    patchYaml(doc, doc.toJS(), site)
     return doc.toString()
   }
   function verify(source: string) {
@@ -68,12 +84,16 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
     return value
   }
   function report(reason: unknown) {
-    setError(reason instanceof Error ? reason.message : 'Controleer de instellingen.')
+    setError(reason instanceof Error ? reason.message : text.fallback)
   }
-  function openSection(next: string) {
+  function openSection(next: Section) {
     try {
-      if (section === 'YAML') setSite(verify(yaml))
-      if (next === 'YAML' && section !== 'YAML') setYaml(generated())
+      if (section === 'yaml' && next !== 'yaml') {
+        const value = verify(yaml)
+        setSite(value)
+        setYamlBase(yaml)
+      }
+      if (next === 'yaml' && section !== 'yaml') setYaml(generated())
       setError('')
       setSection(next)
       setChecked(false)
@@ -82,16 +102,25 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
     }
   }
   async function check(submit: boolean) {
+    if (busy || running.current) return
+    running.current = true
     try {
-      const siteYaml = section === 'YAML' ? yaml : generated()
+      const siteYaml = section === 'yaml' ? yaml : generated()
       const valid = verify(siteYaml)
-      profileFrom(profile)
+      const importYaml = profileDirty ? (profile.trim() ? profile : undefined) : tree.importYaml
+      if (importYaml !== undefined) profileFrom(importYaml)
       setError('')
       setChecked(true)
-      if (submit)
-        await save({ ...tree, site: valid, siteYaml, importYaml: profile }, 'Website-instellingen aangepast')
+      if (submit && (await save({ ...tree, site: valid, siteYaml, importYaml }, text.saved))) {
+        setSite(valid)
+        setYamlBase(siteYaml)
+        setProfileBase(profile)
+        setDirty(false)
+      }
     } catch (reason) {
       report(reason)
+    } finally {
+      running.current = false
     }
   }
   function swap(index: number, offset: number) {
@@ -102,49 +131,70 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
   const charts = site.charts
   return (
     <>
-      <h2>Website instellen</h2>
+      {guard.dialog}
+      <h2>{copy.siteSettings}</h2>
       <div className="ad-tabs">
-        {sections.map((name) => (
-          <button key={name} aria-pressed={section === name} onClick={() => openSection(name)}>
-            {name}
+        {tabs.slice(0, -2).map((name) => (
+          <button type="button" key={name} aria-pressed={section === name} onClick={() => openSection(name)}>
+            {sections[name]}
           </button>
         ))}
       </div>
+      <details>
+        <summary>{text.advanced}</summary>
+        <div className="ad-tabs">
+          {tabs.slice(-2).map((name) => (
+            <button
+              type="button"
+              key={name}
+              aria-pressed={section === name}
+              onClick={() => openSection(name)}
+            >
+              {sections[name]}
+            </button>
+          ))}
+        </div>
+      </details>
       <div className="ad-form">
-        {section === 'Startpagina' && (
+        {section === 'home' && (
           <>
-            <Field label="Naam van de website" value={site.title} onChange={(title) => update({ title })} />
+            <Field label={copy.siteName} value={site.title} onChange={(title) => update({ title })} />
             <Field
-              label="Vraag bij het zoekveld"
+              label={copy.searchHeading}
               value={homeSearch?.heading}
               onChange={(heading) =>
                 update({ home: site.home.map((b) => (b.type === 'search' ? { ...b, heading } : b)) })
               }
             />
             <Field
-              label="Korte naam bovenaan"
-              value={site.brand ?? site.title}
-              onChange={(brand) => update({ brand })}
+              label={copy.brand}
+              value={site.brand}
+              hint={text.emptyBrand}
+              onChange={(brand) => update({ brand: brand.trim() ? brand : undefined })}
             />
             <Field
-              label="Inleiding"
+              label={copy.introduction}
               rows={3}
               value={site.introduction}
               onChange={(introduction) => update({ introduction })}
             />
-            <h3>Extra onderdelen op de startpagina</h3>
+            <h3>{copy.homepageBlocks}</h3>
             <BlockEditor
               tree={tree}
               site={site}
               items={site.highlights ?? []}
               change={(highlights) => update({ highlights })}
             />
-            <h3>Uitgelichte verzamelingen</h3>
+            <h3>{copy.featuredCollections}</h3>
             {site.collections.map((c) => (
               <label key={c.id} className="ad-check">
                 <input
                   type="checkbox"
                   checked={site.home.some((b) => b.type === 'collection' && b.collection === c.id)}
+                  disabled={
+                    site.home.length >= 8 &&
+                    !site.home.some((b) => b.type === 'collection' && b.collection === c.id)
+                  }
                   onChange={(e) =>
                     update({
                       home: e.target.checked
@@ -158,59 +208,8 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
             ))}
           </>
         )}
-        {section === 'Familietakken' && (
-          <>
-            <p>Een familietak kan een eigen startpersoon hebben. Kies de leden op hun persoonsfiche.</p>
-            {(site.branches ?? []).map((b, i) => {
-              const change = (patch: Partial<typeof b>) =>
-                update({ branches: site.branches!.map((v, n) => (n === i ? { ...v, ...patch } : v)) })
-              return (
-                <details key={b.id}>
-                  <summary>
-                    {b.title} · {b.place}
-                  </summary>
-                  <Field label="Titel" value={b.title} onChange={(title) => change({ title })} />
-                  <Field label="Plaats" value={b.place} onChange={(place) => change({ place })} />
-                  <Field
-                    label="Toelichting"
-                    rows={3}
-                    value={b.description}
-                    onChange={(description) => change({ description })}
-                  />
-                  <PeoplePicker
-                    title="Startpersoon"
-                    people={tree.people}
-                    selected={b.root ? [b.root] : []}
-                    change={(ids) => change({ root: ids.at(-1) })}
-                  />
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={tree.people.some((p) => p.branches?.includes(b.id))}
-                    onClick={() => update({ branches: site.branches?.filter((v) => v.id !== b.id) })}
-                  >
-                    Lege tak verwijderen
-                  </button>
-                </details>
-              )
-            })}
-            <button
-              type="button"
-              className="btn"
-              onClick={() =>
-                update({
-                  branches: [
-                    ...(site.branches ?? []),
-                    { id: 'tak-' + crypto.randomUUID(), title: 'Nieuwe tak', place: '' },
-                  ],
-                })
-              }
-            >
-              Tak toevoegen
-            </button>
-          </>
-        )}
-        {section === 'Vormgeving' && (
+        {section === 'branches' && <Branches tree={tree} site={site} update={update} />}
+        {section === 'appearance' && (
           <div className="ad-grid">
             {(['linde', 'inkt'] as const).map((theme) => (
               <button
@@ -220,7 +219,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 onClick={() => update({ theme })}
               >
                 <span>
-                  {theme === 'linde' ? 'Linde' : 'Inkt'} {site.theme === theme && <Check size={18} />}
+                  {theme === 'linde' ? copy.linde : copy.inkt} {site.theme === theme && <Check size={18} />}
                 </span>
                 <strong>{site.title}</strong>
                 <span>{homeSearch?.heading}</span>
@@ -228,10 +227,10 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
             ))}
           </div>
         )}
-        {section === 'Stamboom' && (
+        {section === 'charts' && (
           <>
             <label className="ad-field">
-              Aantal zichtbare generaties
+              {copy.generationCount}
               <select
                 value={charts.initialGenerations}
                 onChange={(e) =>
@@ -253,15 +252,15 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
               ))}
             </div>
             <label className="ad-field">
-              Op de telefoon openen als
+              {copy.mobileChart}
               <select
                 value={charts.mobile}
                 onChange={(e) =>
                   update({ charts: { ...charts, mobile: e.target.value as ChartSettings['mobile'] } })
                 }
               >
-                <option value="list">Lijst</option>
-                <option value="chart">Diagram</option>
+                <option value="list">{copy.list}</option>
+                <option value="chart">{copy.diagram}</option>
               </select>
             </label>
             <label className="ad-check">
@@ -270,11 +269,11 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 checked={charts.showPortraits}
                 onChange={(e) => update({ charts: { ...charts, showPortraits: e.target.checked } })}
               />{' '}
-              Goedgekeurde portretten tonen
+              {copy.approvedPortraits}
             </label>
           </>
         )}
-        {section === 'Menu' && (
+        {section === 'menu' && (
           <>
             {site.navigation.map((target, i) => (
               <div key={target} className="ad-paired">
@@ -282,7 +281,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 <div className="ad-tools">
                   <button
                     className="ad-icon"
-                    aria-label={names[target] + ' omhoog'}
+                    aria-label={names[target] + copy.raiseSuffix}
                     disabled={!i}
                     onClick={() => swap(i, -1)}
                   >
@@ -290,7 +289,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                   </button>
                   <button
                     className="ad-icon"
-                    aria-label={names[target] + ' omlaag'}
+                    aria-label={names[target] + copy.lowerSuffix}
                     disabled={i === site.navigation.length - 1}
                     onClick={() => swap(i, 1)}
                   >
@@ -298,7 +297,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                   </button>
                   <button
                     className="ad-icon"
-                    aria-label={names[target] + ' weghalen'}
+                    aria-label={names[target] + copy.removeSuffix}
                     disabled={site.navigation.length === 1}
                     onClick={() => update({ navigation: site.navigation.filter((item) => item !== target) })}
                   >
@@ -321,128 +320,19 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
               ))}
           </>
         )}
-        {section === 'Pagina’s' && (
+        {section === 'pages' && <Pages tree={tree} site={site} update={update} />}
+        {section === 'collections' && <Collections tree={tree} site={site} update={update} />}
+        {(section === 'yaml' || profileMode) && (
           <>
-            {site.pages.map((page, i) => {
-              function setPage(value: Partial<Site['pages'][number]>) {
-                update({ pages: site.pages.map((p, j) => (i === j ? { ...p, ...value } : p)) })
-              }
-              return (
-                <fieldset key={page.id}>
-                  <legend>Pagina {i + 1}</legend>
-                  <Field label="Paginatitel" value={page.title} onChange={(title) => setPage({ title })} />
-                  <Field
-                    label="Inleiding op de pagina"
-                    rows={4}
-                    value={page.introduction}
-                    onChange={(introduction) => setPage({ introduction })}
-                  />
-                  <BlockEditor
-                    items={page.blocks}
-                    change={(blocks) => setPage({ blocks })}
-                    page={page.id}
-                    tree={tree}
-                    site={site}
-                  />
-                  <button
-                    className="ad-link"
-                    onClick={() =>
-                      update({
-                        pages: site.pages.filter((p) => p.id !== page.id),
-                        navigation: site.navigation.filter((target) => target !== 'page:' + page.id),
-                      })
-                    }
-                  >
-                    Pagina weghalen
-                  </button>
-                </fieldset>
-              )
-            })}
-            <button
-              className="btn"
-              onClick={() => {
-                const id = 'pagina-' + crypto.randomUUID().slice(0, 8)
-                update({
-                  pages: [
-                    ...site.pages,
-                    {
-                      id,
-                      title: 'Nieuwe pagina',
-                      blocks: [{ type: 'text', ref: '' }],
-                    },
-                  ],
-                  navigation: [...site.navigation, 'page:' + id],
-                })
-              }}
-            >
-              Pagina toevoegen
-            </button>
-          </>
-        )}
-        {section === 'Verzamelingen' && (
-          <>
-            {site.collections.map((item, i) => (
-              <div className="ad-grid" key={item.id}>
-                <Field
-                  label="Naam"
-                  value={item.title}
-                  onChange={(title) =>
-                    update({ collections: site.collections.map((c, j) => (i === j ? { ...c, title } : c)) })
-                  }
-                />
-                <label className="ad-field">
-                  Weergave
-                  <select
-                    value={item.layout}
-                    onChange={(e) =>
-                      update({
-                        collections: site.collections.map((c, j) =>
-                          i === j ? { ...c, layout: e.target.value as CollectionLayout } : c,
-                        ),
-                      })
-                    }
-                  >
-                    <option value="gallery">Galerij</option>
-                    <option value="list">Lijst</option>
-                  </select>
-                </label>
-              </div>
-            ))}
-            <button
-              className="btn"
-              onClick={() =>
-                update({
-                  collections: [
-                    ...site.collections,
-                    {
-                      title: 'Nieuwe verzameling',
-                      id: 'map-' + crypto.randomUUID().slice(0, 8),
-                      layout: 'gallery',
-                    },
-                  ],
-                })
-              }
-            >
-              Verzameling toevoegen
-            </button>
-          </>
-        )}
-        {(section === 'YAML' || profileMode) && (
-          <>
-            {profileMode && (
-              <p>
-                Hier bewaart u regels voor nieuwe bestanden. Bij het inlezen kiest u zelf welke voorstellen u
-                overneemt.
-              </p>
-            )}
+            {profileMode && <p>{copy.profileInstructions}</p>}
             <Field
-              label={profileMode ? 'Inleesprofiel in YAML' : 'Website in YAML'}
+              label={profileMode ? copy.profileYaml : copy.siteYaml}
               rows={18}
               value={profileMode ? profile : yaml}
               onChange={manual}
             />
             <label className="ad-field">
-              Instellingen uit een bestand openen
+              {copy.openSettings}
               <input
                 type="file"
                 accept=".yml,.yaml"
@@ -450,7 +340,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                   const file = event.target.files?.[0]
                   if (!file) return
                   try {
-                    if (file.size > 200000) throw Error('Het bestand is groter dan 200 kB.')
+                    if (file.size > 200000) throw Error(copy.settingsLimit)
                     manual(await file.text())
                   } catch (reason) {
                     report(reason)
@@ -460,7 +350,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
             </label>
             <div className="ad-tools">
               <button className="btn" onClick={() => void check(false)}>
-                Controleren
+                {copy.validate}
               </button>
               <button
                 className="btn"
@@ -468,25 +358,37 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                   downloadText(profileMode ? 'inleesprofiel.yaml' : 'site.yaml', profileMode ? profile : yaml)
                 }
               >
-                <Download size={18} /> Downloaden
+                <Download size={18} /> {copy.download}
               </button>
-              <button
+              <ConfirmAction
                 className="ad-link"
-                onClick={() => manual(profileMode ? (tree.importYaml ?? defaultProfile) : generated())}
+                title={text.reset}
+                description={text.resetDetails}
+                onConfirm={() => {
+                  if (profileMode) setProfile(profileBase)
+                  else {
+                    const value = tree.site
+                    const raw = tree.siteYaml ?? stringify(value)
+                    setSite(value)
+                    setYamlBase(raw)
+                    setYaml(raw)
+                    setDirty(false)
+                  }
+                }}
               >
-                Terug naar de vorige waarden
-              </button>
+                {copy.reset}
+              </ConfirmAction>
             </div>
-            {checked && <p role="status">Instellingen zijn geldig.</p>}
+            {checked && <p role="status">{copy.settingsValid}</p>}
           </>
         )}
         {error && <p role="alert">{error}</p>}
         <div className="ad-actions">
           <button className="btn primary" disabled={busy} onClick={() => void check(true)}>
-            Concept opslaan
+            {copy.saveDraft}
           </button>
           <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">
-            Opgeslagen voorbeeld
+            {copy.savedPreview}
           </a>
         </div>
       </div>

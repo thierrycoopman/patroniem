@@ -5,89 +5,88 @@ export const compressedChunkBytes = 4096
 const maxLines = 2_500_000
 const shownIssues = 100
 
-// Keep the Dutch compatibility message in one place. Callers can localize by code and params.
-const diagnosticText = {
-  'file-too-large': () => 'Het bestand is groter dan 64 MB.',
-  'invalid-zip': () => 'Kies een geldig archief met één GEDCOM-bestand in de hoofdmap.',
-  'unsupported-zip64': () => 'Kies een gewoon ZIP-archief zonder ZIP64.',
-  'unsupported-zip-entry': () => 'Kies een ZIP-archief zonder versleuteling, met gewone ZIP-compressie.',
-  'missing-zip-entry': () => 'Geen GEDCOM-bestand gevonden in het archief.',
-  'invalid-archive': () => 'Het privéarchief is beschadigd.',
-  'ansel-character': ({ byte }: { byte: number }) =>
-    'Onbekend ANSEL-teken op byte ' + byte + '. Exporteer als UTF-8.',
-  'ansel-incomplete': () => 'Onvolledig ANSEL-teken aan het einde van het bestand.',
-  'unknown-encoding': ({ encoding }: { encoding: string }) =>
-    'Onbekende tekenset: ' + encoding + '. Exporteer als UTF-8.',
-  'invalid-encoding': () => 'De tekenset komt niet overeen met het bestand. Exporteer als UTF-8.',
-  'version-7-encoding': () => 'GEDCOM 7 gebruikt UTF-8. Exporteer het bestand opnieuw.',
-  'line-limit': () => 'Het bestand heeft meer dan 2,5 miljoen regels.',
-  'invalid-line': () => 'Controleer de regel en het inspringniveau.',
-  'missing-head': () => 'Het bestand begint niet met een GEDCOM-kop (0 HEAD).',
-  'unsupported-version': () => 'Deze versie is onbekend. Kies GEDCOM 5.5, 5.5.1 of 7.0.',
-  'missing-trailer': () => 'De afsluitregel (0 TRLR) ontbreekt.',
-  'misplaced-header-trailer': () => 'Controleer de plaats van de kop en de afsluitregel.',
-  'invalid-header-trailer': () =>
-    'De kop en afsluitregel hebben geen nummer of waarde. De afsluitregel staat alleen.',
-  'invalid-id': ({ id }: { id: string }) => 'Dubbel of ongeldig nummer ' + id,
-  'missing-pointer': ({ value }: { value: string }) => 'Verwijzing naar ontbrekend gegeven ' + value,
-  'pointer-type': ({ tag, value }: { tag: string; value: string }) =>
-    'Onjuist type verwijzing bij ' + tag + ' naar ' + value,
-  'required-pointer': ({ tag }: { tag: string }) => 'Vul een geldige verwijzing in bij ' + tag + '.',
-  'unexpected-pointer': ({ tag }: { tag: string }) => 'Controleer de verwijzing bij ' + tag + '.',
-  'void-pointer': () => 'Deze lege verwijzing is alleen toegestaan in GEDCOM 7.',
-  'legacy-conc': () => 'Samengevoegde regel (CONC) is verouderd in GEDCOM 7.',
-  'missing-person-link': ({ id }: { id: string }) => 'De persoon mist een koppeling terug naar gezin ' + id,
-  'missing-family-link': ({ id }: { id: string }) => 'Het gezin mist een koppeling terug naar persoon ' + id,
-  'invalid-output-line': () => 'Een veld bevat een ongeldig nummer, label of regeleinde.',
-  'blocked-dataset': () => 'Herstel de blokkerende meldingen in het origineel en open het opnieuw.',
-  'incompatible-versions': () => 'Zet beide bestanden eerst om naar dezelfde GEDCOM-versie.',
-  'custom-grammar': () => 'Archieven met een eigen tagwoordenboek vereisen een handmatige vergelijking.',
-  'dangling-pointer': () =>
-    'Controleer eerst de ontbrekende verwijzingen om verkeerde koppelingen te voorkomen.',
-  'conflicting-place-form': () =>
-    'De plaatsindeling verschilt. De combinatie houdt de plaatsindeling van het eerste bestand.',
-  'invalid-person': () => 'Kies een persoon met een geldig nummer.',
-  'invalid-depth': () => 'Kies een heel aantal stappen.',
-  'empty-branch': () => 'Deze tak bevat geen personen.',
-  'invalid-merge': () => 'Kies twee verschillende personen.',
-  'related-by-descent': () => 'Deze personen zijn voorouder en nakomeling van elkaar.',
-  'related-as-partners': () => 'Deze personen zijn partners.',
-  'conflicting-sex': () =>
-    'De geregistreerde geslachten verschillen. Controleer de oorspronkelijke gegevens.',
-  'invalid-split-name': () => 'Vul een geldige tweede naam in.',
-  'invalid-split-fields': () =>
-    'Selecteer geldige velden. De eerste naam hoort bij de oorspronkelijke persoon.',
-  'output-line-too-long': ({ tag }: { tag: string }) =>
-    'Het veld ' + tag + ' past niet op één regel in GEDCOM 5.5.1.',
-  'invalid-target': () => 'Kies GEDCOM 5.5.1 of 7.0 als uitvoerformaat.',
-  'incompatible-field': ({ tag }: { tag: string }) => 'Controleer ' + tag + ' in de gekozen GEDCOM-versie.',
-  'preserved-extension': ({ tag }: { tag: string }) =>
-    'Het oorspronkelijke veld ' + tag + ' blijft bewaard als uitbreiding.',
-  'converted-field': ({ tag }: { tag: string }) => 'Het veld ' + tag + ' is aangepast.',
-  'omitted-record': ({ tag }: { tag: string }) => 'Het gegeven ' + tag + ' valt buiten deze tak.',
-  'omitted-pointer': ({ tag }: { tag: string }) => 'De koppeling ' + tag + ' valt buiten deze tak.',
-  'duplicate-display-id': () => 'Controleer de persoons- en bronnummers. Sommige nummers zijn dubbel.',
-} as const
+interface DiagnosticParameters {
+  'ansel-character': { byte: number }
+  'unknown-encoding': { encoding: string }
+  'invalid-id': { id: string }
+  'missing-pointer': { value: string }
+  'pointer-type': { tag: string; value: string }
+  'required-pointer': { tag: string }
+  'unexpected-pointer': { tag: string }
+  'missing-person-link': { id: string }
+  'missing-family-link': { id: string }
+  'output-line-too-long': { tag: string }
+  'incompatible-field': { tag: string }
+  'preserved-extension': { tag: string }
+  'converted-field': { tag: string }
+  'omitted-record': { tag: string }
+  'omitted-pointer': { tag: string }
+}
 
-export type DiagnosticCode = keyof typeof diagnosticText
-type DiagnosticArgs<Code extends DiagnosticCode> = Parameters<(typeof diagnosticText)[Code]>
+export type DiagnosticCode =
+  | keyof DiagnosticParameters
+  | 'file-too-large'
+  | 'invalid-zip'
+  | 'unsupported-zip64'
+  | 'unsupported-zip-entry'
+  | 'missing-zip-entry'
+  | 'invalid-archive'
+  | 'ansel-incomplete'
+  | 'invalid-encoding'
+  | 'version-7-encoding'
+  | 'line-limit'
+  | 'invalid-line'
+  | 'missing-head'
+  | 'unsupported-version'
+  | 'missing-trailer'
+  | 'misplaced-header-trailer'
+  | 'invalid-header-trailer'
+  | 'void-pointer'
+  | 'legacy-conc'
+  | 'invalid-output-line'
+  | 'blocked-dataset'
+  | 'incompatible-versions'
+  | 'custom-grammar'
+  | 'dangling-pointer'
+  | 'conflicting-place-form'
+  | 'invalid-person'
+  | 'invalid-depth'
+  | 'empty-branch'
+  | 'invalid-merge'
+  | 'related-by-descent'
+  | 'related-as-partners'
+  | 'conflicting-sex'
+  | 'invalid-split-name'
+  | 'invalid-split-fields'
+  | 'invalid-target'
+  | 'duplicate-display-id'
+type DiagnosticArgs<Code extends DiagnosticCode> = Code extends keyof DiagnosticParameters
+  ? [params: DiagnosticParameters[Code]]
+  : []
+
 export type Diagnostic<Code extends DiagnosticCode = DiagnosticCode> = {
-  [Key in Code]: { code: Key; params: DiagnosticArgs<Key>[0]; message: string }
+  [Key in Code]: {
+    code: Key
+    params: Key extends keyof DiagnosticParameters ? DiagnosticParameters[Key] : undefined
+    /** English fallback for library consumers. Applications can format the code and parameters. */
+    message: string
+  }
 }[Code]
 
 export function diagnostic<Code extends DiagnosticCode>(
   code: Code,
   ...args: DiagnosticArgs<Code>
 ): Diagnostic<Code> {
-  const format = diagnosticText[code] as (...values: DiagnosticArgs<Code>) => string
-  return { code, params: args[0], message: format(...args) } as Diagnostic<Code>
+  return { code, params: args[0], message: 'GEDCOM ' + code.replaceAll('-', ' ') } as Diagnostic<Code>
 }
 
 export class GedcomError<Code extends DiagnosticCode = DiagnosticCode> extends Error {
   readonly diagnostic: Diagnostic<Code>
 
-  constructor(code: Code, ...args: DiagnosticArgs<Code>) {
-    const detail = diagnostic(code, ...args)
+  constructor(detail: Diagnostic<Code>)
+  constructor(code: Code, ...args: DiagnosticArgs<Code>)
+  constructor(code: Code | Diagnostic<Code>, ...args: [] | DiagnosticArgs<Code>) {
+    const detail = typeof code === 'string' ? diagnostic(code, ...(args as DiagnosticArgs<Code>)) : code
     super(detail.message)
     this.name = 'GedcomError'
     this.diagnostic = detail

@@ -1,23 +1,45 @@
 import { stringify } from 'yaml'
-import type { Story, Tree } from '../model'
-import { readYaml } from './config'
-export function articleFile({ title, category, date, people, branches, relatedSources, text }: Story) {
-  return '---\n' + stringify({ title, category, date, people, branches, relatedSources }) + '---\n' + text
+import type { Story, Tree } from '../model.ts'
+import { editorText as text } from '../locales/nl/admin.ts'
+import { validateArticleMeta } from '../shared/validate.ts'
+import { readYaml } from './config.ts'
+
+export function articleFile({
+  title,
+  category,
+  date,
+  people,
+  branches,
+  relatedSources,
+  text,
+  format,
+}: Story) {
+  const body = format === 'markdown' ? text : text.replace(/([\\`*_[\]{}()<>#+.!~|-])/g, '\\$1')
+  return '---\n' + stringify({ title, category, date, people, branches, relatedSources }) + '---\n' + body
 }
 export function readArticle(raw: string, tree: Tree) {
-  const match = raw
-    .replace(/^\uFEFF/, '')
-    .replace(/\r\n?/g, '\n')
-    .match(/^---\n([\s\S]+?)\n---\n([\s\S]*)$/)
-  if (!match) throw Error('Kies een artikel met een titel tussen twee regels met drie streepjes.')
-  const meta = readYaml(match[1], 'article').toJS()
+  const lines = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+  if (!lines.startsWith('---\n')) throw Error(text.articleHeading)
+  for (let at = 4; at <= lines.length;) {
+    const newline = lines.indexOf('\n', at)
+    const end = newline === -1 ? lines.length : newline
+    if (lines.slice(at, end) === '---') return article(tree, lines.slice(4, at), lines.slice(end + 1))
+    if (newline === -1) break
+    at = newline + 1
+  }
+  throw Error(text.articleHeading)
+}
+
+function article(tree: Tree, frontmatter: string, body: string) {
+  const meta: unknown = readYaml(frontmatter, 'article').toJS()
+  validateArticleMeta(meta)
   for (const [ids, rows] of [
     [meta.people, tree.people],
     [meta.branches, tree.site.branches ?? []],
     [meta.relatedSources, tree.sources],
-  ] as [string[] | undefined, { id: string }[]][]) {
-    if (ids?.some((id) => !rows.some((r) => r.id === id)))
-      throw Error('Controleer de personen, takken en bronnen. Een koppeling ontbreekt op deze website.')
+  ] as const) {
+    const known = new Set(rows.map(({ id }) => id))
+    if (ids?.some((id) => !known.has(id))) throw Error(text.articleReference)
   }
   return {
     title: meta.title,
@@ -27,6 +49,6 @@ export function readArticle(raw: string, tree: Tree) {
     branches: meta.branches ?? [],
     relatedSources: meta.relatedSources ?? [],
     format: 'markdown' as const,
-    text: match[2],
+    text: body,
   }
 }

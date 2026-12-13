@@ -15,9 +15,11 @@ import {
   splitPerson,
   visit,
   type Dataset,
+  type Diagnostic,
   type Direction,
 } from '../src/workshop/index.ts'
 import { readTree } from '../src/workshop/bridge.ts'
+import { formatWorkshopDiagnostic, formatWorkshopError, workshop } from '../src/locales/nl/workshop.ts'
 
 const help = `Patroniem · GEDCOM-werkplaats
 
@@ -88,6 +90,11 @@ function open(path: string) {
   }
 }
 
+const localized = <Message extends Diagnostic>(detail: Message) => ({
+  ...detail,
+  message: formatWorkshopDiagnostic(detail),
+})
+
 function report(value: unknown) {
   console.log(JSON.stringify(value, null, 2))
 }
@@ -105,7 +112,12 @@ function privacy(tree: Dataset) {
   }
 }
 
-function save(path: string, tree: Dataset, allowPrivate: boolean, version?: string) {
+function save(
+  path: string,
+  tree: Dataset & { omissions?: Diagnostic[]; omittedCount?: number },
+  allowPrivate: boolean,
+  version?: string,
+) {
   const counts = privacy(tree)
   if (!allowPrivate && Object.values(counts).some(Boolean))
     throw new Error('Dit bestand bevat privégegevens. Gebruik --allow-private om een privékopie te bewaren.')
@@ -120,9 +132,9 @@ function save(path: string, tree: Dataset, allowPrivate: boolean, version?: stri
     meldingen: check.issueCount,
     ...counts,
     veldenNakijken: Object.fromEntries(result.warnings),
-    omzetMeldingen: result.diagnostics,
-    weggelaten: 'omissions' in tree ? tree.omissions : undefined,
-    aantalWeggelaten: 'omittedCount' in tree ? tree.omittedCount : undefined,
+    omzetMeldingen: result.diagnostics.map(localized),
+    weggelaten: tree.omissions?.map(localized),
+    aantalWeggelaten: tree.omittedCount,
   })
 }
 
@@ -182,7 +194,7 @@ function run(argv: string[]) {
       uitbreidingen: Object.fromEntries(tree.extensions),
       aantalMeldingen: tree.issueCount,
       aantalBlokkerend: tree.errorCount,
-      meldingen: tree.issues,
+      meldingen: tree.issues.map(localized),
     })
     if (tree.blocked) process.exitCode = 2
     return
@@ -207,7 +219,7 @@ function run(argv: string[]) {
       suggesties: matches.map((pair) => ({
         links: pair.left.id,
         rechts: pair.right.id,
-        reden: pair.reason,
+        reden: workshop.matches.reasons[pair.reasonCode],
       })),
     })
   }
@@ -232,6 +244,6 @@ function run(argv: string[]) {
 try {
   run(process.argv.slice(2))
 } catch (error) {
-  console.error(error instanceof Error ? error.message : 'Onbekende fout')
+  console.error(formatWorkshopError(error, 'Onbekende fout'))
   process.exitCode = 1
 }

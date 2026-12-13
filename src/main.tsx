@@ -1,8 +1,10 @@
-import { Appearance } from './ui/Appearance'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Appearance, readThemePreference } from './ui/Appearance'
+import { ErrorBoundary } from './ui/ErrorBoundary'
+import { usePageTitle } from './ui/PageTitle'
+import { lazy, StrictMode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  BrowserRouter,
+  createBrowserRouter,
   Link,
   Navigate,
   NavLink,
@@ -10,96 +12,213 @@ import {
   Routes,
   useLocation,
   useNavigationType,
+  useSearchParams,
 } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Printer } from 'lucide-react'
-import '@fontsource-variable/source-serif-4/index.css'
-import '@fontsource-variable/dm-sans/index.css'
+import './ui/fonts.css'
 import './styles.css'
 import { getPublic, preview } from './adminApi'
 import { nl } from './nl'
+import { visitor } from './locales/nl/visitor'
 import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from './visitors'
 import type { Tree } from './model'
 
 const Family = lazy(() => import('./family/Family'))
 const Admin = lazy(() => import('./admin/Admin'))
 
+type Session = { authenticated: boolean; local: boolean; archive?: boolean }
+
 function Access({ onPublish }: { onPublish: () => void }) {
-  const [session, setSession] = useState<{ authenticated: boolean; local: boolean; archive?: boolean }>()
+  const [session, setSession] = useState<Session>()
   const [error, setError] = useState('')
-  async function check(method = 'GET') {
+  const [busy, setBusy] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  const action = useRef(false)
+
+  const check = useCallback(async (method: 'GET' | 'POST' | 'DELETE' = 'GET') => {
+    pending.current?.abort()
+    const controller = new AbortController()
+    pending.current = controller
     try {
-      const response = await fetch('/api/session', { method })
-      if (!response.ok) throw Error()
-      setSession(await response.json())
+      const response = await fetch('/api/session', { method, signal: controller.signal })
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+        throw new Error(visitor.adminError)
+      }
+      const result = (await response.json()) as Session
+      if (controller.signal.aborted) return false
+      setError('')
+      setSession(result)
+      return true
     } catch {
-      setError('Beheer is op deze installatie niet beschikbaar.')
+      if (!controller.signal.aborted) setError(visitor.adminError)
+      return false
+    } finally {
+      if (pending.current === controller) pending.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const start = new AbortController()
+    queueMicrotask(() => {
+      if (!start.signal.aborted) void check()
+    })
+    return () => {
+      start.abort()
+      pending.current?.abort()
+    }
+  }, [check])
+
+  async function changeSession(method: 'POST' | 'DELETE') {
+    if (action.current) return
+    action.current = true
+    setBusy(true)
+    setError('')
+    try {
+      if ((await check(method)) && method === 'DELETE') window.location.assign('/')
+    } finally {
+      action.current = false
+      setBusy(false)
     }
   }
-  useEffect(() => {
-    void check()
-  }, [])
-  if (error) return <p role="alert">{error}</p>
-  if (!session) return <p>{nl.waiting}</p>
-  if (!session.authenticated)
+
+  function signOut() {
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
+      }
+    } catch {
+      // Signing out also works when storage is disabled.
+    }
+    if (session?.local) void changeSession('DELETE')
+    else window.location.assign('/cdn-cgi/access/logout')
+  }
+
+  if (!session) {
+    return error ? (
+      <section className="entry card">
+        <p role="alert">{error}</p>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setError('')
+            void check()
+          }}
+        >
+          {visitor.retry}
+        </button>
+      </section>
+    ) : (
+      <p role="status">{nl.waiting}</p>
+    )
+  }
+
+  if (!session.authenticated) {
     return (
       <section className="entry card">
         <Settings2 />
-        <h1>Privébeheer</h1>
+        <h1>{visitor.privateAdmin}</h1>
         {session.local ? (
           <>
-            <p>
-              In dit lokale voorbeeld kunt u de familiegegevens bewerken, bestanden inlezen en wijzigingen
-              publiceren op uw eigen computer.
-            </p>
-            <button className="btn primary" onClick={() => check('POST')}>
-              Lokaal beheer openen
+            <p>{visitor.localAdminInfo}</p>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={busy}
+              onClick={() => void changeSession('POST')}
+            >
+              {visitor.localAdminOpen}
             </button>
           </>
         ) : (
-          <p>Meld u aan via de beheerder van deze website.</p>
+          <p>{visitor.signIn}</p>
         )}
+        {error && <p role="alert">{error}</p>}
       </section>
     )
+  }
   return (
     <>
       <Admin onPublish={onPublish} archive={session.archive} />
-      <button
-        className="btn"
-        onClick={async () => {
-          for (const key of Object.keys(sessionStorage))
-            if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
-          if (session.local) {
-            await check('DELETE')
-            location.assign('/')
-          } else location.assign('/cdn-cgi/access/logout')
-        }}
-      >
-        <LogOut size={18} /> Afmelden
+      {error && <p role="alert">{error}</p>}
+      <button type="button" className="btn" disabled={busy} onClick={signOut}>
+        <LogOut size={18} /> {visitor.signOut}
       </button>
     </>
   )
 }
 
+type LoadResult = { key: string; tree: Tree } | { key: string; error: string }
+
 function App() {
-  const { pathname } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const navigation = useNavigationType()
-  const [tree, setTree] = useState<Tree>()
-  const [error, setError] = useState('')
-  const [menu, setMenu] = useState(false)
-  const [theme, setTheme] = useState('')
-  const [draft] = useState(() => new URLSearchParams(location.search).get('preview') === '1')
-  const admin = pathname.startsWith('/beheer')
-  function refresh() {
-    ;(draft ? preview() : getPublic()).then(setTree).catch((err) => setError(err.message))
-  }
+  const [params] = useSearchParams()
+  const admin = pathname === '/beheer' || pathname.startsWith('/beheer/')
+  const workshop = pathname === '/werkplaats' || pathname === '/werkplaats.html'
+  const draft = !admin && params.get('preview') === '1'
+  const route = pathname + search
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<LoadResult>()
+  const [menuRoute, setMenuRoute] = useState('')
+  const [theme, setTheme] = useState(readThemePreference)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const main = useRef<HTMLElement>(null)
+  const previousPath = useRef(pathname)
+  const loadKey = (draft ? 'preview-' : 'live-') + attempt
+  const current = result?.key === loadKey ? result : undefined
+  const tree = current && 'tree' in current ? current.tree : undefined
+  const error = current && 'error' in current ? current.error : undefined
+  const open = menuRoute === route
+  const effectiveTheme = (!draft && theme) || tree?.site.theme || 'linde'
+  const siteTitle = tree?.site.title || visitor.familyHistory
+
+  const refresh = useCallback(() => setAttempt((value) => value + 1), [])
   useEffect(() => {
-    refresh()
-  }, [admin])
+    if (admin || workshop) return
+    const controller = new AbortController()
+    const read = draft ? preview : getPublic
+    read(controller.signal)
+      .then((tree) => {
+        if (!controller.signal.aborted) setResult({ key: loadKey, tree })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setResult({ key: loadKey, error: draft ? visitor.previewError : visitor.loadError })
+      })
+    return () => controller.abort()
+  }, [admin, draft, loadKey, workshop])
+
   useEffect(() => {
-    setMenu(false)
-    if (!location.hash && navigation !== 'POP') window.scrollTo(0, 0)
-    document.title = (tree?.site.title || 'Familiegeschiedenis') + ' · Patroniem'
-  }, [pathname, tree?.site.title])
+    const root = document.documentElement
+    root.dataset.theme = effectiveTheme
+    root.lang = tree?.site.language || 'nl'
+    const color = window.getComputedStyle(root).getPropertyValue('--green').trim()
+    if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+  }, [effectiveTheme, tree?.site.language])
+  usePageTitle(admin ? nl.admin : undefined, siteTitle, admin || !tree)
+
+  useEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    if (hash) return
+    main.current?.focus({ preventScroll: true })
+    if (navigation !== 'POP') window.scrollTo(0, 0)
+  }, [hash, navigation, pathname])
+
+  useEffect(() => {
+    if (!open) return
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        setMenuRoute('')
+        menuButton.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', escape)
+    return () => document.removeEventListener('keydown', escape)
+  }, [open])
+
   const routes: Record<string, [string, string]> = {
     home: ['/', nl.home],
     branches: ['/takken', nl.branches],
@@ -109,16 +228,50 @@ function App() {
     places: ['/plaatsen', nl.places],
     collections: ['/collecties', nl.collections],
   }
-  for (const page of tree?.site.pages || []) routes['page:' + page.id] = ['/pagina/' + page.id, page.title]
+  for (const page of tree?.site.pages || [])
+    routes['page:' + page.id] = ['/pagina/' + encodeURIComponent(page.id), page.title]
   const nav = tree?.site.navigation || ['home']
+  function publicView() {
+    if (error) {
+      return (
+        <section className="entry card">
+          <h1>{visitor.familyHistory}</h1>
+          <p role="alert">{error}</p>
+          <button type="button" className="btn" onClick={refresh}>
+            {visitor.retry}
+          </button>
+        </section>
+      )
+    }
+    if (!tree) return <p role="status">{nl.waiting}</p>
+    return (
+      <Routes>
+        <Route path="/" element={<Home tree={tree} />} />
+        <Route path="/takken/:id?" element={<Branches tree={tree} />} />
+        <Route path="/statistieken" element={<Statistics tree={tree} />} />
+        <Route path="/zoeken" element={<Search tree={tree} />} />
+        {['/familienamen', '/plaatsen', '/plaats/:name', '/familienaam/:name'].map((path) => (
+          <Route key={path} path={path} element={<IndexView tree={tree} />} />
+        ))}
+        {['/persoon/:id/*', '/stamboom/:id', '/verwantschap/:id', '/bron/:id'].map((path) => (
+          <Route key={path} path={path} element={<Family tree={tree} />} />
+        ))}
+        {['/collecties', '/collectie/:id', '/pagina/:id', '/verhaal/:id'].map((path) => (
+          <Route key={path} path={path} element={<Reading tree={tree} />} />
+        ))}
+        <Route path="*" element={<Missing site={tree.site.title} />} />
+      </Routes>
+    )
+  }
+
   return (
-    <div data-theme={(!draft && theme) || tree?.site.theme || 'linde'} className="shell">
-      <a className="skip" href="#inhoud">
-        Naar de inhoud
+    <div className="shell">
+      <a className="skip" href="#inhoud" onClick={() => main.current?.focus({ preventScroll: true })}>
+        {visitor.skip}
       </a>
       {draft && (
         <div className="preview">
-          Voorbeeld van het concept · <a href="/beheer">Terug naar beheer</a>
+          {visitor.preview} · <Link to="/beheer">{visitor.backToAdmin}</Link>
         </div>
       )}
       <header className="mast">
@@ -127,74 +280,70 @@ function App() {
             <TreeDeciduous strokeWidth={1.6} size={36} />
             {tree?.site.brand || tree?.site.title || nl.home}
           </Link>
-          <button className="burger btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            {menu ? <X /> : <Menu />}Menu
+          <button
+            type="button"
+            className="burger btn"
+            ref={menuButton}
+            aria-expanded={open}
+            aria-controls="hoofdnavigatie"
+            onClick={() => setMenuRoute(open ? '' : route)}
+          >
+            {open ? <X /> : <Menu />}
+            {visitor.menu}
           </button>
-          <nav aria-label="Hoofdnavigatie" className={menu ? 'open' : ''}>
+          <nav id="hoofdnavigatie" aria-label={visitor.mainNavigation} className={open ? 'open' : ''}>
             {nav.map(
               (key) =>
                 routes[key] && (
-                  <NavLink end key={key} to={routes[key][0]}>
+                  <NavLink
+                    end={routes[key][0] === '/'}
+                    key={key}
+                    to={routes[key][0]}
+                    onClick={() => setMenuRoute('')}
+                  >
                     {routes[key][1]}
                   </NavLink>
                 ),
             )}
-            <NavLink className="tool" to="/beheer">
+            <NavLink className="tool" to="/beheer" onClick={() => setMenuRoute('')}>
               <Settings2 size={18} />
               {nl.admin}
             </NavLink>
           </nav>
-          <Appearance onTheme={setTheme} />
+          <Appearance theme={theme} onTheme={setTheme} />
         </div>
       </header>
-      <main className="wrap" id="inhoud">
-        <Suspense fallback={<p role="status">{nl.waiting}</p>}>
-          {error ? (
-            <section className="entry card">
-              <p role="alert">{error}</p>
-              <a href="/">{nl.back}</a>
-            </section>
-          ) : !tree ? (
-            <p>{nl.waiting}</p>
-          ) : (
-            <Routes>
-              <Route path="/" element={<Home tree={tree} />} />
-              {['/werkplaats', '/werkplaats.html'].map((path) => (
-                <Route key={path} path={path} element={<Navigate replace to="/beheer/werkplaats" />} />
-              ))}
-              <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
-              <Route path="/takken" element={<Branches tree={tree} />} />
-              <Route path="/takken/:id" element={<Branches tree={tree} />} />
-              <Route path="/statistieken" element={<Statistics tree={tree} />} />
-              <Route path="/zoeken" element={<Search tree={tree} />} />
-              {['/familienamen', '/plaatsen', '/plaats/:name', '/familienaam/:name'].map((path) => (
-                <Route key={path} path={path} element={<IndexView tree={tree} />} />
-              ))}
-              {['/persoon/:id/*', '/stamboom/:id', '/verwantschap/:id', '/bron/:id'].map((path) => (
-                <Route key={path} path={path} element={<Family tree={tree} />} />
-              ))}
-              {['/collecties', '/collectie/:id', '/pagina/:id', '/verhaal/:id'].map((path) => (
-                <Route key={path} path={path} element={<Reading tree={tree} />} />
-              ))}
-              <Route path="*" element={<Missing />} />
-            </Routes>
-          )}
-        </Suspense>
+      <main className="wrap" id="inhoud" ref={main} tabIndex={-1}>
+        <ErrorBoundary resetKey={route + ':' + attempt}>
+          <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+            {admin ? (
+              <Routes>
+                <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
+              </Routes>
+            ) : workshop ? (
+              <Navigate replace to="/beheer/werkplaats" />
+            ) : (
+              publicView()
+            )}
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <footer className="wrap">
         <span>
           <BookOpenText size={18} />
-          {tree?.site.title} · Mogelijk gemaakt met Patroniem
+          {[tree?.site.title, visitor.credit].filter(Boolean).join(' · ')}
         </span>
-        <button onClick={() => window.print()}>
-          <Printer size={16} /> Afdrukken
+        <button type="button" onClick={() => window.print()}>
+          <Printer size={16} /> {visitor.print}
         </button>
       </footer>
     </div>
   )
 }
+
+const router = createBrowserRouter([{ path: '*', element: <App /> }])
 createRoot(document.getElementById('root')!).render(
-  <BrowserRouter>
-    <App />
-  </BrowserRouter>,
+  <StrictMode>
+    <RouterProvider router={router} />
+  </StrictMode>,
 )

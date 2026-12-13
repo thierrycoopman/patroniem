@@ -1,17 +1,17 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import type { Person, Tree } from '../model'
+import { adminText } from '../locales/nl/admin'
+import { simplify } from '../shared/format'
 
 export type Save = (tree: Tree, label: string) => Promise<boolean>
 
 export const individualName = (person: Person) =>
-  [person.first, person.last].filter(Boolean).join(' ') || 'Naam onbekend'
+  [person.first, person.last].filter(Boolean).join(' ') || adminText.unknownName
 export const lifetime = (person: Person) => [person.birth || '?', person.death || '?'].join(' – ')
 export const showable = (person: Person) =>
   person.status === 'deceased' && !person.private && !person.withdrawn
 export const uniqueId = () => 'p-' + crypto.randomUUID()
-export const simplify = (value: string) =>
-  value.toLocaleLowerCase('nl').normalize('NFD').replace(/\p{M}/gu, '')
 export function findPeople(people: Person[], query: string) {
   const words = simplify(query).split(/\s+/).filter(Boolean)
   if (!words.length) return people
@@ -32,23 +32,35 @@ type FieldProps = {
   required?: boolean
   rows?: number
   hint?: string
+  list?: string
 }
-export function Field({ label, value, onChange, required, rows, hint }: FieldProps) {
+export function Field({ label, value, onChange, required, rows, hint, list }: FieldProps) {
+  const inputId = useId()
+  const hintId = hint ? inputId + '-hint' : undefined
   return (
-    <label className="ad-field">
-      {label}
+    <div className="ad-field">
+      <label htmlFor={inputId}>{label}</label>
       {rows ? (
         <textarea
+          id={inputId}
           rows={rows}
+          aria-describedby={hint ? hintId : undefined}
           value={value ?? ''}
           required={required}
           onChange={(event) => onChange(event.target.value)}
         />
       ) : (
-        <input value={value ?? ''} required={required} onChange={(event) => onChange(event.target.value)} />
+        <input
+          id={inputId}
+          list={list}
+          aria-describedby={hint ? hintId : undefined}
+          value={value ?? ''}
+          required={required}
+          onChange={(event) => onChange(event.target.value)}
+        />
       )}
-      {hint && <small>{hint}</small>}
-    </label>
+      {hint && <small id={hintId}>{hint}</small>}
+    </div>
   )
 }
 
@@ -103,12 +115,18 @@ export function PeoplePicker({
         return (
           <div key={id} className="ad-paired">
             <span>
-              {name} {person && <small>{lifetime(person)}</small>}
+              {name}{' '}
+              {person && (
+                <small>
+                  {lifetime(person)}{' '}
+                  {!showable(person) && <span className="ad-private">{adminText.private}</span>}
+                </small>
+              )}
             </span>
             <button
               type="button"
               className="ad-icon"
-              aria-label={name + ' loskoppelen'}
+              aria-label={adminText.detachPerson(name)}
               onClick={() => change(selected.filter((other) => other !== id))}
             >
               <X size={19} />
@@ -116,10 +134,10 @@ export function PeoplePicker({
           </div>
         )
       })}
-      <SearchBox label={title + ' zoeken op naam of jaar'} value={query} change={setQuery} />
+      <SearchBox label={adminText.searchPeople(title)} value={query} change={setQuery} />
       {query.trim() && (
         <div className="ad-suggestions">
-          {!options.length && <p>Geen andere persoon gevonden.</p>}
+          {!options.length && <p>{adminText.noPeopleFound}</p>}
           {options.map((p) => (
             <button
               key={p.id}
@@ -129,7 +147,8 @@ export function PeoplePicker({
                 setQuery('')
               }}
             >
-              {individualName(p)} · {lifetime(p)} {p.birthPlace}
+              {individualName(p)} · {lifetime(p)} {p.birthPlace}{' '}
+              {!showable(p) && <span className="ad-private">{adminText.private}</span>}
             </button>
           ))}
         </div>
@@ -141,7 +160,7 @@ export function PeoplePicker({
 export function FormActions({
   busy,
   cancel,
-  label = 'Concept opslaan',
+  label = adminText.saveDraft,
 }: {
   busy: boolean
   cancel: () => void
@@ -150,10 +169,10 @@ export function FormActions({
   return (
     <div className="ad-actions">
       <button className="btn primary" type="submit" disabled={busy}>
-        {busy ? 'Bezig…' : label}
+        {busy ? adminText.busy : label}
       </button>
       <button className="btn" type="button" disabled={busy} onClick={cancel}>
-        Annuleren
+        {adminText.cancel}
       </button>
     </div>
   )

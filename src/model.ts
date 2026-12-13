@@ -98,18 +98,28 @@ export interface Site {
   charts: ChartSettings
   collections: Collection[]
 }
-export interface ImportSnapshot {
+interface ImportIdentity {
   name: string
+  digest: string
+}
+
+export interface ImportSnapshot extends ImportIdentity {
   people: Person[]
   matches: Record<string, string>
-  digest: string
   /** Stable external keys (RFN, REFN, UID, EXID) per imported record, used to suggest matches. */
   hints?: Record<string, string[]>
 }
+
+interface ImportHistory extends ImportIdentity {
+  people?: never
+  matches?: never
+  hints?: never
+}
+
 export interface Tree {
   siteYaml?: string
   importYaml?: string
-  imports?: ImportSnapshot[]
+  imports?: (ImportSnapshot | ImportHistory)[]
   people: Person[]
   sources: Source[]
   stories: Story[]

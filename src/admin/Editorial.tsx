@@ -1,33 +1,27 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Story, Tree, MediaFile } from '../model'
+import { mediaText as text } from '../locales/nl/admin'
+import { effectiveCollectionId } from '../shared/collections'
+import { formatNumber, plural, simplify } from '../shared/format'
+import { isValidMediaKey, safeImageUrl } from '../shared/urls'
 import { Field, SearchBox } from './fields'
-export async function upload(file: Blob) {
-  const response = await fetch('/api/media/', { method: 'POST', body: file })
-  if (!response.ok) throw Error('Uploaden is niet gelukt. Controleer het bestand en uw aanmelding.')
-  return (await response.json()).id as string
-}
+import { imageTypes, mediaLimit, resizedImage, upload } from './media'
 
 async function prepare(file: File): Promise<MediaFile> {
-  if (
-    file.size > 25 * 1024 * 1024 ||
-    !['image/jpeg', 'image/webp', 'image/png', 'application/pdf'].includes(file.type)
-  )
-    throw Error('Kies een JPG-, PNG-, WebP- of PDF-bestand tot 25 MB.')
+  if (file.size > mediaLimit || ![...imageTypes, 'application/pdf'].includes(file.type))
+    throw Error(text.fileLimit)
+  if (file.type === 'application/pdf') return { view: await upload(file), caption: '' }
+  let display: Blob
+  try {
+    display = await resizedImage(file, 1550)
+  } catch {
+    throw Error(text.decodeFailed)
+  }
   const original = await upload(file)
-  if (original.endsWith('.pdf')) return { original, view: original, caption: '' }
-  const bitmap = await createImageBitmap(file)
-  const canvas = document.createElement('canvas')
-  const scale = Math.min(1, 1550 / Math.max(bitmap.width, bitmap.height))
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  const display = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(Error('Afbeelding mislukt.'))), 'image/webp', 0.84),
-  )
   return { original, view: await upload(display), caption: '' }
 }
+
 export function Files({
   files = [],
   change,
@@ -40,49 +34,53 @@ export function Files({
   setLoading: (active: boolean) => void
 }) {
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const running = useRef(false)
   async function select(selected: File[]) {
+    if (!selected.length || loading || running.current) return
+    running.current = true
     setLoading(true)
+    setError('')
+    const completed: MediaFile[] = []
     try {
-      const next = [...files]
       for (const file of selected) {
-        setMessage('Bezig met ' + file.name + '…')
-        next.push(await prepare(file))
+        setMessage(text.uploadProgress(file.name))
+        completed.push(await prepare(file))
       }
-      change(next)
-      setMessage('Bestanden klaar. Bewaar dit concept om ze aan de bibliotheek toe te voegen.')
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Het bestand kan niet worden geopend.')
+      setMessage(text.filesReady)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : text.decodeFailed)
+      setMessage(completed.length ? text.partial : '')
     } finally {
+      if (completed.length) change([...files, ...completed])
+      running.current = false
       setLoading(false)
     }
   }
   return (
     <fieldset>
-      <legend>Bestanden bij deze bron</legend>
-      <p>
-        Kies bijvoorbeeld de voor- en achterkant van één bidprentje. Bewaar afzonderlijke documenten als
-        aparte bronnen.
-      </p>
+      <legend>{text.files}</legend>
+      <p>{text.documentHint}</p>
       {files.map((f, i) => (
         <div className="ad-paired" key={i}>
-          {!f.view.endsWith('.pdf') && (
+          {isValidMediaKey(f.view) && !f.view.endsWith('.pdf') && (
             <img loading="lazy" width="125" src={'/api/media/' + f.view} alt={f.caption} />
           )}
           <Field
-            label={'Bijschrift ' + (i + 1)}
+            label={text.caption(i + 1)}
             value={f.caption}
             onChange={(caption) => change(files.map((item, n) => (i === n ? { ...item, caption } : item)))}
           />
-          <a href={'/api/media/' + f.original} download>
-            Origineel downloaden
+          <a href={'/api/media/' + (f.original ?? f.view)} download>
+            {f.original ? text.original : text.download}
           </a>
           <button type="button" className="btn" onClick={() => change(files.filter((_, n) => n !== i))}>
-            Loskoppelen
+            {text.detach}
           </button>
         </div>
       ))}
       <label className="ad-field">
-        Bestanden toevoegen (tot 25 MB per stuk)
+        {text.addFiles}
         <input
           type="file"
           multiple
@@ -95,6 +93,7 @@ export function Files({
         />
       </label>
       <p role="status">{message}</p>
+      {error && <p role="alert">{error}</p>}
     </fieldset>
   )
 }
@@ -104,26 +103,27 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
   const [limit, more] = useState(24)
   const [group, select] = useState('')
   const [privateOnly, filter] = useState(false)
+  const normalized = simplify(query)
   const items = tree.sources.filter(
     (s) =>
       (s.files?.length || s.image) &&
-      (!group || group === s.collectionId) &&
-      (!privateOnly || !s.approved) &&
-      s.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+      (!group || group === effectiveCollectionId(s, tree.site.collections)) &&
+      (!privateOnly || !s.approved || s.withdrawn) &&
+      simplify(s.title).includes(normalized),
   )
   return (
     <>
       <div className="ad-heading">
-        <h2>Mediabibliotheek</h2>
+        <h2>{text.library}</h2>
         <Link className="btn primary" to="/beheer/bronnen/nieuw">
-          Bestand toevoegen
+          {text.addFile}
         </Link>
       </div>
-      <p>Open een kaart om de beschrijving, personen en toestemming te controleren.</p>
+      <p>{text.checkConsent}</p>
       <div className="ad-controls">
-        <SearchBox label="Zoeken op titel" value={query} change={search} />
-        <select aria-label="Verzameling" value={group} onChange={(e) => select(e.target.value)}>
-          <option value="">Alle verzamelingen</option>
+        <SearchBox label={text.searchTitle} value={query} change={search} />
+        <select aria-label={text.collection} value={group} onChange={(e) => select(e.target.value)}>
+          <option value="">{text.allCollections}</option>
           {tree.site.collections.map((c) => (
             <option key={c.id} value={c.id}>
               {c.title}
@@ -133,25 +133,27 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
       </div>
       <label className="ad-check">
         <input type="checkbox" checked={privateOnly} onChange={(e) => filter(e.target.checked)} />
-        Alleen nog te controleren
+        {text.needsReview}
       </label>
-      <p role="status">{items.length} resultaten</p>
+      <p role="status">
+        {formatNumber(items.length)} {plural(items.length, text.result, text.results)}
+      </p>
       <div className="media-grid">
         {items.slice(0, limit).map((s) => {
           const preview = s.files?.find((f) => !f.view.endsWith('.pdf'))
-          const image = preview ? '/api/media/' + preview.view : s.image
+          const image = safeImageUrl(preview ? '/api/media/' + preview.view : s.image)
           return (
             <Link key={s.id} to={'/beheer/bronnen/' + encodeURIComponent(s.id)}>
               {image ? <img loading="lazy" src={image} alt="" /> : <b>PDF</b>}
               <strong>{s.title}</strong>
-              <small>{s.approved ? 'Gecontroleerd' : 'Privé · nakijken'}</small>
+              <small>{s.approved && !s.withdrawn ? text.checked : text.privateReview}</small>
             </Link>
           )
         })}
       </div>
       {items.length > limit && (
         <button className="btn" onClick={() => more(limit + 24)}>
-          Meer tonen
+          {text.more}
         </button>
       )}
     </>
@@ -168,36 +170,58 @@ export function Related({
   change: (patch: Partial<Story>) => void
 }) {
   const [filter, set] = useState('')
+  const [limit, setLimit] = useState(18)
+  const selected = new Set(story.relatedSources ?? [])
+  const linked = tree.sources.filter((source) => selected.has(source.id))
+  const query = simplify(filter)
+  const available = tree.sources.filter(
+    (source) => !selected.has(source.id) && simplify(source.title).includes(query),
+  )
+  function checkbox(source: Tree['sources'][number], checked: boolean) {
+    return (
+      <label key={source.id} className="ad-check">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(event) =>
+            change({
+              relatedSources: event.target.checked
+                ? [...selected, source.id]
+                : [...selected].filter((id) => id !== source.id),
+            })
+          }
+        />
+        {source.title}
+      </label>
+    )
+  }
   return (
     <details>
-      <summary>Bronnen en familietakken verbinden</summary>
-      <SearchBox label="Zoek een bron" value={filter} change={set} />
-      {tree.sources
-        .filter(
-          (s) => story.relatedSources?.includes(s.id) || s.title.toLowerCase().includes(filter.toLowerCase()),
-        )
-        .sort(
-          (a, b) =>
-            Number(!!story.relatedSources?.includes(b.id)) - Number(!!story.relatedSources?.includes(a.id)),
-        )
-        .slice(0, 18)
-        .map((s) => (
-          <label key={s.id} className="ad-check">
-            <input
-              type="checkbox"
-              checked={story.relatedSources?.includes(s.id) ?? false}
-              onChange={(e) =>
-                change({
-                  relatedSources: e.target.checked
-                    ? [...(story.relatedSources ?? []), s.id]
-                    : story.relatedSources?.filter((id) => id !== s.id),
-                })
-              }
-            />
-            {s.title}
-          </label>
-        ))}
-      <h3>Familietakken</h3>
+      <summary>{text.connect}</summary>
+      {!!linked.length && (
+        <fieldset>
+          <legend>{text.connectedSources}</legend>
+          {linked.map((source) => checkbox(source, true))}
+        </fieldset>
+      )}
+      <fieldset>
+        <legend>{text.matchingSources}</legend>
+        <SearchBox
+          label={text.findSource}
+          value={filter}
+          change={(value) => {
+            set(value)
+            setLimit(18)
+          }}
+        />
+        {available.slice(0, limit).map((source) => checkbox(source, false))}
+        {available.length > limit && (
+          <button className="btn" type="button" onClick={() => setLimit(limit + 18)}>
+            {text.more}
+          </button>
+        )}
+      </fieldset>
+      <h3>{text.branches}</h3>
       {tree.site.branches?.map((b) => (
         <label key={b.id} className="ad-check">
           <input

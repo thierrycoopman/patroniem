@@ -1,7 +1,7 @@
 import { isAlias, isMap, isScalar, parseDocument, visit } from 'yaml'
 import * as schemas from '../../build/validators.generated.js'
 import { personTypes } from '../blocks.ts'
-import { validationText as text } from '../locales/nl/index.ts'
+import { validationText as text } from '../locales/nl/validation.ts'
 import type { Person, Site, Tree } from '../model.ts'
 import { isCalendarDate } from './format.ts'
 import { isValidMediaKey, safeImageUrl } from './urls.ts'
@@ -141,13 +141,19 @@ const mappedIds: Check = (value) =>
   record(value) && Object.entries(value).every(([key, target]) => id(key) && id(target))
 const hints: Check = (value) =>
   record(value) && Object.entries(value).every(([key, keys]) => id(key) && array(string)(keys))
-const baseline = fields({
+const importIdentity = {
   name: nonblank,
-  digest: (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value),
+  digest: (value: unknown) =>
+    typeof value === 'string' && value.length === 64 && /^[a-f0-9]{64}$/.test(value),
+}
+const baseline = fields({
+  ...importIdentity,
   people: array(person),
   matches: mappedIds,
   hints: optional(hints),
 })
+const absent: Check = (value) => value === undefined
+const importHistory = fields({ ...importIdentity, people: absent, matches: absent, hints: absent })
 
 function schemaCheck(value: unknown, name: keyof typeof schemas) {
   const validate = schemas[name]
@@ -313,7 +319,7 @@ export function validateTree(value: unknown): asserts value is Tree {
     people: array(person),
     sources: array(source),
     stories: array(story),
-    imports: optional(array(baseline)),
+    imports: optional(array((value) => baseline(value) || importHistory(value))),
     siteYaml: optional(string),
     importYaml: optional(string),
   })) {

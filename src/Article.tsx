@@ -1,5 +1,25 @@
 import Markdown from 'react-markdown'
 import type { Story } from './model'
+const articleElements = [
+  'p',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'blockquote',
+  'em',
+  'strong',
+  'del',
+  'ul',
+  'ol',
+  'li',
+  'code',
+  'pre',
+  'hr',
+  'br',
+]
+
 export function Article({ story }: { story: Story }) {
   return (
     <div className="article-copy">
@@ -11,7 +31,7 @@ export function Article({ story }: { story: Story }) {
         </small>
       )}
       {story.format === 'markdown' ? (
-        <Markdown skipHtml disallowedElements={['img', 'a']} unwrapDisallowed>
+        <Markdown skipHtml allowedElements={articleElements} unwrapDisallowed>
           {story.text}
         </Markdown>
       ) : (

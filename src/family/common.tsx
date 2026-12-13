@@ -2,24 +2,16 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Check, ChevronRight, Copy, Printer } from 'lucide-react'
 import type { Person } from '../model'
-import { fullName, lifespan } from './graph'
+import { family, visitor } from '../locales/nl/visitor'
+import { profile } from '../ui/familyPaths'
+import { Portrait } from '../ui/Portrait'
+import { fullName, lifespan, type Graph } from './graph'
 
-export const profile = (p: Person) => '/persoon/' + encodeURIComponent(p.id)
-export const familyTree = (p: Person) => '/stamboom/' + encodeURIComponent(p.id)
-export const kinship = (p: Person) => '/verwantschap/' + encodeURIComponent(p.id)
+export { familyTree, kinship, profile } from '../ui/familyPaths'
+export { Portrait } from '../ui/Portrait'
 
-export function Portrait({ person, show = true }: { person: Person; show?: boolean }) {
-  const [failed, setFailed] = useState(false)
-  const initials = (person.first[0] || '') + (person.last.split(' ').at(-1)?.[0] || '')
-  return (
-    <span className="pf-portrait" aria-hidden="true">
-      {show && person.photo && !failed ? (
-        <img src={person.photo} alt="" onError={() => setFailed(true)} />
-      ) : (
-        initials.toUpperCase() || '–'
-      )}
-    </span>
-  )
+export function Place({ name }: { name: string }) {
+  return <Link to={'/plaats/' + encodeURIComponent(name)}>{name}</Link>
 }
 
 export function PersonLink({ person, from, role }: { person: Person; from?: Person; role?: string }) {
@@ -38,20 +30,32 @@ export function PersonLink({ person, from, role }: { person: Person; from?: Pers
   )
 }
 
-export function PeopleList({ members, from }: { members: Person[]; from: Person }) {
+export function PeopleList({ members, from, graph }: { members: Person[]; from: Person; graph: Graph }) {
   const [showAll, setShowAll] = useState(false)
+  if (!members.length) return null
   return (
     <>
       <ul className="pf-list">
-        {members.map((p, index) => (
-          <li key={p.id} className={!showAll && index >= 6 ? 'pf-print-only' : undefined}>
-            <PersonLink person={p} from={from} />
-          </li>
-        ))}
+        {members.map((person, index) => {
+          const places = [...new Set([person.birthPlace, person.deathPlace].filter(Boolean))]
+          return (
+            <li key={person.id} className={!showAll && index >= 6 ? 'pf-print-only' : undefined}>
+              <PersonLink person={person} from={from} />
+              <small className="pf-print-only">
+                {[...places, family.sourceCount(graph.sourcesOf(person).length)].join(' · ')}
+              </small>
+            </li>
+          )
+        })}
       </ul>
       {members.length > 6 && (
-        <button className="pf-action pf-screen" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
-          {showAll ? 'Minder tonen' : 'Toon alle ' + members.length}
+        <button
+          type="button"
+          className="pf-action pf-screen"
+          aria-expanded={showAll}
+          onClick={() => setShowAll(!showAll)}
+        >
+          {showAll ? visitor.showLess : visitor.showAll(members.length)}
         </button>
       )}
     </>
@@ -75,19 +79,19 @@ export function PageActions({ offline = false }: { offline?: boolean }) {
       {!offline && (
         <button type="button" className="pf-action" onClick={copy} aria-live="polite">
           {copied ? <Check size={17} /> : <Copy size={17} />}
-          {copied ? 'Gekopieerd' : 'Link kopiëren'}
+          {copied ? visitor.copied : visitor.copy}
         </button>
       )}
       <button type="button" className="pf-action" onClick={() => window.print()}>
         <Printer size={17} />
-        Afdrukken
+        {visitor.print}
       </button>
       {manual && (
         <input
           readOnly
-          aria-label="Link om te kopiëren"
+          aria-label={visitor.manualCopy}
           value={window.location.href}
-          onFocus={(e) => e.currentTarget.select()}
+          onFocus={(event) => event.currentTarget.select()}
         />
       )}
     </div>

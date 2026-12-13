@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { adminCopy as copy } from '../locales/nl/admin'
+import { useId, useState } from 'react'
 import { ArrowDown, ArrowUp, X, Plus } from 'lucide-react'
 import type { Block, BlockType, Site, Tree } from '../model'
 import { blocks, personTypes } from '../blocks'
 import { PeoplePicker, Field } from './fields'
+import { ConfirmAction } from './ConfirmDialog'
+import { adminText, settingsText } from '../locales/nl/admin'
 import { ContentBlocks } from '../visitors'
 import { project } from '../../server/publication'
 
@@ -22,6 +25,8 @@ export function BlockEditor({
   const [preview, toggle] = useState(false)
   const [drag, setDrag] = useState<number>()
   const [type, choose] = useState<BlockType>('text')
+  const categoryId = useId()
+  const categories = [...new Set(tree.stories.flatMap(({ category }) => (category ? [category] : [])))]
   function choices(key: string) {
     switch (key) {
       case 'story':
@@ -46,6 +51,11 @@ export function BlockEditor({
   const view = preview ? project({ ...tree, site: { ...site, highlights: items } }) : null
   return (
     <div className="block-editor">
+      <datalist id={categoryId}>
+        {categories.map((category) => (
+          <option key={category} value={category} />
+        ))}
+      </datalist>
       {items.map((block, i) => {
         const options = choices(block.type)
         const name = blocks[block.type as keyof typeof blocks]
@@ -72,7 +82,7 @@ export function BlockEditor({
                   type="button"
                   className="ad-icon"
                   disabled={!i}
-                  aria-label={name + ' omhoog'}
+                  aria-label={name + copy.raiseSuffix}
                   onClick={() => move(i, i - 1)}
                 >
                   <ArrowUp size={18} />
@@ -81,25 +91,27 @@ export function BlockEditor({
                   type="button"
                   className="ad-icon"
                   disabled={i === items.length - 1}
-                  aria-label={name + ' omlaag'}
+                  aria-label={name + copy.lowerSuffix}
                   onClick={() => move(i, i + 1)}
                 >
                   <ArrowDown size={18} />
                 </button>
-                <button
-                  type="button"
+                <ConfirmAction
                   className="ad-icon"
-                  aria-label={name + ' weghalen'}
-                  onClick={() => change(items.filter((_, j) => j !== i))}
+                  label={name + copy.removeSuffix}
+                  title={settingsText.removeHeading}
+                  description={settingsText.draftOnly}
+                  disabled={!!page && items.length === 1}
+                  onConfirm={() => change(items.filter((_, j) => j !== i))}
                 >
                   <X size={18} />
-                </button>
+                </ConfirmAction>
               </div>
             </div>
             {personTypes.includes(block.type) ? (
               <PeoplePicker
                 people={tree.people}
-                title="Persoon"
+                title={copy.person}
                 selected={block.ref ? [block.ref] : []}
                 change={(ids) => set(ids.at(-1) ?? '')}
               />
@@ -107,25 +119,26 @@ export function BlockEditor({
               <Field label={name} rows={4} value={block.ref} onChange={set} />
             ) : ['collection', 'source', 'story', 'branch', 'page'].includes(block.type) ? (
               <label className="ad-field">
-                {name} kiezen
+                {name} {copy.chooseSuffix}
                 <select value={block.ref} onChange={(e) => set(e.target.value)}>
-                  <option value="">Maak een keuze</option>
+                  <option value="">{copy.selectOption}</option>
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.title}
+                      {'approved' in o && (!o.approved || o.withdrawn) ? ' · ' + adminText.private : ''}
                     </option>
                   ))}
                 </select>
               </label>
             ) : block.type === 'latest' ? (
-              <Field label="Categorie (leeg voor alle verhalen)" value={block.ref} onChange={set} />
+              <Field label={copy.allStoryCategories} value={block.ref} onChange={set} list={categoryId} />
             ) : null}
           </div>
         )
       })}
       <div className="ad-controls">
         <select
-          aria-label="Soort onderdeel"
+          aria-label={copy.blockType}
           value={type}
           onChange={(e) => choose(e.target.value as BlockType)}
         >
@@ -142,15 +155,15 @@ export function BlockEditor({
           onClick={() => change([...items, { type, ref: '' }])}
         >
           <Plus size={17} />
-          Onderdeel toevoegen
+          {copy.addBlock}
         </button>
       </div>
       <button type="button" className="ad-link" aria-expanded={preview} onClick={() => toggle(!preview)}>
-        {preview ? 'Voorbeeld sluiten' : 'Voorbeeld van de onderdelen'}
+        {preview ? copy.closePreview : copy.blockPreview}
       </button>
       {view && (
         <div className="block-preview" inert>
-          <p>Alleen goedgekeurde inhoud verschijnt hier.</p>
+          <p>{copy.approvedPreview}</p>
           <ContentBlocks tree={view} items={view.site.highlights ?? []} />
         </div>
       )}

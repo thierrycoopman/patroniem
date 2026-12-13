@@ -93,10 +93,10 @@ function visiblePayload(item: Field): Field {
 
 export function readTree(input: string | Dataset): { people: Person[]; sources: Source[] } {
   const tree = typeof input === 'string' ? parse(input) : input
-  if (tree.blocked)
-    throw new Error(
-      tree.issues.find((issue) => issue.blocking)?.message ?? new GedcomError('blocked-dataset').message,
-    )
+  if (tree.blocked) {
+    const issue = tree.issues.find((item) => item.blocking)
+    throw issue ? new GedcomError(issue) : new GedcomError('blocked-dataset')
+  }
   const lookup = new Map<string, Person>()
   const references = new Map<string, Source>()
   function roleVisible(family: Field, item: Field) {

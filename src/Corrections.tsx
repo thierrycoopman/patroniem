@@ -1,52 +1,70 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Person, Correction } from './model'
 import { fullName } from './family/graph'
+import { visitor } from './locales/nl/visitor'
+import { nl } from './nl'
+
+const labels = visitor.correction
 
 export function Suggestion({ person }: { person: Person }) {
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState(false)
   const [sending, setSending] = useState(false)
+  const submitting = useRef(false)
   return (
     <details className="correction pf-screen">
-      <summary>Een verbetering of verwijdering aanvragen</summary>
+      <summary>{labels.title}</summary>
       {sent ? (
-        <p role="status">Uw melding is voorgelegd aan de beheerder.</p>
+        <p role="status">{labels.sent}</p>
       ) : (
         <form
           onSubmit={async (e) => {
             e.preventDefault()
+            if (submitting.current) return
+            setMessage('')
+            const fields = new FormData(e.currentTarget)
+            const text = String(fields.get('text') || '').trim()
+            if (text.length < 5 || text.length > 1500) {
+              setMessage(labels.invalid)
+              return
+            }
+            submitting.current = true
             setSending(true)
             try {
-              const details = Object.fromEntries(new FormData(e.currentTarget))
               const response = await fetch('/api/corrections', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...details, personId: person.id }),
+                body: JSON.stringify({ text, kind: fields.get('kind'), personId: person.id }),
               })
-              if (!response.ok) throw Error()
+              if (response.status === 400) {
+                setMessage(labels.invalid)
+                return
+              }
+              if (!response.ok) throw new Error(labels.error)
               setSent(true)
             } catch {
-              setMessage('Uw melding kon niet worden bewaard. Probeer het later opnieuw.')
+              setMessage(labels.error)
             } finally {
+              submitting.current = false
               setSending(false)
             }
           }}
         >
-          <p>Alleen de beheerder ontvangt deze melding. Vermeld geen gevoelige gegevens.</p>
+          <p>{labels.privacy}</p>
           <label>
-            Soort melding
+            {labels.kind}
             <select name="kind">
-              <option>Verbetering</option>
-              <option>Verwijdering</option>
+              <option value="Verbetering">{labels.improvement}</option>
+              <option value="Verwijdering">{labels.removal}</option>
             </select>
           </label>
           <label>
-            Wat wilt u laten aanpassen aan {fullName(person)}?
+            {labels.question(fullName(person))}
             <textarea required minLength={5} maxLength={1500} name="text" rows={4} />
           </label>
-          <button className="btn primary" disabled={sending}>
-            Melding indienen
+          <button type="submit" className="btn primary" disabled={sending}>
+            {labels.submit}
           </button>
           {message && <p role="alert">{message}</p>}
         </form>
@@ -58,47 +76,100 @@ export function Suggestion({ person }: { person: Person }) {
 export function Inbox({ people }: { people: Person[] }) {
   const [items, setItems] = useState<Correction[]>()
   const [error, setError] = useState('')
-  async function load(id?: string) {
-    const response = await fetch(
-      '/api/corrections',
-      id ? { method: 'DELETE', body: JSON.stringify({ id }) } : {},
-    )
-    if (!response.ok) {
-      setError('Meldingen konden niet worden geladen.')
-      return
+  const [busy, setBusy] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  const deleting = useRef(false)
+
+  const load = useCallback(async (id?: string) => {
+    pending.current?.abort()
+    const controller = new AbortController()
+    pending.current = controller
+    try {
+      const response = await fetch('/api/corrections', {
+        signal: controller.signal,
+        ...(id
+          ? {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id }),
+            }
+          : {}),
+      })
+      if (!response.ok) throw new Error(labels.loadError)
+      const list = (await response.json()) as Correction[]
+      if (!controller.signal.aborted) {
+        setError('')
+        setItems(list)
+      }
+    } catch {
+      if (!controller.signal.aborted) setError(id ? labels.removeError : labels.loadError)
+    } finally {
+      if (pending.current === controller) pending.current = null
     }
-    setItems(await response.json())
-  }
-  useEffect(() => {
-    void load()
   }, [])
+
+  useEffect(() => {
+    const start = new AbortController()
+    queueMicrotask(() => {
+      if (!start.signal.aborted) void load()
+    })
+    return () => {
+      start.abort()
+      pending.current?.abort()
+    }
+  }, [load])
+
+  async function remove(id: string) {
+    if (deleting.current || !window.confirm(labels.confirm)) return
+    deleting.current = true
+    setBusy(true)
+    setError('')
+    try {
+      await load(id)
+    } finally {
+      deleting.current = false
+      setBusy(false)
+    }
+  }
+
   return (
     <>
-      <h2>Meldingen</h2>
+      <h2>{labels.inbox}</h2>
       {error && <p role="alert">{error}</p>}
-      {items?.length === 0 && <p>Er zijn geen openstaande meldingen.</p>}
+      {!items && !error && <p role="status">{nl.waiting}</p>}
+      {!items && error && (
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setError('')
+            void load()
+          }}
+        >
+          {visitor.retry}
+        </button>
+      )}
+      {items?.length === 0 && <p>{labels.empty}</p>}
       {items?.map((item) => {
         const person = people.find((p) => p.id === item.personId)
+        const kind = item.kind === 'Verbetering' ? labels.improvement : labels.removal
         return (
           <article className="card" key={item.id}>
             <strong>
-              {item.kind} · {new Date(item.date).toLocaleDateString('nl-BE')}
+              {kind} · {new Date(item.date).toLocaleDateString('nl-BE')}
             </strong>
             <p>
-              {person && (
+              {person ? (
                 <Link to={'/beheer/personen/' + encodeURIComponent(person.id)}>
-                  {fullName(person)} bewerken
+                  {labels.edit(fullName(person))}
                 </Link>
+              ) : (
+                item.personId
               )}
             </p>
             <p>{item.text}</p>
-            <button
-              className="btn"
-              onClick={() => {
-                if (confirm('Deze afgehandelde melding verwijderen?')) void load(item.id)
-              }}
-            >
-              Afgehandeld en verwijderen
+            <button type="button" className="btn" disabled={busy} onClick={() => void remove(item.id)}>
+              {labels.delete}
             </button>
           </article>
         )

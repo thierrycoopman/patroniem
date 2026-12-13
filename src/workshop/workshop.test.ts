@@ -14,16 +14,21 @@ import {
   field,
   extract,
   first,
+  GedcomError,
   mergePeople,
   parse,
   repair,
   restricted,
   splitPerson,
   write,
+  type DiagnosticCode,
 } from './index.ts'
 import { loadArchive, sha256Fallback } from './archive.ts'
 import { readTree } from './bridge.ts'
 import { example } from './example.ts'
+
+const hasDiagnostic = (code: DiagnosticCode) => (error: unknown) =>
+  error instanceof GedcomError && error.diagnostic.code === code
 
 test('display data is private by default and family members share events', () => {
   const { people, sources } = readTree(example)
@@ -129,22 +134,19 @@ test('encoding sniffing reads all of HEAD and distinguishes Latin-1, CP1252, BOM
     ])
   assert.match(decodeInput(sample('CP1252', 128)).text, /€/)
   assert.match(decodeInput(sample('LATIN1', 128)).text, /\u0080/)
-  assert.throws(() => decodeInput(sample('ASCII', 128)), {
-    diagnostic: {
-      code: 'invalid-encoding',
-      params: undefined,
-      message: 'De tekenset komt niet overeen met het bestand. Exporteer als UTF-8.',
-    },
-  })
+  assert.throws(() => decodeInput(sample('ASCII', 128)), hasDiagnostic('invalid-encoding'))
   const utf8bom = Uint8Array.from([239, 187, 191, ...strToU8(example)])
   assert.deepEqual(decodeInput(utf8bom), { text: example, encoding: 'UTF-8', bom: 'UTF-8' })
   const utf16 = Buffer.from('\ufeff' + opening + '1 CHAR UNICODE\n0 TRLR\n', 'utf16le')
   assert.equal(decodeInput(utf16).encoding, 'UTF-16LE')
   assert.equal(decodeInput(utf16).bom, 'UTF-16LE')
   assert.equal(decodeInput(utf16.swap16()).encoding, 'UTF-16BE')
-  assert.throws(() => decodeInput(Buffer.from('\ufeff' + example, 'utf16le')), /GEDCOM 7 gebruikt UTF-8/)
+  assert.throws(
+    () => decodeInput(Buffer.from('\ufeff' + example, 'utf16le')),
+    hasDiagnostic('version-7-encoding'),
+  )
   const invalid = Uint8Array.of(...strToU8(example.slice(0, -8)), 0xc3, 0x28)
-  assert.throws(() => decodeFile(invalid), /tekenset/)
+  assert.throws(() => decodeFile(invalid), hasDiagnostic('invalid-encoding'))
   const ansel = Uint8Array.from([...strToU8(opening + '1 CHAR ANSEL\n1 NOTE '), 0xea, 0xe2, 0x61, 0xc4])
   assert.ok(decodeFile(ansel).endsWith('a\u030a\u0301'.normalize('NFC') + '♯'))
 })
@@ -158,7 +160,7 @@ test('the line tokenizer preserves UTF-8 code points and CRLF boundaries across 
     { text: '1 NOTE Zoë', line: 2 },
     { text: '0 TRLR', line: 3 },
   ])
-  assert.throws(() => [...decodeLines([Uint8Array.of(0xff)])], /tekenset/)
+  assert.throws(() => [...decodeLines([Uint8Array.of(0xff)])], hasDiagnostic('invalid-encoding'))
 })
 
 test('the parser keeps the preceding valid stack, counts all errors, and never repairs a misplaced trailer', () => {
@@ -188,7 +190,7 @@ test('the parser keeps the preceding valid stack, counts all errors, and never r
       ({ code }) => code === 'void-pointer',
     ),
   )
-  assert.throws(() => write([field('NOTE', 'regel\nregel')]), /regeleinde/)
+  assert.throws(() => write([field('NOTE', 'regel\nregel')]), hasDiagnostic('invalid-output-line'))
 })
 
 test('reciprocal repair can restore a missing family child or spouse from an explicit person link', () => {
@@ -249,8 +251,8 @@ test('conversion preserves dates, concatenation boundaries and legacy text while
   const roundTrip = parse(converted.text)
   assert.equal(content(first(roundTrip.people[5], 'NOTE'), '5.5.1'), text)
   const longName = parse(example.replace('1 NAME René /Maes/', '1 NAME ' + 'ë'.repeat(300)))
-  assert.throws(() => convert(longName, '5.5.1'), /past niet/)
-  assert.throws(() => convert(long, '8.0'), /uitvoerformaat/)
+  assert.throws(() => convert(longName, '5.5.1'), hasDiagnostic('output-line-too-long'))
+  assert.throws(() => convert(long, '8.0'), hasDiagnostic('invalid-target'))
   assert.doesNotMatch(convert(parse(example.replace('1 GEDC', '1 CHAR UTF-8\n1 GEDC')), '7.0').text, /1 CHAR/)
   const dangling = parse(example.replace('1 OCCU Weefster', '1 OCCU Weefster\n1 _WITNESS @U1@'))
   assert.match(convert(dangling, '5.5.1').text, /1 SUBM @U2@/)
@@ -306,7 +308,7 @@ test('merge joins reciprocal link evidence, preserves restrictions, and detects 
       .replace('1 RESN PRIVACY', '1 SEX F\n1 RESN PRIVACY')
       .replace('1 RESN CONFIDENTIAL', '1 SEX M\n1 RESN CONFIDENTIAL'),
   )
-  assert.throws(() => mergePeople(conflict, '@I1@', '@I2@'), /geslachten/)
+  assert.throws(() => mergePeople(conflict, '@I1@', '@I2@'), hasDiagnostic('conflicting-sex'))
 })
 
 test('split reserves dangling IDs, leaves unused relationship roles, and rejects privacy-only selections', () => {
@@ -428,7 +430,7 @@ test('archive verification keeps unverified input and its pure JavaScript SHA-25
       removed = true
     },
   }
-  await assert.rejects(loadArchive(archive as unknown as HTMLElement), /beschadigd/)
+  await assert.rejects(loadArchive(archive as unknown as HTMLElement), hasDiagnostic('invalid-archive'))
   assert.equal(removed, false)
   archive.dataset.digest = digest
   const tree = await loadArchive(archive as unknown as HTMLElement)
@@ -468,17 +470,17 @@ test('reject incomplete ZIP structures and inconsistent content checksums or len
   const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength)
   const end = archive.length - 22
   const central = view.getUint32(end + 16, true)
-  assert.throws(() => decodeFile(archive.subarray(0, end)), /geldig archief/)
-  assert.throws(() => decodeFile(archive.subarray(0, central)), /geldig archief/)
+  assert.throws(() => decodeFile(archive.subarray(0, end)), hasDiagnostic('invalid-zip'))
+  assert.throws(() => decodeFile(archive.subarray(0, central)), hasDiagnostic('invalid-zip'))
   const mismatchedName = archive.slice()
   mismatchedName[central + 46] += 1
-  assert.throws(() => decodeFile(mismatchedName), /geldig archief/)
+  assert.throws(() => decodeFile(mismatchedName), hasDiagnostic('invalid-zip'))
   const incorrectCrc = archive.slice()
   const crcView = new DataView(incorrectCrc.buffer, incorrectCrc.byteOffset, incorrectCrc.byteLength)
   const crc = view.getUint32(14, true) ^ 1
   crcView.setUint32(14, crc, true)
   crcView.setUint32(central + 16, crc, true)
-  assert.throws(() => decodeFile(incorrectCrc), /geldig archief/)
+  assert.throws(() => decodeFile(incorrectCrc), hasDiagnostic('invalid-zip'))
   const incorrectLength = archive.slice()
   const lengthView = new DataView(
     incorrectLength.buffer,
@@ -488,14 +490,14 @@ test('reject incomplete ZIP structures and inconsistent content checksums or len
   const length = view.getUint32(22, true) + 1
   lengthView.setUint32(22, length, true)
   lengthView.setUint32(central + 24, length, true)
-  assert.throws(() => decodeFile(incorrectLength), /geldig archief/)
+  assert.throws(() => decodeFile(incorrectLength), hasDiagnostic('invalid-zip'))
   const unsupported = archive.slice()
   new DataView(unsupported.buffer, unsupported.byteOffset, unsupported.byteLength).setUint32(
     end + 16,
     0xffffffff,
     true,
   )
-  assert.throws(() => decodeFile(unsupported), /zonder ZIP64/)
+  assert.throws(() => decodeFile(unsupported), hasDiagnostic('unsupported-zip64'))
 })
 
 test('required pointers block literal and missing payloads while retaining valid inline records', () => {

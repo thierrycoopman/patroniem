@@ -1,43 +1,22 @@
-import { content, first, isPointer, parse, type Field } from '../workshop/codec'
-import { formatDate } from '../workshop/bridge'
-import type { Person } from '../model'
-import { readYaml } from './config'
-
-const labels = {
-  'alternate-name': 'Andere naam',
-  witness: 'Getuige',
-  occupation: 'Beroep',
-  marriage: 'Huwelijk',
-}
-
-type Suggestion = keyof typeof labels
-interface Rule {
-  path: string
-  when?: 'empty' | 'text' | 'pointer'
-  suggest: Suggestion
-}
-export interface ImportProfile {
-  name: string
-  dialect: string
-  encoding: string
-  matchHints: string[]
-  rules: Rule[]
-}
+import {
+  content,
+  first,
+  isPointer,
+  isVersion7,
+  restricted,
+  type Dataset,
+  type Encoding,
+  type Field,
+} from '../workshop/codec.ts'
+import { formatDate } from '../workshop/bridge.ts'
+import type { Person } from '../model.ts'
+import { validateImportProfile, type ImportProfile } from '../shared/validate.ts'
+import { adminText, importText } from '../locales/nl/admin.ts'
+import { readYaml } from './config.ts'
 
 export function profileFrom(text: string): ImportProfile {
-  const profile: ImportProfile = readYaml(text, 'profile').toJS()
-  profile.rules.forEach((rule, index) => {
-    const overlaps = profile.rules
-      .slice(0, index)
-      .some((other) => other.path === rule.path && (!other.when || !rule.when || other.when === rule.when))
-    if (overlaps) throw Error('Twee regels gelden voor hetzelfde veld bij ' + rule.path + '.')
-    if (
-      (rule.suggest === 'alternate-name' || rule.suggest === 'occupation') &&
-      rule.path.startsWith('FAM.')
-    ) {
-      throw Error('Kies voor een naam of beroep een persoonsveld bij ' + rule.path + '.')
-    }
-  })
+  const profile: unknown = readYaml(text, 'profile').toJS()
+  validateImportProfile(profile)
   return profile
 }
 
@@ -49,45 +28,63 @@ interface Entry {
   line: number
 }
 
-export function profileSuggestions(profile: ImportProfile, text: string, people: Person[]) {
-  const data = parse(text)
+type Option = { rule: ImportProfile['rules'][number]; label: string; entries: Entry[] }
+
+function recordId(record: Field) {
+  return record.id ? record.id.slice(1, -1) : 'regel-' + record.line
+}
+
+export function profileSuggestions(
+  profile: ImportProfile,
+  data: Dataset,
+  encoding: Encoding,
+  people: Person[],
+) {
   if (
     profile.dialect !== 'detect' &&
     profile.dialect !== data.version &&
-    !(profile.dialect === '7.0' && data.version.startsWith('7.0.'))
-  ) {
-    throw Error(
-      'Dit profiel verwacht GEDCOM ' + profile.dialect + '. Open het bestand opnieuw zonder inleesprofiel.',
-    )
-  }
-  const charset = first(data.records[0], 'CHAR')?.value?.toUpperCase() ?? 'UTF-8'
-  if (
-    profile.encoding !== 'detect' &&
-    charset !== profile.encoding &&
-    !(charset === 'UNICODE' && profile.encoding.startsWith('UTF-16'))
-  ) {
-    throw Error('De tekenset wijkt af van het profiel. Controleer het bestand in de werkplaats.')
-  }
+    !(profile.dialect === '7.0' && isVersion7(data.version))
+  )
+    throw Error(importText.expectedDialect(profile.dialect))
+  if (profile.encoding !== 'detect' && profile.encoding !== encoding)
+    throw Error(importText.unexpectedEncoding)
+
   const index = new Map(people.map((person) => [person.id, person]))
-  const matches = profile.rules.map((rule) => ({ rule, label: labels[rule.suggest], entries: [] as Entry[] }))
-  const rules = new Map<string, typeof matches>()
+  const matches: Option[] = profile.rules.map((rule) => ({
+    rule,
+    label: adminText.rules[rule.suggest],
+    entries: [],
+  }))
+  const rules = new Map<string, Option[]>()
   for (const match of matches) {
     const group = rules.get(match.rule.path) ?? []
     group.push(match)
     rules.set(match.rule.path, group)
   }
+
+  function visible(node: Field) {
+    if (restricted(node) || node.value === '@VOID@') return false
+    if (isPointer(node.value)) {
+      const target = data.byId.get(node.value)
+      if (!target || restricted(target)) return false
+    }
+    return true
+  }
+  function textOf(node: Field | undefined) {
+    if (!node || !visible(node)) return ''
+    if (node.children.some((child) => ['CONT', 'CONC'].includes(child.tag) && !visible(child))) return ''
+    return content(node, data.version)
+  }
   function walk(parent: Field, path: string, ids: string[]) {
     for (const node of parent.children) {
+      if (!visible(node)) continue
       const current = path + '.' + node.tag
-      const group = rules.get(current)
-      if (group) {
-        const payload = !node.value ? 'empty' : isPointer(node.value) ? 'pointer' : 'text'
-        const match = group.find((item) => !item.rule.when || item.rule.when === payload)
-        if (!match) continue
-        const context = node.children.length && first(node, 'DATE') ? node : parent
-        const date = formatDate(content(first(context, 'DATE'), data.version))
-        const place = content(first(context, 'PLAC'), data.version)
-        const value = content(node, data.version)
+      const payload = !node.value ? 'empty' : isPointer(node.value) ? 'pointer' : 'text'
+      const match = rules.get(current)?.find((item) => !item.rule.when || item.rule.when === payload)
+      if (match) {
+        const date = formatDate(textOf(first(node, 'DATE') ?? first(parent, 'DATE')))
+        const place = textOf(first(node, 'PLAC') ?? first(parent, 'PLAC'))
+        const value = textOf(node)
         for (const id of ids) {
           const person = index.get(id)
           if (person) match.entries.push({ person, value, date, place, line: node.line })
@@ -96,33 +93,60 @@ export function profileSuggestions(profile: ImportProfile, text: string, people:
       if (node.children.length) walk(node, current, ids)
     }
   }
+
   const hints: Record<string, string[]> = Object.create(null)
   for (const person of data.people) {
-    const id = person.id ? person.id.slice(1, -1) : 'regel-' + person.line
-    const keys = person.children.filter((child) => child.value && profile.matchHints.includes(child.tag))
-    if (keys.length)
-      hints[id] = keys.map((child) =>
-        JSON.stringify([child.tag, first(child, 'TYPE')?.value ?? '', child.value]),
-      )
+    if (restricted(person)) continue
+    const id = recordId(person)
+    const keys = person.children.flatMap((child) => {
+      if (!profile.matchHints.includes(child.tag as ImportProfile['matchHints'][number])) return []
+      const type = first(child, 'TYPE')
+      const value = textOf(child)
+      if (!value || (type && !visible(type))) return []
+      return [JSON.stringify([child.tag, textOf(type), value])]
+    })
+    if (keys.length) hints[id] = [...new Set(keys)]
     walk(person, 'INDI', [id])
   }
+
   for (const family of data.families) {
-    const ids = family.children
-      .filter((item) => ['HUSB', 'WIFE'].includes(item.tag))
-      .map((item) => item.value.slice(1, -1))
-    walk(family, 'FAM', ids)
+    if (restricted(family)) continue
+    const roles = family.children.filter((item) => ['HUSB', 'WIFE', 'CHIL'].includes(item.tag))
+    const blocked = roles.some((role) => {
+      if (!visible(role)) return true
+      const member = data.byId.get(role.value)
+      const reciprocal = role.tag === 'CHIL' ? 'FAMC' : 'FAMS'
+      return member?.children.some(
+        (link) => link.tag === reciprocal && link.value === family.id && restricted(link),
+      )
+    })
+    if (blocked) continue
+    const ids = [
+      ...new Set(roles.filter((role) => role.tag !== 'CHIL').map((role) => role.value.slice(1, -1))),
+    ]
+    if (ids.length) walk(family, 'FAM', ids)
   }
   return { hints, options: matches.filter((match) => match.entries.length) }
 }
 
-export function applyRule(match: ReturnType<typeof profileSuggestions>['options'][number]) {
-  for (const { person, value, date, place } of match.entries) {
-    if (match.rule.suggest === 'alternate-name') {
-      if (value) person.aliases = [...new Set([...(person.aliases ?? []), value])]
-    } else if (match.rule.suggest === 'occupation' && value && !person.occupation) {
-      person.occupation = value
-    } else {
-      person.events.push({ type: match.label, description: value, date, place })
+export function applyRules(people: Person[], options: Option[]) {
+  const matching = new Map(people.map((person) => [person.id, person]))
+  for (const option of options) {
+    for (const { person, value, date, place } of option.entries) {
+      const current = matching.get(person.id)
+      if (!current) continue
+      if (option.rule.suggest === 'alternate-name') {
+        if (value)
+          matching.set(person.id, { ...current, aliases: [...new Set([...(current.aliases ?? []), value])] })
+      } else if (option.rule.suggest === 'occupation') {
+        if (value && !current.occupation) matching.set(person.id, { ...current, occupation: value })
+      } else {
+        matching.set(person.id, {
+          ...current,
+          events: [...current.events, { type: option.label, description: value, date, place }],
+        })
+      }
     }
   }
+  return people.map((person) => matching.get(person.id) ?? person)
 }

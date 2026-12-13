@@ -3,6 +3,7 @@ import { TreeDeciduous } from 'lucide-react'
 import headingFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?inline'
 import textFont from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?inline'
 import './styles.css'
+import { workshop } from './locales/nl/workshop'
 import Workshop from './workshop/Workshop'
 createRoot(document.getElementById('root')!).render(
   <div className="shell">
@@ -15,7 +16,7 @@ createRoot(document.getElementById('root')!).render(
         <strong className="wordmark">
           <TreeDeciduous /> Patroniem
         </strong>
-        <span>Offline werkplaats</span>
+        <span>{workshop.offlineTitle}</span>
       </div>
     </header>
     <main className="wrap">

@@ -53,8 +53,8 @@ function identityHints(person: Field, tree: Dataset) {
 }
 
 const matchText = {
-  identity: 'Zelfde unieke code',
-  'name-and-date': 'Zelfde naam en geboortedatum',
+  identity: 'Same stable identifier',
+  'name-and-date': 'Same name and birth date',
 }
 type MatchReason = keyof typeof matchText
 
