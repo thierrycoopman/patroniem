@@ -4,6 +4,7 @@ import { ArrowRight, FileText } from 'lucide-react'
 import { family } from '../locales/nl/visitor'
 import type { Person } from '../model'
 import { profile } from '../ui/familyPaths'
+import { FamilyTime } from './FamilyTime'
 import { Place } from './common'
 import { Evidence, sourcePath } from './Evidence'
 import { timelineOrder, type Graph } from './graph'
@@ -46,6 +47,7 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
     <div className={'pf-timeline' + (selected ? ' pf-with-source' : '')}>
       <section>
         <Heading>{family.timeline}</Heading>
+        <FamilyTime key={hash} graph={graph} person={person} />
         {!entries.length ? (
           <p>{family.noEvents}</p>
         ) : (
@@ -88,7 +90,13 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
           <Link className="pf-action" to={sourcePath(selected, person, open)}>
             {family.openSource} <ArrowRight size={17} />
           </Link>
-          <Evidence key={selected.id} source={selected} graph={graph} headingLevel={embedded ? 4 : 3} />
+          <Evidence
+            focus={person}
+            key={selected.id}
+            source={selected}
+            graph={graph}
+            headingLevel={embedded ? 4 : 3}
+          />
         </aside>
       )}
     </div>

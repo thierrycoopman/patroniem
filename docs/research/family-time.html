@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wie leefde toen? · Familie Lindendael · Ontwerpstudie</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 46rem;
+        font: 1.1rem/1.45 var(--font-sans, system-ui);
+        color: var(--foreground, #1d322d);
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      main {
+        --ink: var(--foreground, #1d322d);
+        --line: var(--border, #dcded5);
+        --green: color-mix(in srgb, var(--success, #175440) 48%, var(--ink));
+        --bronze: color-mix(in srgb, var(--warning, #85502c) 55%, var(--ink));
+        --paper: var(--background, #faf9f5);
+        padding-block: 10px;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      h1,
+      .name {
+        font-family: Georgia, serif;
+        font-weight: normal;
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+      }
+      h1 {
+        font-size: clamp(1.7rem, 5vw, 2.25rem);
+        margin-block: 5px 16px;
+      }
+      small,
+      .eyebrow,
+      .dates {
+        font-size: 0.88rem;
+        line-height: 1.35;
+      }
+      .eyebrow {
+        color: var(--bronze);
+        font-weight: 650;
+        letter-spacing: 0.04em;
+      }
+      button,
+      summary,
+      input {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        min-height: 44px;
+      }
+      button {
+        background: none;
+        border: none;
+        padding: 6px;
+        border-bottom: 2px solid var(--line);
+        font-size: 1rem;
+      }
+      button[aria-pressed='true'] {
+        border-color: var(--green);
+        color: var(--green);
+        font-weight: bold;
+        background: color-mix(in srgb, var(--green) 8%, transparent);
+      }
+      button:hover,
+      summary:hover {
+        text-decoration: underline;
+      }
+      :focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+      .milestones {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+      }
+      .milestones strong {
+        display: block;
+        font:
+          bold 1.28rem Georgia,
+          serif;
+      }
+      .scrub {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-block: 8px;
+      }
+      output {
+        color: var(--bronze);
+        font:
+          2rem Georgia,
+          serif;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--bronze);
+      }
+      .row,
+      .axis {
+        display: grid;
+        grid-template-columns: 27% 1fr 21%;
+        align-items: center;
+        gap: 12px;
+      }
+      .row {
+        min-height: 56px;
+        border-top: 1px solid var(--line);
+      }
+      .axis {
+        font-size: 0.85rem;
+        padding-bottom: 6px;
+      }
+      .scale {
+        display: flex;
+        justify-content: space-between;
+        margin-inline: -2ch;
+      }
+      .row .name {
+        font-size: 1.12rem;
+      }
+      .dates {
+        display: block;
+      }
+      .plot {
+        position: relative;
+        align-self: stretch;
+      }
+      .plot::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        bottom: 0;
+        left: var(--pointer);
+        border-left: 2px solid var(--bronze);
+      }
+      .life {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        border-block-start: 5px solid var(--green);
+        border-radius: 4px;
+      }
+      .row[data-active='false'] .life {
+        border-block-start: 3px solid color-mix(in srgb, var(--ink) 57%, transparent);
+      }
+      .plot::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: var(--pointer);
+        transform: translate(-42%, -50%);
+        width: 10px;
+        height: 10px;
+        border: 2px solid var(--bronze);
+        border-radius: 50%;
+        background: var(--paper);
+      }
+      .row[data-active='false'] .plot::after {
+        display: none;
+      }
+      .row[data-role='true'] .plot::after {
+        background: var(--bronze);
+        outline: 2px solid var(--paper);
+      }
+      .status {
+        font-size: 0.94rem;
+        text-align: right;
+      }
+      .row[data-role='true'] .status {
+        color: var(--bronze);
+        font-weight: 650;
+      }
+      .note {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        margin-block: 14px;
+        font-size: 1rem;
+        border-inline-start: 3px solid var(--bronze);
+        padding-inline-start: 14px;
+      }
+      .note img {
+        width: 23%;
+        border-radius: 3px;
+      }
+      summary {
+        color: var(--green);
+        font-weight: 650;
+        padding-block: 10px;
+      }
+      details {
+        border-block-start: 1px solid var(--line);
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-block: 8px 14px;
+      }
+      .pair img,
+      .act {
+        width: 100%;
+        height: 145px;
+        border-radius: 4px;
+        object-fit: cover;
+      }
+      .act {
+        display: grid;
+        place-content: center;
+        text-align: center;
+        font:
+          1.25rem Georgia,
+          serif;
+        background: repeating-linear-gradient(
+          transparent 0px,
+          transparent 23px,
+          var(--line) 23px,
+          var(--line) 24px
+        );
+        color: var(--bronze);
+        border-block: 3px double var(--bronze);
+      }
+      .act span {
+        font:
+          italic 1.5rem Georgia,
+          serif;
+      }
+      .pair strong {
+        display: block;
+        margin-top: 5px;
+      }
+      .match {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-block: 14px;
+      }
+      .match .name {
+        text-align: center;
+        font-size: 1.2rem;
+      }
+      .match img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .thread {
+        flex: 1;
+        border-top: 2px solid var(--green);
+      }
+      blockquote {
+        margin: 0 0 8px;
+        font:
+          1.15rem/1.5 Georgia,
+          serif;
+      }
+      .kin {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        text-align: center;
+        margin-block: 1rem;
+        color: var(--green);
+      }
+      .kin .parents {
+        grid-column: span 2;
+      }
+      .kin .parents::after,
+      .kin .child::before {
+        display: block;
+        content: '';
+        height: 16px;
+        border-left: 2px solid;
+        margin-left: 50%;
+      }
+      .kin .siblings {
+        grid-column: span 2;
+        margin-inline: 25%;
+        height: 16px;
+        border: 2px solid;
+        border-bottom: 0;
+      }
+      @media (max-width: 540px) {
+        .row {
+          grid-template-columns: minmax(0, 1fr) 40%;
+          gap: 4px;
+          padding-block: 8px;
+        }
+        .plot,
+        .axis {
+          display: none;
+        }
+        .milestones button {
+          font-size: 0.9rem;
+        }
+        .match {
+          font-size: 0.88rem;
+          gap: 4px;
+        }
+        .match .name {
+          font-size: 1rem;
+          max-width: 38%;
+        }
+        .match img {
+          display: none;
+        }
+        .note {
+          display: block;
+        }
+        .note img {
+          width: 100%;
+          max-height: 160px;
+          object-fit: cover;
+        }
+        .act {
+          font-size: 1rem;
+        }
+        .act span {
+          font-size: 1.12rem;
+        }
+      }
+      @media (forced-colors: active) {
+        button[aria-pressed='true'] {
+          outline: 2px solid Highlight;
+          outline-offset: -3px;
+        }
+        .plot::after {
+          border-color: CanvasText;
+        }
+        .row[data-role='true'] .plot::after {
+          border-radius: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">Marie de Wilde · 1874–1942 · Lokeren</p>
+      <h1>Wie leefde toen?</h1>
+      <div class="milestones" role="group" aria-label="Kies een moment">
+        <button data-year="1898"><strong>1898</strong>Huwelijk</button>
+        <button data-year="1910"><strong>1910</strong>Familiefoto</button>
+        <button data-year="1926"><strong>1926</strong>Kleinzoon Leo</button>
+      </div>
+      <div class="scrub">
+        <output for="year" id="value"></output>
+        <input
+          id="year"
+          type="range"
+          min="1874"
+          max="1942"
+          value="1910"
+          aria-label="Jaar in het leven van Marie"
+        />
+      </div>
+      <div class="axis" aria-hidden="true">
+        <span>Uit Maries familie</span>
+        <div class="scale"><span>1840</span><span>1895</span><span>1950</span><span>2005</span></div>
+        <span class="status">In dat jaar</span>
+      </div>
+      <div id="rows" role="list" aria-label="Een deel van de familie van Marie"></div>
+      <div class="note">
+        <img id="photo" hidden src="../../public/familie.webp" alt="Illustratie van het gezin bij de hoeve" />
+        <p id="note" role="status"></p>
+      </div>
+      <details>
+        <summary>Wie zien we terug in de akte en op de foto?</summary>
+        <div class="pair">
+          <div>
+            <div class="act" aria-hidden="true">Lokeren<br /><span>18 april 1898</span>№ 24</div>
+            <strong>Huwelijksakte</strong>
+            <small>18 april 1898 · Lokeren</small>
+          </div>
+          <div>
+            <img src="../../public/familie.webp" alt="Illustratie van het gezin bij de hoeve" />
+            <strong>Familiefoto</strong>
+            <small>1910 · Lokeren</small>
+          </div>
+        </div>
+        <div class="match">
+          Bruid<span class="thread"></span><img src="../../public/marie.webp" alt="" /><span class="name"
+            >Marie de Wilde</span
+          ><span class="thread"></span>Moeder
+        </div>
+        <div class="match">
+          Bruidegom<span class="thread"></span><img src="../../public/jozef.webp" alt="" /><span class="name"
+            >Jozef Maes</span
+          ><span class="thread"></span>Vader
+        </div>
+        <p>
+          De akte vermeldt ook Karel Lindendael als getuige. Bij de foto staat Alice Maes als dochter vermeld.
+        </p>
+        <small
+          >Burgerlijke stand Lokeren · Huwelijken 1898 · akte 24 (voorbeeld)<br />Familiealbum · foto 3
+          (illustratie)</small
+        >
+      </details>
+      <details>
+        <summary>Hoe was getuige Karel familie van Marie?</summary>
+        <blockquote>“Karel Lindendael, oom van de bruid, was getuige.”</blockquote>
+        <small>Huwelijksakte van Marie en Jozef · 18 april 1898 · akte 24 (voorbeeld)</small>
+        <div class="kin" aria-hidden="true">
+          <div class="parents name">Louis Lindendael en Leonie Vermeulen</div>
+          <div class="siblings"></div>
+          <div class="name">Anna Lindendael</div>
+          <div class="name">Karel Lindendael</div>
+          <div class="child name">Marie de Wilde</div>
+        </div>
+        <p>
+          Anna, de moeder van Marie, was een zus van Karel. Hun ouders waren Louis Lindendael en Leonie
+          Vermeulen.
+        </p>
+      </details>
+      <small>Ontwerpstudie met een fictieve familie en illustraties.</small>
+    </main>
+    <script>
+      // Fixed examples from the published demo. Dates are compared by calendar year only.
+      const people = [
+        ['Anna Lindendael', 1845, 1920],
+        ['Karel Lindendael', 1847, 1918, 'Getuige'],
+        ['Jozef Maes', 1871, 1939, 'Bruidegom', 'Vader'],
+        ['Marie de Wilde', 1874, 1942, 'Bruid', 'Moeder'],
+        ['Albert Maes', 1900, 1971],
+        ['Alice Maes', 1903, 1986, '', 'Dochter'],
+        ['Leo Maes', 1926, 2005],
+      ]
+      const moments = {
+        1898: 'Op 18 april trouwden Marie (24) en Jozef (26) in Lokeren. De akte noemt Karel als getuige. Was hij ook familie van Marie?',
+        1910: 'Bij de foto staan Marie, Jozef en Alice vermeld. Maries moeder Anna leefde toen ook. Of ze op de foto staat, weten we niet.',
+        1926: 'In Sint-Niklaas werd Leo geboren, de zoon van Albert. Toen zijn grootmoeder Marie in 1942 overleed, was Leo vijftien of zestien.',
+      }
+      const slider = document.querySelector('#year')
+      const buttons = document.querySelectorAll('[data-year]')
+      const rows = document.querySelector('#rows')
+      const position = (year) => ((year - 1840) / 165) * 100 + '%'
+      for (const [name, birth, death] of people) {
+        const row = document.createElement('div')
+        row.className = 'row'
+        row.setAttribute('role', 'listitem')
+        row.innerHTML = `<div><span class="name">${name}</span><span class="dates">${birth}–${death}</span></div>
+          <div class="plot" aria-hidden="true"><div class="life" style="left:${position(birth)}; right:calc(100% - ${position(death)})"></div></div>
+          <span class="status"></span>`
+        rows.append(row)
+      }
+      function showYear() {
+        const year = slider.valueAsNumber
+        document.querySelector('#value').value = year
+        rows.style.setProperty('--pointer', position(year))
+        for (const button of buttons)
+          button.setAttribute('aria-pressed', Number(button.dataset.year) === year)
+        let count = 0
+        people.forEach(([, birth, death, act, photo], index) => {
+          const row = rows.children[index]
+          const role = year === 1898 ? act : year === 1910 ? photo : ''
+          const active = year >= birth && year <= death
+          if (active) count++
+          row.dataset.active = active
+          row.dataset.role = Boolean(role)
+          row.querySelector('.status').textContent =
+            role ||
+            (year < birth
+              ? 'Nog niet geboren'
+              : year > death
+                ? 'Al overleden'
+                : year === birth
+                  ? 'Geboren'
+                  : year === death
+                    ? 'Overleden'
+                    : 'Leefde toen')
+        })
+        document.querySelector('#photo').hidden = year !== 1910
+        document.querySelector('#note').textContent =
+          moments[year] || `In ${year} leefden ${count} van de ${people.length} mensen in dit overzicht.`
+      }
+      for (const button of buttons)
+        button.onclick = () => {
+          slider.value = button.dataset.year
+          showYear()
+        }
+      slider.oninput = showYear
+      showYear()
+    </script>
+  </body>
+</html>

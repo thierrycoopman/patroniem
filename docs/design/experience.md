@@ -40,6 +40,16 @@ On a wide display, a compact left column lists parents and siblings. The main co
 
 Use the same family grouping for a single known parent, several partners and adoptive relationships. Allow each person to appear in each relevant context. A family with 18 visible children shows the first six in order and **Toon alle 18 kinderen**. Expanding keeps the first visible row in place. Deep links reveal the requested child directly. Compute all counts and ordering from visible data. Hide empty groups and omit any gap that could disclose a protected relationship.
 
+### Explore a year and compare records
+
+On **Levensloop**, open **Wie leefde toen?** to compare a person's lifetime with close family, grandchildren and named participants in dated sources. The ordinary chronology stays in place. Choose a recorded event to see the roles its source lists. Moving the slider to another year clears the selected event. Follow the source and use the return link to reopen the same timeline event. On narrow screens the dates and text remain available without the chart.
+
+A shared calendar year cannot prove attendance. A lifeline requires ordered, unqualified birth and death years. Preserve uncertain or missing dates as text. Offer the comparison only when the focus and at least one other person have usable dates.
+
+Within a source, **Wie zien we terug?** places the recorded roles of shared participants beside one another. Only people explicitly associated with both published sources qualify. **Hoe zijn ze verwant?** lets the visitor select two people named in a record and trace up to eight links in the published tree. The connection comes from the tree and can be absent, even for a witness. Keep the private workshop separate from these visitor views.
+
+[Design study and further trials](../research/family-visualisations.md)
+
 ### Follow a branch
 
 **Stamboom** opens on Marie. **Voorouders** and **Nakomelingen** set direction. The default ancestor diagram has three generations including Marie. In the descendant view, group large families into expandable households. Limit initial rendering to a readable slice and fetch adjacent branches on demand.
