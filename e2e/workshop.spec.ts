@@ -98,3 +98,22 @@ test('extracts an ancestor branch and exports a compatible private copy', async 
   expect(converted.people).toHaveLength(6)
   expect(converted.blocked).toBe(false)
 })
+
+test('private death review explains estimates and keeps the selected thresholds on return', async ({
+  page,
+}) => {
+  await page.goto(workshopUrl)
+  await page.getByText('Probeer een voorbeeldbestand').click()
+  await page.getByText('Stamboom bekijken', { exact: true }).click()
+  await page.getByRole('link', { name: 'Overlijden beoordelen' }).click()
+  await page.getByRole('combobox', { name: 'Selectie' }).selectOption('birth')
+  const panel = page.locator('.wk-deaths')
+  await expect(panel.locator('.wk-row')).toHaveCount(5)
+  await panel.locator('summary').press('Enter')
+  await panel.getByRole('spinbutton').first().fill('150')
+  await expect(panel.locator('.wk-row')).toHaveCount(4)
+  await panel.locator('.wk-row').first().press('Enter')
+  await page.getByRole('button', { name: 'Vorige', exact: true }).click()
+  await expect(panel.locator('.wk-row')).toHaveCount(4)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

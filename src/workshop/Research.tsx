@@ -7,6 +7,7 @@ import { indexTree } from '../family/graph'
 import { formatWorkshopError, workshop } from '../locales/nl/workshop.ts'
 import { IndexView, Search } from '../visitors/Directory'
 import { readTree } from './bridge'
+import { DeathReview } from './ui/DeathReview'
 import type { Dataset } from './codec'
 
 const copy = workshop.research
@@ -34,14 +35,16 @@ function useCanGoBack() {
   return history.index > 0
 }
 
-function Browse({ tree }: { tree: Tree }) {
+function Browse({ tree, dataset }: { tree: Tree; dataset: Dataset }) {
   const graph = useMemo(() => indexTree(tree, 'private-workspace'), [tree])
   const navigate = useNavigate()
   const location = useLocation()
+  // Keep the focused review field in view when changing filters on a narrow screen.
+  const scrollKey = location.pathname === '/overlijden' ? location.pathname : location.key
   const canGoBack = useCanGoBack()
   useEffect(() => {
     if (!location.hash) window.scrollTo(0, 0)
-  }, [location])
+  }, [scrollKey, location.hash])
   return (
     <section className="research">
       <div className="wk-actions">
@@ -59,8 +62,12 @@ function Browse({ tree }: { tree: Tree }) {
         <Link to="/plaatsen" className="btn">
           {copy.places}
         </Link>
+        <Link to="/overlijden" className="btn">
+          {workshop.deathReview.title}
+        </Link>
       </div>
       <Routes>
+        <Route path="/overlijden" element={<DeathReview dataset={dataset} people={graph.people} />} />
         <Route path="/zoeken" element={<Search tree={tree} workspace={graph} embedded />} />
         {['/familienamen', '/familienaam/:name', '/plaatsen', '/plaats/:name'].map((path) => (
           <Route key={path} path={path} element={<IndexView tree={tree} workspace={graph} embedded />} />
@@ -101,7 +108,7 @@ export default function Research({ dataset }: { dataset: Dataset }) {
   if (!result.tree) return <p role="alert">{result.error}</p>
   return (
     <MemoryRouter initialEntries={['/zoeken']}>
-      <Browse tree={result.tree} />
+      <Browse tree={result.tree} dataset={dataset} />
     </MemoryRouter>
   )
 }
