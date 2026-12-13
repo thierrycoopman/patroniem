@@ -377,8 +377,7 @@ async function main() {
   server.listen(port, '127.0.0.1', () => console.log('Patroniem · http://127.0.0.1:' + port))
 }
 
-// Node 24.2 can report false for import.meta.main on a TypeScript entry point.
-if (import.meta.main || (process.argv[1] && resolve(process.argv[1]) === import.meta.filename)) {
+if (import.meta.main) {
   try {
     await main()
   } catch {
