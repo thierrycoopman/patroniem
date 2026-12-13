@@ -633,7 +633,7 @@
   background: var(--pf-panel);
   color: var(--ink);
   padding: 0.5rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   min-height: 44px;
   border-radius: 0.4rem;
 }
