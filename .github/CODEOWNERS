@@ -1,0 +1,10 @@
+# Default maintainer for all files
+* @thierrycoopman
+
+# Privacy, publication, hosting, schemas and governance
+/server/ @thierrycoopman
+/functions/ @thierrycoopman
+/schemas/ @thierrycoopman
+/.github/ @thierrycoopman
+/SECURITY.md @thierrycoopman
+/AGENTS.md @thierrycoopman

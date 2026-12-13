@@ -1,0 +1,34 @@
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - wontfix
+  categories:
+    - title: Privacy & Security
+      labels:
+        - privacy
+        - security
+    - title: Features & Enhancements
+      labels:
+        - enhancement
+    - title: Bug Fixes
+      labels:
+        - bug
+    - title: Accessibility
+      labels:
+        - accessibility
+    - title: GEDCOM Workshop & CLI
+      labels:
+        - 'area: gedcom'
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Dependencies & Maintenance
+      labels:
+        - dependencies
+        - maintenance
+        - 'area: ci'
+    - title: Other Changes
+      labels:
+        - '*'

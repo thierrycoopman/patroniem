@@ -2,6 +2,8 @@
 
 [![Status: Preview](https://img.shields.io/badge/status-preview-976526)](docs/roadmap.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-175440)](LICENSE)
+[![CI](https://github.com/thierrycoopman/patroniem/actions/workflows/ci.yml/badge.svg)](https://github.com/thierrycoopman/patroniem/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/thierrycoopman/patroniem/actions/workflows/codeql.yml/badge.svg)](https://github.com/thierrycoopman/patroniem/actions/workflows/codeql.yml)
 [![Node.js 24.2 or newer](https://img.shields.io/badge/Node.js-24.2%2B-376844?logo=nodedotjs&logoColor=white)](package.json)
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-C55415?logo=cloudflare&logoColor=white)](docs/architecture/hosting.md)
 [![Human authored](https://img.shields.io/badge/Human-authored-175440)](#contributing-and-license)
@@ -101,6 +103,6 @@ The [roadmap](docs/roadmap.md) distinguishes planned work from the current previ
 
 **Human-authored, AI-implemented.** Human maintainers define the product, review changes and decide what ships. AI agents assist with research, documentation and implementation.
 
-Read the [contribution guide](CONTRIBUTING.md) and [instructions for agents](AGENTS.md). Use fictional examples in public discussions and tests. [Report security or privacy concerns privately](SECURITY.md).
+Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [instructions for agents](AGENTS.md). Use fictional examples in public discussions and tests. [Report security or privacy concerns privately](SECURITY.md).
 
 Patroniem is released under the [MIT License](LICENSE).

@@ -1,0 +1,62 @@
+name: Maintenance, documentation or architecture task
+description: Track a scoped engineering, documentation, accessibility, CI or non-sensitive hardening task.
+title: '[Task]: '
+labels: ['triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for scoped non-bug engineering work, documentation, CI, accessibility audits, or non-sensitive hardening.
+
+        **Security or privacy flaw?** Do **not** open a public issue. Use [GitHub Private Vulnerability Reporting](https://github.com/thierrycoopman/patroniem/security/advisories/new) instead.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Task kind
+      options:
+        - Documentation
+        - Maintenance / CI / Tooling
+        - Accessibility
+        - Privacy hardening (non-sensitive)
+        - Security hardening (non-sensitive)
+        - Architecture / Refactoring
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Family explorer
+        - Administration / CMS
+        - GEDCOM workshop / CLI
+        - Hosting / Server / Cloudflare
+        - Schemas & configuration
+        - Accessibility
+        - CI & tooling
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and motivation
+      description: Explain what needs to change and link any relevant roadmap items, design notes, or related issues.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and checks
+      description: What defines done, and which automated or manual checks should pass?
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Privacy and safety checks
+      options:
+        - label: I have used only fictional data and kept private archives, credentials, and installation details out of this issue.
+          required: true
+        - label: This task does not disclose an exploitable vulnerability or live privacy leak.
+          required: true

@@ -1,0 +1,59 @@
+name: GEDCOM compatibility or conversion issue
+description: Report a GEDCOM parsing, comparison, export or GEDZIP problem with a minimal synthetic example.
+title: '[GEDCOM]: '
+labels: ['bug', 'area: gedcom', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach a real family GEDCOM file or archive.** Recreate the smallest possible synthetic example from scratch using fictional names and places.
+  - type: dropdown
+    id: version
+    attributes:
+      label: Declared GEDCOM version or package format
+      options:
+        - GEDCOM 5.5
+        - GEDCOM 5.5.1
+        - GEDCOM 7.0
+        - GEDZIP (.gdz)
+        - Other / Unknown
+    validations:
+      required: true
+  - type: input
+    id: software
+    attributes:
+      label: Producing software and version
+      description: Which application exported or produced the file (if known)?
+      placeholder: e.g. Gramps 5.2, Family Tree Maker, Patroniem workshop
+    validations:
+      required: false
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Minimal synthetic GEDCOM snippet
+      description: Paste the smallest synthetic GEDCOM snippet that reproduces the problem.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected preservation and observed behavior
+      description: Explain which facts, relationships, provenance, uncertainty, or restrictions should survive the operation, and any conversion losses or warnings observed.
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Relevant specification section
+      description: Optional link or section reference in the GEDCOM specification.
+      placeholder: https://gedcom.io/specifications/FamilySearchGEDCOMv7.html
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Privacy check
+      options:
+        - label: The GEDCOM snippet and examples are completely synthetic and contain no real people or private family records.
+          required: true
