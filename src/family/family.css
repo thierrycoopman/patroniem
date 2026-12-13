@@ -1,376 +1,364 @@
+/* A person's pages: identity bar, sections, family tree and sources.
+   Built from the shared tokens and components; only what is specific to these pages lives here. */
+
 .pf-family {
-  --pf-tint: color-mix(in srgb, var(--brand) 8%, var(--paper));
-  --pf-panel: var(--surface);
-  --pf-edge: color-mix(in srgb, var(--brand) 52%, var(--paper));
-  color: var(--ink);
-  padding-block: 1.4rem 5rem;
   overflow-wrap: anywhere;
-  font-size: 1.125rem;
-  line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
-.pf-family :is(h1, h2, h3, h4) {
-  font-family: var(--font-heading);
-  color: var(--ink);
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.18;
-  margin: 0;
-  text-wrap: pretty;
-}
-.pf-family :is(h1, .pf-heading h2, .pf-source > h2) {
-  font-size: clamp(2.2rem, 4vw, 3.8rem);
-}
-.pf-family h2 {
-  font-size: clamp(1.7rem, 2.4vw, 2.1rem);
-  margin-bottom: 1rem;
-}
-.pf-family h3 {
-  font-size: 1.42rem;
-  margin-block: 1rem 0.5rem;
-}
-.pf-family :is(p, ol, ul, dl, dd, figure) {
+.pf-family :where(p, ol, ul, dl, dd, figure) {
   margin: 0;
 }
-.pf-family :is(ul, ol) {
+.pf-family :where(ul, ol) {
   padding: 0;
   list-style: none;
-}
-.pf-family :is(a, button) {
-  text-underline-offset: 0.2em;
 }
 .pf-family svg {
   flex: none;
 }
-.pf-family a:not([class]),
-.pf-family .pf-event-date {
-  color: var(--brand);
-  text-decoration: underline;
-  text-decoration-color: var(--pf-edge);
-}
-.pf-family a:not([class]):hover {
-  text-decoration-color: currentColor;
-}
 .pf-family button {
   cursor: pointer;
 }
-.pf-family .pf-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-height: 44px;
-  min-width: 44px;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--brand);
-  text-align: left;
-  text-decoration: none;
-  padding: 0.4rem;
-  line-height: 1.3;
-  background: transparent;
-  border: none;
-  border-radius: 0.4rem;
+.pf-family :is(h2, h3, h4) {
+  font-size: var(--text-xl);
+  margin-bottom: var(--space-3);
 }
-.pf-family .pf-action:hover {
-  background: var(--pf-tint);
-  text-decoration: underline;
+.pf-family .pf-sub {
+  margin-block: var(--space-5) var(--space-1);
+  font: var(--weight-strong) var(--text-xs) / var(--leading-snug) var(--font-sans);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--muted);
 }
+
+/* Top row: the way back on the left, copy and print on the right. */
 .pf-toolbar,
-.pf-tools,
-.pf-meta,
-.pf-meta > span,
-.pf-heading,
-.pf-tabs,
-.pf-tabs a,
-.pf-node-link,
-.pf-node-tools {
+.pf-tools {
   display: flex;
-  align-items: center;
-}
-.pf-toolbar,
-.pf-tools,
-.pf-meta,
-.pf-tabs,
-.pf-node-tools {
   flex-wrap: wrap;
+  align-items: center;
 }
 .pf-toolbar {
   justify-content: space-between;
-  gap: 0.3rem 1rem;
-  margin-bottom: 1.4rem;
+  gap: 0 var(--space-5);
 }
 .pf-tools {
-  gap: 0.2rem 0.65rem;
+  gap: 0 var(--space-5);
+}
+.pf-tools .link {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--muted);
+}
+.pf-tools .link:hover {
+  color: var(--brand);
 }
 .pf-tools input {
   max-width: 100%;
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
 }
-.pf-meta {
-  gap: 0.5rem 1.5rem;
-  color: var(--muted);
-  margin-top: 0.65rem;
-}
-.pf-meta > span {
-  gap: 0.6rem;
-}
+
+/* Identity bar: the same on every tab of a person. */
 .pf-heading {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: clamp(1rem, 3vw, 2rem);
-  margin: 1.7rem 0 2.4rem;
+  align-items: center;
+  gap: var(--space-5);
+  margin-block: var(--space-3) var(--space-5);
 }
-.pf-portrait {
-  display: inline-grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  overflow: hidden;
-  border-radius: 50%;
-  flex: none;
-  background: var(--pf-tint);
-  color: var(--brand);
-  font: 500 1.12rem/1 var(--font-heading);
+.pf-heading > div {
+  min-width: 0;
 }
-.pf-portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 32%;
+.pf-family .pf-heading :is(h1, h2),
+.pf-source > :is(h1, h2) {
+  font-size: var(--text-3xl);
+  margin: 0;
 }
-.pf-heading .pf-portrait {
-  width: clamp(4.5rem, 10vw, 8rem);
-  height: auto;
-  aspect-ratio: 1;
-  font-size: clamp(1.8rem, 4vw, 3rem);
-  box-shadow:
-    0 0 0 4px var(--paper),
-    0 0 0 5px var(--line);
-  margin-left: 5px;
+.pf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+  color: var(--muted);
 }
+.pf-meta > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--target);
+}
+.pf-meta svg {
+  color: var(--brand-line);
+}
+
+/* Tabs: one line under the row, one mark under the open tab. */
 .pf-tabs {
-  gap: 0.3rem 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--line);
-  margin-bottom: 2rem;
 }
 .pf-tabs a {
-  min-height: 48px;
-  gap: 0.55rem;
-  padding: 0.5rem 0.15rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3rem;
   margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
   color: var(--muted);
-  font-weight: 600;
-  border-bottom: 3px solid transparent;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
-.pf-tabs a:is(:hover, [aria-current]) {
+.pf-tabs a:hover {
+  color: var(--brand);
+}
+.pf-tabs a[aria-current] {
   color: var(--brand);
   border-bottom-color: var(--brand);
 }
-.pf-household {
-  display: grid;
-  grid-template-columns: minmax(17rem, 0.85fr) minmax(0, 1.7fr);
-  gap: clamp(2rem, 5vw, 5rem);
+
+/* Household: what we know on the left, parents and siblings in the context column. */
+.pf-household > section,
+.pf-sources,
+.pf-kin,
+.pf-timeline > section {
+  max-width: var(--measure);
 }
-.pf-household > div:first-child {
-  border-right: 1px solid var(--line);
-  padding-right: clamp(1rem, 3vw, 3rem);
-}
-.pf-household > div:first-child .btn {
-  margin-top: 1rem;
-}
-.pf-household section + section {
-  padding-top: 1.8rem;
-  margin-top: 1.8rem;
+.pf-household > section:not(:first-child) {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--line);
 }
-.pf-household .pf-list + :is(h2, h3) {
-  margin-top: 1.8rem;
-}
-.pf-household .pf-bio {
-  max-width: 64ch;
-  margin-bottom: 1.2rem;
+.pf-bio {
+  max-width: var(--measure-reading);
+  margin-bottom: var(--space-3);
+  font: var(--text-lg) / var(--leading-relaxed) var(--font-reading);
   white-space: pre-line;
+}
+.pf-bio + .pf-facts {
+  margin-top: var(--space-5);
 }
 .pf-facts {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  gap: 0.5rem 2rem;
-  padding-bottom: 0.6rem;
+  gap: var(--space-2) var(--space-6);
+  margin-bottom: var(--space-3);
 }
 .pf-facts dt {
   color: var(--muted);
 }
-.pf-family :is(.pf-person-link, .pf-document) {
-  display: flex;
-  width: 100%;
-  gap: 0.9rem;
-  align-items: center;
-  text-decoration: none;
-  line-height: 1.35;
-  color: var(--ink);
-  text-align: left;
-  padding: 0.85rem 0.25rem;
-  border: 0;
-  border-radius: 0.4rem;
-  background: transparent;
+.pf-facts dd {
+  min-width: 0;
 }
-.pf-family :is(.pf-person-link, .pf-document):hover {
-  background: var(--pf-tint);
-}
-.pf-family :is(.pf-person-link, .pf-document) svg:last-child {
-  margin-left: auto;
-  color: var(--brand);
-}
-.pf-family :is(.pf-person-link, .pf-document, .pf-node-link) strong {
-  display: block;
-  font-size: 1.12rem;
-  font-weight: 600;
-  color: var(--brand);
-}
-.pf-family :is(.pf-person-link, .pf-document, .pf-node-link):hover strong {
-  text-decoration: underline;
-}
-.pf-family :is(.pf-person-link, .pf-document, .pf-node-link) small {
-  display: block;
-  margin-top: 0.17rem;
-  color: var(--muted);
-  font-size: 0.965rem;
-}
-.pf-list li + li,
-.pf-family .pf-document + .pf-document {
+.pf-partnership > .person + .person {
   border-top: 1px solid var(--line);
 }
+.pf-rail section + section {
+  margin-top: var(--space-6);
+}
+.pf-photo {
+  margin-bottom: var(--space-5);
+}
+.pf-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 30%;
+  border-radius: var(--radius-lg);
+  background: var(--tint);
+}
 .pf-family .pf-document {
-  padding-block: 1.2rem;
+  align-items: start;
 }
-.pf-sources,
-.pf-kin,
-.pf-source {
-  max-width: 53rem;
-  margin-inline: auto;
+.pf-document > svg:first-child {
+  margin-top: 2px;
+  color: var(--brand-line);
 }
+.pf-document > svg:last-child {
+  align-self: center;
+}
+
+/* Life events on a line, oldest first. */
 .pf-timeline {
   display: grid;
-  max-width: 53rem;
-  margin-inline: auto;
-  gap: 2.5rem;
+  gap: var(--space-7);
   align-items: start;
 }
 .pf-timeline ol {
-  margin: 2rem 0 0 0.6rem;
+  margin: var(--space-5) 0 0 var(--space-2);
 }
 .pf-timeline li {
   position: relative;
-  padding: 0 0 2rem 2rem;
+  padding: 0 0 var(--space-6) var(--space-6);
   border-left: 2px solid var(--line);
   scroll-margin-top: 6rem;
 }
 .pf-timeline li:last-child {
   border-color: transparent;
+  padding-bottom: 0;
 }
 .pf-timeline li::before {
   content: '';
   position: absolute;
-  top: 0.36rem;
-  left: -0.55rem;
-  width: 1rem;
-  height: 1rem;
+  top: 0.95rem;
+  left: -0.4375rem;
+  width: 0.75rem;
+  height: 0.75rem;
   background: var(--paper);
-  border: 3px solid var(--brand);
-  border-radius: 50%;
+  border: 2px solid var(--brand);
+  border-radius: var(--radius-full);
+}
+.pf-family .pf-event-date {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  color: var(--muted);
+  text-decoration: none;
+}
+.pf-family .pf-event-date:hover {
+  color: var(--brand);
+  text-decoration: underline;
 }
 .pf-timeline li :is(h3, h4) {
-  margin: 0.25rem 0;
-  font-size: 1.6rem;
+  margin: 0;
+  font-size: var(--text-lg);
 }
-.pf-timeline .pf-action {
+.pf-timeline li > p {
+  max-width: var(--measure-reading);
+}
+.pf-timeline .link {
   display: flex;
   width: fit-content;
+  max-width: 100%;
+  font-size: var(--text-sm);
 }
 .pf-with-source {
-  max-width: none;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
 }
 .pf-source-pane {
   position: sticky;
-  top: 1rem;
+  top: var(--space-4);
   max-height: 90vh;
   overflow: auto;
-  background: var(--pf-panel);
+  padding: var(--space-5);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 1rem;
-  padding: 1.6rem;
+  border-radius: var(--radius-lg);
 }
-.pf-source .pf-meta {
-  margin-bottom: 2rem;
+
+/* A source: the picture and its text, with the people it names beside it. */
+.pf-source-meta {
+  margin-bottom: var(--space-5);
 }
-.pf-source .pf-toolbar {
-  margin-bottom: 2.6rem;
+.pf-source-body > :not(.pf-mentioned) {
+  max-width: var(--measure);
 }
-.pf-family .pf-transcription {
-  background: var(--pf-tint);
-  border-left: 3px solid var(--pf-edge);
-  padding: clamp(1rem, 4vw, 2rem);
-  margin-block: 1rem;
-}
-.pf-transcription :is(h2, h3, h4) {
-  margin-top: 0;
-  font-size: 1.35rem;
-}
-.pf-transcription p {
-  white-space: pre-wrap;
-  font: 1.25rem/1.65 var(--font-heading);
-}
-.pf-citation {
-  margin: 1.5rem 0 2rem;
+.pf-scan {
+  margin-bottom: var(--space-5);
 }
 .pf-scan > div {
-  max-height: 65vh;
+  max-height: 70vh;
   overflow: auto;
-  border-radius: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 .pf-scan img {
+  display: block;
   width: auto;
   margin-inline: auto;
-  display: block;
 }
 .pf-scan .pf-enlarged {
   width: 180%;
   max-width: none;
 }
-.pf-explorer .pf-toolbar {
-  gap: 1rem;
+.pf-file {
+  margin-block: var(--space-4);
+}
+.pf-file img {
+  border-radius: var(--radius-md);
+}
+.pf-file figcaption {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.pf-family .pf-transcription {
+  margin-block: var(--space-5);
+  padding-left: var(--space-5);
+  border-left: 3px solid var(--accent);
+}
+.pf-transcription p {
+  white-space: pre-wrap;
+  font: var(--text-lg) / var(--leading-relaxed) var(--font-reading);
+}
+.pf-citation {
+  margin-block: var(--space-5);
+}
+.pf-citation p {
+  color: var(--muted);
+}
+.pf-family :is(.pf-transcription, .pf-citation, .pf-mentioned) > :is(h2, h3, h4) {
+  margin-bottom: var(--space-2);
+  font: var(--weight-strong) var(--text-xs) / var(--leading-snug) var(--font-sans);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pf-mentioned .person + .person {
+  border-top: 1px solid var(--line);
+}
+
+/* Family tree. The first row says what to show, the second how to look at it. */
+.pf-explorer > .pf-toolbar {
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-2);
 }
 .pf-switch {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.2rem;
-  padding: 0.25rem;
-  border-radius: 0.7rem;
-  background: var(--pf-tint);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--tint-strong);
 }
 .pf-switch button {
-  color: var(--brand);
-  border: none;
-  font-size: 1rem;
-  font-weight: 600;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
-  padding: 0.5rem 1rem;
-  min-height: 44px;
-  border-radius: 0.5rem;
+  color: var(--brand);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+.pf-switch button:hover {
+  background: var(--tint);
 }
 .pf-switch button[aria-pressed='true'] {
-  color: white;
   background: var(--brand);
+  color: var(--on-brand);
+}
+.pf-explorer .pf-tools {
+  gap: 0 var(--space-3);
+}
+.pf-family .pf-hint {
+  max-width: var(--measure);
+  margin-bottom: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 .pf-canvas {
-  border-radius: 1rem;
-  border: 1px solid var(--line);
-  background:
-    radial-gradient(var(--line) 1px, transparent 1px) 0 0/19px 19px,
-    var(--pf-panel);
   overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 1.25rem 1.25rem,
+    var(--surface);
 }
 .pf-viewport {
   max-height: 80vh;
@@ -385,16 +373,16 @@
   overflow: clip;
 }
 .pf-diagram {
+  --pf-gap: var(--space-6);
   width: max-content;
+  padding: var(--space-5);
   transform-origin: top left;
-  padding: 1.7rem;
-  --pf-gap: 1.8rem;
 }
 .pf-diagram li {
   position: relative;
   display: flex;
   align-items: center;
-  padding-block: 0.48rem;
+  padding-block: var(--space-2);
 }
 .pf-diagram li > ul {
   position: relative;
@@ -408,7 +396,7 @@
   left: 0;
   top: 50%;
   width: var(--pf-gap);
-  border-top: 2px solid var(--pf-edge);
+  border-top: 2px solid var(--brand-line);
 }
 .pf-diagram li li {
   padding-left: var(--pf-gap);
@@ -417,7 +405,7 @@
   height: 100%;
   top: 0;
   border-top: none;
-  border-left: 2px solid var(--pf-edge);
+  border-left: 2px solid var(--brand-line);
   pointer-events: none;
 }
 .pf-diagram li li:first-child::after {
@@ -431,11 +419,11 @@
   display: none;
 }
 .pf-node {
-  padding: 0.8rem 1rem 0.45rem;
-  background: var(--pf-panel);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.8rem;
-  box-shadow: 0 2px 6px var(--shadow);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
 }
 .pf-diagram .pf-node {
   width: 17rem;
@@ -446,57 +434,88 @@
   outline-offset: 2px;
 }
 .pf-node.pf-focus-node {
-  background: var(--pf-tint);
+  background: var(--tint);
   border-color: var(--brand);
 }
 .pf-path {
   display: block;
-  font-size: 0.9rem;
+  margin-bottom: var(--space-1);
   color: var(--muted);
-  margin-bottom: 0.3rem;
+  font-size: var(--text-xs);
 }
 .pf-node-link {
-  gap: 0.75rem;
-  padding-block: 0.2rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  line-height: var(--leading-snug);
   text-decoration: none;
-  line-height: 1.3;
+}
+.pf-node-link strong {
+  display: block;
+  color: var(--brand);
+}
+.pf-node-link small {
+  display: block;
+  color: var(--muted);
+}
+.pf-node-link:hover strong {
+  text-decoration: underline;
+}
+.pf-node-link .avatar {
+  width: 2.5rem;
+  font-size: var(--text-sm);
 }
 .pf-node-tools {
-  margin-top: 0.3rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--line);
 }
-.pf-node-tools .pf-action {
-  font-size: 0.92rem;
-  gap: 0.23rem;
+.pf-node-tools .link {
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
 }
 .pf-repeat {
-  font-size: 0.92rem;
-  text-decoration: underline;
-  color: var(--brand);
+  font-size: var(--text-xs);
 }
 .pf-generation > div {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-3);
 }
 .pf-family .pf-generation :is(h2, h3) {
-  margin-block: 1.8rem 1rem;
-  font-size: 1.35rem;
+  margin-block: var(--space-6) var(--space-3);
+  font-size: var(--text-lg);
+}
+
+/* How two people are related. */
+.pf-kin > label {
+  display: block;
+  font-weight: var(--weight-strong);
 }
 .pf-kin-search {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  background: var(--pf-panel);
+  gap: var(--space-3);
+  max-width: var(--measure-reading);
+  margin-block: var(--space-2) var(--space-3);
+  padding-inline: var(--space-4);
+  background: var(--surface);
   border: 1px solid var(--edge);
-  border-radius: 0.6rem;
-  padding: 0 1rem;
-  margin: 1rem 0;
+  border-radius: var(--radius-md);
+}
+.pf-kin-search svg {
+  color: var(--muted);
 }
 .pf-kin-search input {
   width: 100%;
   min-width: 0;
-  padding: 0.8rem 0;
+  min-height: var(--control);
   border: 0;
   background: transparent;
 }
@@ -509,77 +528,127 @@
   outline: none;
   box-shadow: none;
 }
+.pf-kin > .person {
+  max-width: var(--measure-reading);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+.pf-kin > .pf-toolbar {
+  margin-bottom: var(--space-3);
+}
 .pf-kin ol {
-  list-style: decimal;
-  margin-left: 1rem;
+  max-width: var(--measure-reading);
+  margin-left: var(--space-2);
 }
 .pf-kin li {
-  margin-bottom: 1rem;
-  padding-left: 0.5rem;
+  position: relative;
+  padding-left: var(--space-6);
+  border-left: 2px solid var(--line);
 }
-.pf-kin li::marker {
-  color: var(--brand);
-  font-weight: 600;
+.pf-kin li:last-child {
+  border-color: transparent;
+}
+.pf-kin li::before {
+  content: '';
+  position: absolute;
+  top: 1.6rem;
+  left: -0.4375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--paper);
+  border: 2px solid var(--brand);
+  border-radius: var(--radius-full);
 }
 .pf-kin li > span {
+  display: block;
+  padding-top: var(--space-2);
   color: var(--muted);
+  font-size: var(--text-sm);
 }
-.pf-family .pf-print-only,
-.pf-family .pf-small {
-  display: none;
+.pf-kin li > span + .person {
+  min-height: 0;
+  padding-top: var(--space-1);
+}
+.pf-kin li:has(> span)::before {
+  top: 2.9rem;
+}
+.pf-kin section {
+  display: grid;
+  justify-items: start;
+  margin-top: var(--space-6);
+}
+.pf-kin section :is(h3, h4) {
+  margin: 0;
+  font-size: var(--text-lg);
 }
 
+/* Numbered ancestors: the list and the fan. */
 .pf-pedigree .pf-toolbar {
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-2);
 }
 .pf-pedigree .pf-toolbar :is(h2, h3) {
   margin: 0;
 }
+.pf-pedigree > p {
+  max-width: var(--measure);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.pf-pedigree label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--muted);
+}
 .pf-pedigree select {
-  background: var(--pf-panel);
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
   color: var(--ink);
-  padding: 0.5rem;
   border: 1px solid var(--edge);
-  min-height: 44px;
-  border-radius: 0.4rem;
+  border-radius: var(--radius-md);
+}
+.pf-pedigree section {
+  max-width: var(--measure);
 }
 .pf-pedigree section :is(h3, h4) {
-  margin-top: 1.8rem;
-  font-size: 1.6rem;
+  margin-block: var(--space-6) var(--space-2);
+  font-size: var(--text-lg);
 }
 .pf-pedigree ol {
   list-style: decimal;
-  margin-left: 2rem;
+  margin-left: var(--space-6);
 }
 .pf-pedigree li {
-  padding: 0.85rem 0 0.85rem 0.5rem;
+  padding: var(--space-2) 0 var(--space-2) var(--space-2);
   border-top: 1px solid var(--line);
   scroll-margin-top: 5rem;
 }
 .pf-pedigree li::marker {
-  color: var(--brand);
-  font-weight: 600;
+  color: var(--muted);
+  font-weight: var(--weight-strong);
 }
 .pf-pedigree li > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.3rem 1rem;
+  gap: 0 var(--space-5);
+}
+.pf-pedigree li > div > span:first-child > a:first-child {
+  font-weight: var(--weight-strong);
 }
 .pf-pedigree small {
   display: block;
-  font-size: 1rem;
   color: var(--muted);
 }
 .pf-fan {
-  max-width: 70rem;
-  margin: 1.5rem auto;
+  margin-block: var(--space-5);
   overflow: auto;
   text-align: center;
 }
 .pf-fan svg {
+  display: block;
   width: 100%;
   min-width: 39rem;
-  display: block;
   max-width: none;
 }
 .pf-ring-5 text {
@@ -588,10 +657,10 @@
 .pf-fan p {
   position: sticky;
   left: 0;
-  padding: 0.45rem;
+  padding: var(--space-2);
 }
 .pf-wedge path {
-  fill: var(--pf-tint);
+  fill: var(--tint);
   stroke: var(--paper);
   stroke-width: 3px;
 }
@@ -600,7 +669,7 @@
   font-size: 16px;
 }
 .pf-wedge:is(.pf-ring-3, .pf-ring-5) path {
-  fill: color-mix(in srgb, var(--brand) 17%, var(--paper));
+  fill: var(--tint-strong);
 }
 .pf-wedge:is(.pf-active, :focus, :hover) path {
   fill: var(--brand);
@@ -611,20 +680,59 @@
   paint-order: stroke;
 }
 .pf-wedge:is(.pf-active, :focus, :hover) text {
-  fill: white;
+  fill: var(--on-brand);
 }
 
-.pf-file {
-  margin-block: 0.8rem;
+.pf-family .pf-print-only,
+.pf-family .pf-small {
+  display: none;
 }
-.pf-heading > div,
-.pf-meta > span,
-.pf-facts > dd {
-  min-width: 0;
+.pf-missing {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  max-width: var(--measure-reading);
 }
 
-@media (max-width: 850px) {
-  .pf-household,
+/* Dates, places and names that open another page are full touch targets, also inside a list. */
+.pf-timeline li > a:not(.link),
+.pf-family .pf-meta a,
+.pf-pedigree li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  min-width: var(--target);
+}
+
+@media (min-width: 961px) {
+  /* The context column stays beside the first sections; the last row takes up what is left. */
+  .pf-household.with-rail {
+    grid-template-rows: repeat(8, auto) 1fr;
+  }
+  .pf-household.with-rail > * {
+    grid-column: 1;
+  }
+  .pf-household.with-rail > .pf-rail {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+  .pf-source-body:has(> .pf-mentioned) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--rail);
+    grid-template-rows: repeat(8, auto) 1fr;
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+  .pf-source-body > * {
+    grid-column: 1;
+  }
+  .pf-source-body > .pf-mentioned {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+}
+
+@media (max-width: 960px) {
   .pf-with-source {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -634,90 +742,85 @@
   .pf-family .pf-small {
     display: flex;
   }
-  .pf-household > div:first-child {
-    border-right: 0;
-    padding: 0;
+  .pf-household > .pf-rail {
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
   }
-  .pf-portrait {
-    width: 2.75rem;
-    height: 2.75rem;
+  .pf-photo img {
+    max-width: 16rem;
   }
-  .pf-tabs {
-    gap: 0.3rem 1rem;
-  }
-  .pf-tabs a {
-    font-size: 1rem;
-    padding-bottom: 0.65rem;
+  .pf-mentioned {
+    margin-top: var(--space-6);
   }
 }
 
 @media (max-width: 640px) {
-  .pf-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 100%;
-  }
-  .pf-pedigree li > div {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 560px) {
-  .pf-family {
-    padding-top: 0.5rem;
-  }
-  .pf-family .pf-action {
-    padding-inline: 0.25rem;
-  }
-  .pf-family .pf-meta {
-    font-size: 1rem;
-    gap: 0.2rem 1rem;
-  }
   .pf-heading {
-    margin-block: 1.3rem;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
   }
+  .pf-heading .avatar-lg {
+    width: 3.5rem;
+    font-size: var(--text-lg);
+    align-self: start;
+  }
+  .pf-meta {
+    font-size: var(--text-sm);
+    gap: 0 var(--space-4);
+  }
+  /* On a phone the tabs form a block of full rows, so every tab stays in view. */
   .pf-tabs {
-    margin-bottom: 1.25rem;
-    gap: 0.4rem 1rem;
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--line);
   }
   .pf-tabs a {
-    padding-block: 0.4rem;
-    gap: 0.4rem;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: var(--target);
+    margin: 0;
+    padding-inline: var(--space-2);
+    border: 0;
+    background: var(--surface);
+    font-size: var(--text-sm);
+  }
+  .pf-tabs a svg {
+    display: none;
+  }
+  .pf-tabs a[aria-current] {
+    background: var(--tint-strong);
+    box-shadow: inset 0 -2px 0 var(--brand);
   }
   .pf-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
   .pf-switch button {
-    font-size: 0.94rem;
-    padding-inline: 0.4rem;
-    flex: 1;
+    padding-inline: var(--space-2);
   }
   .pf-facts {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
   .pf-facts dt {
-    margin-top: 0.6rem;
-    font-size: 0.95rem;
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
   }
-  .pf-explorer .pf-tools {
-    gap: 0.3rem;
+  .pf-facts dt:first-child {
+    margin-top: 0;
   }
-  .pf-family .pf-person-link {
-    gap: 0.65rem;
-  }
-}
-
-@media (max-width: 440px) {
-  .pf-heading {
+  .pf-pedigree li > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.8rem;
   }
   .pf-pedigree ol {
-    margin-left: 1.3rem;
+    margin-left: var(--space-5);
   }
-  .pf-family .pf-action {
-    max-width: 100%;
+  .pf-tools {
+    gap: 0 var(--space-4);
   }
 }
 
@@ -741,7 +844,6 @@
   .pf-family {
     color: black;
     font-size: 11pt;
-    padding: 0;
   }
   .pf-family .pf-screen {
     display: none !important;
@@ -753,47 +855,20 @@
   .pf-family :is(h2, h3, h4, dt) {
     break-after: avoid;
   }
-  .pf-family :is(li, .pf-node, .pf-person-link, .pf-document, .pf-transcription) {
+  .pf-family :is(li, .pf-node, .person, .pf-transcription) {
     break-inside: avoid;
   }
-  .pf-family :is(.pf-household, .pf-with-source) {
+  .pf-family :is(.pf-household, .pf-with-source, .pf-source-body) {
     display: block;
   }
-  .pf-family .pf-household > div:first-child {
-    border: 0;
-    margin-bottom: 1rem;
+  .pf-household > .pf-rail {
+    margin-top: var(--space-5);
   }
   .pf-scan > div {
     max-height: none;
+    border: 0;
   }
   .pf-scan .pf-enlarged {
     width: 100%;
   }
-}
-.pf-family .pf-hint {
-  color: var(--muted);
-  max-width: 68ch;
-  font-size: 0.97rem;
-}
-.pf-family :is(.pf-transcription, .pf-citation) small {
-  display: block;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-.pf-missing {
-  display: grid;
-  gap: 18px;
-  justify-items: start;
-  max-width: 62ch;
-  padding-top: 46px;
-}
-
-/* Dates, places and names that open another page are 44 px high targets, also inside a list. */
-.pf-timeline li > a:not(.pf-action),
-.pf-family .pf-meta a,
-.pf-pedigree li a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  min-width: 44px;
 }

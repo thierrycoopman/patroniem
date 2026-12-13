@@ -158,7 +158,7 @@ export function Pedigree({
               ))}
             </select>
           </label>
-          <button type="button" className="pf-action" onClick={() => window.print()}>
+          <button type="button" className="link" onClick={() => window.print()}>
             <Printer size={16} />
             {fan ? t.family.pedigree.printFan : t.family.pedigree.printChart}
           </button>
