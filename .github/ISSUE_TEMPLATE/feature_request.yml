@@ -1,0 +1,60 @@
+name: Feature request
+description: Propose a new capability or improvement for visitors, editors or site owners.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start from something a family visitor, family historian, or site owner wants to accomplish. Use only fictional examples and check the [roadmap](../../docs/roadmap.md) first.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Patroniem does this primarily affect?
+      options:
+        - Family explorer
+        - Administration / CMS
+        - GEDCOM workshop / CLI
+        - Hosting / Server / Cloudflare
+        - Schemas & configuration
+        - Accessibility
+        - CI & tooling
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Who benefits and what task are they trying to complete?
+      description: Describe the visitor, historian, or site owner goal in everyday language.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior or workflow
+      description: How should Patroniem behave or help complete this task?
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Privacy, accessibility, localisation and schema considerations
+      description: Optional notes on living/unknown/withdrawn records, keyboard and screen-reader access, narrow screens, translations, or data/schema compatibility.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches considered and why this direction fits Patroniem best.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Privacy check
+      options:
+        - label: I have used only fictional people, places, and examples (no real family archives or installation details).
+          required: true
