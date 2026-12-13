@@ -133,6 +133,13 @@ main.wrap:focus {
 .mast .burger {
   display: none;
 }
+/* A signed-in screen may put its own name and controls in the header instead of the site's. */
+.mast-slot {
+  display: contents;
+}
+.mast-slot:not(:empty) + .wordmark {
+  display: none;
+}
 
 /* Site footer: where the site says who made it and keeps the links few people need. */
 .foot {
@@ -274,7 +281,7 @@ main.wrap:has(> p[role='status']:only-child) + footer {
   .mast nav .only-menu {
     display: inline-flex;
   }
-  .mast-tool span {
+  .mast-tools .mast-tool span {
     display: none;
   }
 }
@@ -312,7 +319,7 @@ main.wrap:has(> p[role='status']:only-child) + footer {
   :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast nav .only-menu {
     display: inline-flex;
   }
-  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast-tool span {
+  :root:is([data-text-size='large'], [data-text-size='extra-large']) .mast-tools .mast-tool span {
     display: none;
   }
 }

@@ -3,7 +3,7 @@ import { Appearance } from './ui/Appearance'
 import { readThemePreference } from './ui/preferences'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { usePageTitle } from './ui/PageTitle'
-import { lazy, StrictMode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, StrictMode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   createBrowserRouter,
@@ -29,6 +29,7 @@ import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from 
 import type { Tree } from './model'
 
 const Family = lazy(() => import('./family/Family'))
+import { MastContext } from './ui/mastContext'
 const Admin = lazy(() => import('./admin/Admin'))
 
 function Access({ onPublish }: { onPublish: () => void }) {
@@ -216,6 +217,9 @@ function App({ session }: { session: Session | null | undefined }) {
   const [menuRoute, setMenuRoute] = useState('')
   const [theme, setTheme] = useState(readThemePreference)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const [lead, setLead] = useState<HTMLElement | null>(null)
+  const [trail, setTrail] = useState<HTMLElement | null>(null)
+  const mastSlots = useMemo(() => ({ lead, trail }), [lead, trail])
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef(pathname)
   const [announcement, setAnnouncement] = useState('')
@@ -352,35 +356,47 @@ function App({ session }: { session: Session | null | undefined }) {
       )}
       <header className="mast">
         <div className="wrap">
-          <Link to="/" className="wordmark">
-            <TreeDeciduous strokeWidth={1.6} size={30} />
-            {tree?.site.brand || tree?.site.title || t.site.shell.defaultTitle}
-          </Link>
-          <nav id="hoofdnavigatie" aria-label={visitor.mainNavigation} className={open ? 'open' : ''}>
-            {nav.map(
-              (key) =>
-                routes[key] && (
-                  <NavLink
-                    end={routes[key][0] === '/'}
-                    key={key}
-                    to={routes[key][0]}
-                    onClick={() => setMenuRoute('')}
-                  >
-                    {routes[key][1]}
+          {admin ? (
+            <>
+              <div className="mast-slot" ref={setLead} />
+              <Link to="/" className="wordmark">
+                <TreeDeciduous strokeWidth={1.6} size={30} />
+                {t.site.shell.defaultTitle}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/" className="wordmark">
+                <TreeDeciduous strokeWidth={1.6} size={30} />
+                {tree?.site.brand || tree?.site.title || t.site.shell.defaultTitle}
+              </Link>
+              <nav id="hoofdnavigatie" aria-label={visitor.mainNavigation} className={open ? 'open' : ''}>
+                {nav.map(
+                  (key) =>
+                    routes[key] && (
+                      <NavLink
+                        end={routes[key][0] === '/'}
+                        key={key}
+                        to={routes[key][0]}
+                        onClick={() => setMenuRoute('')}
+                      >
+                        {routes[key][1]}
+                      </NavLink>
+                    ),
+                )}
+                {!nav.includes('search') && (
+                  <NavLink className="only-menu" to="/zoeken" onClick={() => setMenuRoute('')}>
+                    {t.common.findPeople}
                   </NavLink>
-                ),
-            )}
-            {!nav.includes('search') && (
-              <NavLink className="only-menu" to="/zoeken" onClick={() => setMenuRoute('')}>
-                {t.common.findPeople}
-              </NavLink>
-            )}
-            {session?.magic && !admin && !session.authenticated && (
-              <NavLink to="/aanmelden">{t.login.title}</NavLink>
-            )}
-          </nav>
+                )}
+                {session?.magic && !admin && !session.authenticated && (
+                  <NavLink to="/aanmelden">{t.login.title}</NavLink>
+                )}
+              </nav>
+            </>
+          )}
           <div className="mast-tools">
-            {!nav.includes('search') && (
+            {!admin && !nav.includes('search') && (
               <Link className="mast-tool mast-search" to="/zoeken" aria-label={t.common.findPeople}>
                 <Lens size={20} />
                 <span>{t.common.search}</span>
@@ -396,18 +412,21 @@ function App({ session }: { session: Session | null | undefined }) {
                 <LogOut size={18} /> {t.login.logout}
               </button>
             )}
-            <button
-              type="button"
-              className="burger btn"
-              ref={menuButton}
-              aria-expanded={open}
-              aria-controls="hoofdnavigatie"
-              onClick={() => setMenuRoute(open ? '' : route)}
-            >
-              {open ? <X size={20} /> : <Menu size={20} />}
-              {visitor.menu}
-            </button>
+            {!admin && (
+              <button
+                type="button"
+                className="burger btn"
+                ref={menuButton}
+                aria-expanded={open}
+                aria-controls="hoofdnavigatie"
+                onClick={() => setMenuRoute(open ? '' : route)}
+              >
+                {open ? <X size={20} /> : <Menu size={20} />}
+                {visitor.menu}
+              </button>
+            )}
           </div>
+          {admin && <div className="mast-slot" ref={setTrail} />}
         </div>
       </header>
       <p className="sr-only" role="status">
@@ -420,9 +439,11 @@ function App({ session }: { session: Session | null | undefined }) {
             {!ready ? (
               <p role="status">{t.common.waiting}</p>
             ) : admin ? (
-              <Routes>
-                <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
-              </Routes>
+              <MastContext value={mastSlots}>
+                <Routes>
+                  <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
+                </Routes>
+              </MastContext>
             ) : workshop ? (
               <Navigate replace to="/beheer/werkplaats" />
             ) : (
