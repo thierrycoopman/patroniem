@@ -282,6 +282,42 @@ export const workshop = {
     compatibility: 'Controleer deze velden op compatibiliteit',
     download: 'Kopie downloaden',
   },
+  deathReview: {
+    title: 'Overlijden beoordelen',
+    help: 'Deze aanwijzingen komen alleen uit het geopende bestand. Ze wijzigen geen gegevens en maken niemand zichtbaar op de website.',
+    thresholds: 'Onderzoeksregels',
+    years: 'Vermoedelijk overleden na meer dan (jaar)',
+    yearsHelp: 'Gerekend vanaf de geboorte of, zonder geboortedatum, vanaf het overlijden van beide ouders.',
+    lead: 'Onderzoeken als beide ouders minstens zo lang overleden zijn (jaar)',
+    invalid:
+      'Kies een gehele leeftijd van 100 tot 150 jaar en een kortere onderzoekstermijn van minstens 1 jaar.',
+    reset: 'Standaardwaarden herstellen',
+    group: 'Selectie',
+    search: 'Zoek op naam of nummer',
+    more: 'Meer tonen',
+    shown: (n: number, total: number) => formatNumber(n) + ' van ' + count(total, 'persoon', 'personen'),
+    labels: {
+      lead: 'Nader onderzoeken · ouders',
+      birth: 'Vermoedelijk overleden · geboorte',
+      parents: 'Vermoedelijk overleden · ouders',
+      burial: 'Nader onderzoeken · begrafenis',
+      dated: 'Overlijden met datum of jaar',
+      marked: 'Overleden zonder datum',
+      unknown: 'Onvoldoende gegevens',
+    },
+    reason: {
+      lead: 'Overlijdens van de ouders',
+      parents: 'Overlijdens van de ouders',
+      birth: 'Geboorte',
+      burial: 'Begrafenis',
+      dated: 'Overlijden',
+      marked: 'Als overleden aangeduid in het bestand',
+      unknown: 'Geen eenduidige aanwijzing',
+    },
+    excluded: (n: number) =>
+      count(n, 'persoon valt', 'personen vallen') +
+      ' buiten de beoordeling wegens afscherming, een levensmelding of tegenstrijdige gegevens.',
+  },
   research: {
     title: 'Privéonderzoek',
     search: 'Zoeken',
