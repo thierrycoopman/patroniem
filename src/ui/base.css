@@ -57,11 +57,11 @@ h3 {
   line-height: var(--leading-tight);
   text-wrap: balance;
   overflow-wrap: break-word;
+  hyphens: auto;
 }
 h1 {
   font-size: var(--text-3xl);
   letter-spacing: var(--display-tracking);
-  hyphens: auto;
 }
 h2 {
   font-size: var(--text-2xl);

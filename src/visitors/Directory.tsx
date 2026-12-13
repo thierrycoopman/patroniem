@@ -6,6 +6,7 @@ import type { Person, Tree } from '../model'
 import { nl } from '../nl'
 import { formatNumber } from '../shared/format'
 import { Missing } from '../ui/Missing'
+import { PageHead } from '../ui/PageHead'
 import { usePageTitle } from '../ui/PageTitle'
 import { SearchForm } from './SearchForm'
 import { Results } from './Results'
@@ -90,15 +91,14 @@ export function Search({ tree, workspace, embedded = false }: DirectoryProps) {
   if (period?.query) clearPeriod.set('q', period.query)
   else clearPeriod.delete('q')
   clearPeriod.delete('pagina')
-  const Heading = embedded ? 'h2' : 'h1'
   usePageTitle(discovery.searchPeople, tree.site.title, !embedded)
 
   return (
     <section className="directory">
-      <Heading>{discovery.searchPeople}</Heading>
+      <PageHead title={discovery.searchPeople} level={embedded ? 2 : 1} />
       <SearchForm advanced />
       {period && (
-        <p>
+        <p className="period">
           {period.start === undefined || period.end === undefined
             ? period.display
             : discovery.lived(period.display)}{' '}
@@ -111,15 +111,18 @@ export function Search({ tree, workspace, embedded = false }: DirectoryProps) {
 }
 
 const indexPageSize = 100
+const groupFrom = 24
 
 function IndexListing({
   base,
   title,
   groups,
+  level,
 }: {
   base: string
   title: string
   groups: Map<string, Person[]>
+  level: 2 | 3
 }) {
   const [filter, setFilter] = useState('')
   const [selectedPage, setSelectedPage] = useState(1)
@@ -141,6 +144,20 @@ function IndexListing({
   }, [indexed, deferred])
   const pageCount = Math.ceil(matches.length / indexPageSize)
   const page = Math.max(1, Math.min(selectedPage, pageCount))
+  // A long index reads as a register: one group per first letter. A short one stays a single list.
+  const letters = useMemo(() => {
+    const shown = matches.slice((page - 1) * indexPageSize, page * indexPageSize)
+    if (shown.length <= groupFrom) return shown.length ? [['', shown] as const] : []
+    const byLetter = new Map<string, typeof shown>()
+    for (const entry of shown) {
+      const letter = entry.normalized[0]?.toLocaleUpperCase('nl') || '–'
+      const group = byLetter.get(letter)
+      if (group) group.push(entry)
+      else byLetter.set(letter, [entry])
+    }
+    return [...byLetter]
+  }, [matches, page])
+  const Letter = level === 2 ? 'h2' : 'h3'
 
   return (
     <>
@@ -154,14 +171,19 @@ function IndexListing({
           setSelectedPage(1)
         }}
       />
-      <div className="nameindex">
-        {matches.slice((page - 1) * indexPageSize, page * indexPageSize).map(({ key, count }) => (
-          <Link key={key} to={base + encodeURIComponent(key)}>
-            {key}
-            <span>{formatNumber(count)}</span>
-          </Link>
-        ))}
-      </div>
+      {letters.map(([letter, entries]) => (
+        <section key={letter} className="letter">
+          {letters.length > 1 && <Letter>{letter}</Letter>}
+          <div className="nameindex">
+            {entries.map(({ key, count }) => (
+              <Link key={key} to={base + encodeURIComponent(key)}>
+                {key}
+                <span>{formatNumber(count)}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
       {!matches.length && <p>{discovery.noResults}</p>}
       {pageCount > 1 && (
         <div className="paging">
@@ -205,18 +227,26 @@ export function IndexView({ tree, workspace, embedded = false }: DirectoryProps)
     return index
   }, [graph, place])
   const title = place ? nl.places : nl.people
-  const Heading = embedded ? 'h2' : 'h1'
   const missing = !!name && !groups.has(name)
   usePageTitle(name || title, tree.site.title, !embedded && !missing)
   if (missing) return <Missing site={tree.site.title} embedded={embedded} />
   return (
     <section className="directory">
-      {name && <Link to={place ? '/plaatsen' : '/familienamen'}>{title}</Link>}
-      <Heading>{name || title}</Heading>
+      <PageHead
+        title={name || title}
+        level={embedded ? 2 : 1}
+        back={name ? { to: place ? '/plaatsen' : '/familienamen', label: title } : undefined}
+      />
       {name ? (
         <Results people={groups.get(name) || []} graph={graph} embedded={embedded} />
       ) : (
-        <IndexListing key={title} base={place ? '/plaats/' : '/familienaam/'} title={title} groups={groups} />
+        <IndexListing
+          key={title}
+          base={place ? '/plaats/' : '/familienaam/'}
+          title={title}
+          groups={groups}
+          level={embedded ? 3 : 2}
+        />
       )}
     </section>
   )

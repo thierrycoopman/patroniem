@@ -49,8 +49,8 @@
   --measure: 54rem; /* lists, forms, a person's page */
   --measure-reading: 40rem; /* a story, a transcription */
   --rail: 19rem; /* the context column beside the main column */
-  --page-top: var(--space-7);
-  --section-gap: var(--space-8);
+  --page-top: clamp(var(--space-5), 5vw, var(--space-7));
+  --section-gap: clamp(var(--space-7), 7vw, var(--space-8));
 
   /* Controls. A target that stands on its own is at least 44 px in both directions. */
   --target: 44px;

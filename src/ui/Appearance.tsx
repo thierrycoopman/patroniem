@@ -39,11 +39,11 @@ export function Appearance({
   return (
     <Dialog.Root>
       <Dialog.Trigger
-        className="btn appearance"
+        className="mast-tool appearance"
         title={t.site.appearance.tooltip}
         aria-label={t.site.appearance.title}
       >
-        <ALargeSmall size={22} />
+        <ALargeSmall size={22} strokeWidth={1.8} />
         <span>{t.site.appearance.title}</span>
       </Dialog.Trigger>
       <Dialog.Portal>

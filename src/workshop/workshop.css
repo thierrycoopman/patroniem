@@ -1,5 +1,5 @@
 .wk {
-  padding: clamp(24px, 5vw, 65px) 0 76px;
+  padding: 0 0 var(--space-6);
   overflow-wrap: anywhere;
 }
 .wk h1,

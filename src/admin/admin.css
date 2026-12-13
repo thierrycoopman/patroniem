@@ -2,7 +2,7 @@
   --ad-soft: color-mix(in srgb, var(--brand) 8%, white);
   --ad-surface: color-mix(in srgb, var(--paper) 25%, white);
   color: var(--ink);
-  padding-block: clamp(24px, 5vw, 64px) 84px;
+  padding-block: 0 var(--space-6);
   line-height: 1.55;
   font-size: 1rem;
   overflow-wrap: anywhere;
@@ -394,9 +394,6 @@
   background: var(--brand);
 }
 @media (max-width: 900px) {
-  .admin {
-    padding-block-start: 16px;
-  }
   .admin .ad-top {
     margin-bottom: 12px;
     gap: 8px 12px;

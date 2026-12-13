@@ -17,7 +17,7 @@ import {
   useSearchParams,
 } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Printer } from 'lucide-react'
+import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Search as Lens } from 'lucide-react'
 import './ui/fonts.css'
 import './styles.css'
 import { getPublic, preview } from './adminApi'
@@ -353,20 +353,9 @@ function App({ session }: { session: Session | null | undefined }) {
       <header className="mast">
         <div className="wrap">
           <Link to="/" className="wordmark">
-            <TreeDeciduous strokeWidth={1.6} size={36} />
-            {tree?.site.brand || tree?.site.title || t.common.home}
+            <TreeDeciduous strokeWidth={1.6} size={30} />
+            {tree?.site.brand || tree?.site.title || t.site.shell.defaultTitle}
           </Link>
-          <button
-            type="button"
-            className="burger btn"
-            ref={menuButton}
-            aria-expanded={open}
-            aria-controls="hoofdnavigatie"
-            onClick={() => setMenuRoute(open ? '' : route)}
-          >
-            {open ? <X /> : <Menu />}
-            {visitor.menu}
-          </button>
           <nav id="hoofdnavigatie" aria-label={visitor.mainNavigation} className={open ? 'open' : ''}>
             {nav.map(
               (key) =>
@@ -381,27 +370,44 @@ function App({ session }: { session: Session | null | undefined }) {
                   </NavLink>
                 ),
             )}
-            {(!session?.magic || session.role === 'admin') && (
-              <NavLink className="tool" to="/beheer" onClick={() => setMenuRoute('')}>
-                <Settings2 size={18} />
-                {nl.admin}
+            {!nav.includes('search') && (
+              <NavLink className="only-menu" to="/zoeken" onClick={() => setMenuRoute('')}>
+                {t.common.findPeople}
               </NavLink>
             )}
-            {session?.magic &&
-              !admin &&
-              (session.authenticated ? (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => void logout().catch(() => setLogoutError(true))}
-                >
-                  <LogOut size={18} /> {t.login.logout}
-                </button>
-              ) : (
-                <NavLink to="/aanmelden">{t.login.title}</NavLink>
-              ))}
+            {session?.magic && !admin && !session.authenticated && (
+              <NavLink to="/aanmelden">{t.login.title}</NavLink>
+            )}
           </nav>
-          <Appearance theme={theme} onTheme={setTheme} />
+          <div className="mast-tools">
+            {!nav.includes('search') && (
+              <Link className="mast-tool mast-search" to="/zoeken" aria-label={t.common.findPeople}>
+                <Lens size={20} />
+                <span>{t.common.search}</span>
+              </Link>
+            )}
+            <Appearance theme={theme} onTheme={setTheme} />
+            {session?.magic && !admin && session.authenticated && (
+              <button
+                type="button"
+                className="mast-tool"
+                onClick={() => void logout().catch(() => setLogoutError(true))}
+              >
+                <LogOut size={18} /> {t.login.logout}
+              </button>
+            )}
+            <button
+              type="button"
+              className="burger btn"
+              ref={menuButton}
+              aria-expanded={open}
+              aria-controls="hoofdnavigatie"
+              onClick={() => setMenuRoute(open ? '' : route)}
+            >
+              {open ? <X size={20} /> : <Menu size={20} />}
+              {visitor.menu}
+            </button>
+          </div>
         </div>
       </header>
       <p className="sr-only" role="status">
@@ -426,13 +432,23 @@ function App({ session }: { session: Session | null | undefined }) {
         </ErrorBoundary>
       </main>
       <footer className="wrap">
-        <span>
-          <BookOpenText size={18} />
-          {t.site.shell.madeWith(tree?.site.title || '')}
-        </span>
-        <button onClick={() => window.print()}>
-          <Printer size={16} /> {t.common.print}
-        </button>
+        <div className="foot">
+          <span>
+            <BookOpenText size={18} />
+            {tree?.site.title ? t.site.shell.madeWith(tree.site.title) : t.site.shell.madeWithPatroniem}
+          </span>
+          <nav aria-label={t.site.shell.footerNavigation}>
+            {!admin && tree && !nav.includes('statistics') && (
+              <Link to="/statistieken">{t.common.statistics}</Link>
+            )}
+            {!admin && (!session?.magic || session.role === 'admin') && (
+              <Link to="/beheer">
+                <Settings2 size={17} />
+                {nl.admin}
+              </Link>
+            )}
+          </nav>
+        </div>
       </footer>
     </div>
   )
