@@ -4,7 +4,7 @@ import { demo } from './demo.ts'
 import { legacyResponse, sitemap } from './discovery.ts'
 import { onRequest } from '../functions/sitemap.xml.ts'
 
-const history = 'https://old.example/histories/Caf%C3%A9%20A.html'
+const history = 'https://old.example/histories/Caf%C3%A9%20A%20B.html'
 const media = 'https://www.old.example/showmedia.php?mediaID=M1&tree=A'
 const person = 'https://tree.old.example/getperson.php?personID=I1&tree=A'
 const mapping: Parameters<typeof legacyResponse>[1] = new Map([
@@ -88,8 +88,8 @@ test('legacy matches are exact and resolve in one hop to approved destinations o
     assert.equal((await legacyResponse(destination, mapping, store, approval)).status, 404)
   }
   for (const url of [
-    history.replace('%20', '+'),
-    history.replace('%20', '%2520'),
+    history.replaceAll('%20', '+'),
+    history.replaceAll('%20', '%2520'),
     history.replace('old.', 'www.old.'),
     person.split('&')[0],
     person + '&tree=A',
