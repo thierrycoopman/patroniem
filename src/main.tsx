@@ -11,7 +11,7 @@ import {
   useLocation,
   useNavigationType,
 } from 'react-router'
-import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Printer } from 'lucide-react'
+import { BookOpenText, Menu, TreeDeciduous, Settings2, X, Printer } from 'lucide-react'
 import '@fontsource-variable/source-serif-4/index.css'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
@@ -24,6 +24,7 @@ const Family = lazy(() => import('./family/Family'))
 const Admin = lazy(() => import('./admin/Admin'))
 
 function Access({ onPublish }: { onPublish: () => void }) {
+  const [leaving, setLeaving] = useState(false)
   const [session, setSession] = useState<{ authenticated: boolean; local: boolean; archive?: boolean }>()
   const [error, setError] = useState('')
   async function check(method = 'GET') {
@@ -32,7 +33,7 @@ function Access({ onPublish }: { onPublish: () => void }) {
       if (!response.ok) throw Error()
       setSession(await response.json())
     } catch {
-      setError('Beheer is op deze installatie niet beschikbaar.')
+      setError('Het beheer is nu niet bereikbaar. Probeer het over enkele minuten opnieuw.')
     }
   }
   useEffect(() => {
@@ -44,39 +45,40 @@ function Access({ onPublish }: { onPublish: () => void }) {
     return (
       <section className="entry card">
         <Settings2 />
-        <h1>Privébeheer</h1>
+        <h1>Beheer van deze website</h1>
         {session.local ? (
           <>
             <p>
-              In dit lokale voorbeeld kunt u de familiegegevens bewerken, bestanden inlezen en wijzigingen
-              publiceren op uw eigen computer.
+              Dit is een proefversie op uw eigen computer. U kunt vrij oefenen: personen aanpassen, een
+              verhaal schrijven en publiceren. Niemand anders ziet wat u hier doet.
             </p>
             <button className="btn primary" onClick={() => check('POST')}>
               Lokaal beheer openen
             </button>
           </>
         ) : (
-          <p>Meld u aan via de beheerder van deze website.</p>
+          <p>
+            Dit deel is alleen voor de beheerders van de familiegeschiedenis. Bent u beheerder en lukt het
+            aanmelden niet? Neem dan contact op met de persoon die de website heeft opgezet.
+          </p>
         )}
       </section>
     )
   return (
-    <>
-      <Admin onPublish={onPublish} archive={session.archive} />
-      <button
-        className="btn"
-        onClick={async () => {
-          for (const key of Object.keys(sessionStorage))
-            if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
-          if (session.local) {
-            await check('DELETE')
-            location.assign('/')
-          } else location.assign('/cdn-cgi/access/logout')
-        }}
-      >
-        <LogOut size={18} /> Afmelden
-      </button>
-    </>
+    <Admin
+      onPublish={onPublish}
+      archive={session.archive}
+      leaving={leaving}
+      signOut={async () => {
+        setLeaving(true)
+        for (const key of Object.keys(sessionStorage))
+          if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
+        if (session.local) {
+          await check('DELETE')
+          location.assign('/')
+        } else location.assign('/cdn-cgi/access/logout')
+      }}
+    />
   )
 }
 
@@ -118,7 +120,8 @@ function App() {
       </a>
       {draft && (
         <div className="preview">
-          Voorbeeld van het concept · <a href="/beheer">Terug naar beheer</a>
+          Dit is een voorbeeld. Zo ziet de website eruit nadat u publiceert. ·{' '}
+          <a href="/beheer/publiceren">Terug naar het beheer</a>
         </div>
       )}
       <header className="mast">
@@ -184,10 +187,10 @@ function App() {
       <footer className="wrap">
         <span>
           <BookOpenText size={18} />
-          {tree?.site.title} · Mogelijk gemaakt met Patroniem
+          {tree?.site.title} · Gemaakt met Patroniem
         </span>
         <button onClick={() => window.print()}>
-          <Printer size={16} /> Afdrukken
+          <Printer size={16} /> {nl.print}
         </button>
       </footer>
     </div>

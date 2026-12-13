@@ -11,7 +11,7 @@ createRoot(document.getElementById('root')!).render(
         <strong className="wordmark">
           <TreeDeciduous /> Patroniem
         </strong>
-        <span>Offline werkplaats</span>
+        <span>Werkplaats · werkt zonder internet</span>
       </div>
     </header>
     <main className="wrap">

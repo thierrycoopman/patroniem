@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { Download, LockKeyhole } from 'lucide-react'
 import { BlobReader, BlobWriter, ZipReader, ZipWriter, TextReader, TextWriter } from '@zip.js/zip.js'
 import { articleFile } from './articleFile'
 import { stringify } from 'yaml'
@@ -14,7 +16,9 @@ function keys(tree: Tree) {
     for (const f of s.files ?? []) {
       for (const key of [f.view, f.original]) {
         if (!key || !/^[a-f0-9]{64}\.(webp|jpg|png|pdf)$/.test(key))
-          throw Error('Ongeldige bestandsverwijzing.')
+          throw Error(
+            'Een van de bestanden heeft een ongeldige naam. De reservekopie is niet gemaakt. Vraag hulp aan de technische beheerder.',
+          )
         all.add(key)
       }
     }
@@ -41,19 +45,29 @@ async function exportSite(tree: Tree, archive: boolean, notify: (s: string) => v
     notify('Privéarchief ophalen…')
     const response = await fetch('/api/archief')
     if (!response.ok || !response.headers.get('content-type')?.includes('octet-stream'))
-      throw Error('Het privéarchief is niet beschikbaar.')
+      throw Error(
+        'Het privéarchief kan nu niet worden opgehaald. Er is geen reservekopie gemaakt. Probeer het later opnieuw.',
+      )
     const blob = await response.blob()
     if ((await digest(blob)) !== response.headers.get('X-Archive-Digest'))
-      throw Error('De controle van het stamboombestand is mislukt.')
+      throw Error(
+        'Het stamboombestand is onderweg beschadigd geraakt. Er is geen reservekopie gemaakt. Probeer het opnieuw.',
+      )
     await zip.add('origineel.ged', new BlobReader(blob))
   }
   const files = keys(tree)
   for (const [i, key] of files.entries()) {
-    notify('Bestand ' + (i + 1) + ' van ' + files.length + ' ophalen…')
+    notify('Even geduld: bestand ' + (i + 1) + ' van ' + files.length + ' wordt opgehaald…')
     const response = await fetch('/api/media/' + key)
-    if (!response.ok) throw Error('Een bestand ontbreekt. Er is geen volledige kopie gemaakt.')
+    if (!response.ok)
+      throw Error(
+        'Een foto of document kon niet worden opgehaald. Er is geen reservekopie gemaakt. Probeer het opnieuw.',
+      )
     const blob = await response.blob()
-    if ((await digest(blob)) !== key.split('.')[0]) throw Error('De bestandscontrole is mislukt.')
+    if ((await digest(blob)) !== key.split('.')[0])
+      throw Error(
+        'Een foto of document is onderweg beschadigd geraakt. Er is geen reservekopie gemaakt. Probeer het opnieuw.',
+      )
     await zip.add('media/' + key, new BlobReader(blob), { level: 0 })
   }
   const url = URL.createObjectURL(await zip.close())
@@ -62,7 +76,9 @@ async function exportSite(tree: Tree, archive: boolean, notify: (s: string) => v
   a.download = 'familie-prive-' + new Date().toISOString().slice(0, 10) + '.zip'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
-  notify('Kopie klaar. Controleer uw downloads en bewaar het bestand op een veilige plaats.')
+  notify(
+    'De reservekopie is klaar. U vindt ze in uw map Downloads. Bewaar ze op een veilige plaats, bijvoorbeeld op een externe schijf.',
+  )
 }
 
 async function restore(file: File, current: Tree, notify: (s: string) => void, save: Save) {
@@ -71,12 +87,16 @@ async function restore(file: File, current: Tree, notify: (s: string) => void, s
     const entries = await zip.getEntries()
     const manifest = entries.find((e) => e.filename === 'concept.json')
     if (!manifest || manifest.directory || manifest.uncompressedSize > 64 * 1024 * 1024)
-      throw Error('Dit is geen ondersteunde reservekopie.')
+      throw Error(
+        'Dit bestand is geen reservekopie van Patroniem. Kies het ZIP-bestand dat u hier eerder hebt gedownload.',
+      )
     const { version, tree }: { version: number; tree: Tree } = JSON.parse(
       await manifest.getData(new TextWriter()),
     )
     if (version !== 1 || tree.site.title !== current.site.title)
-      throw Error('Deze kopie hoort niet bij deze website of versie.')
+      throw Error(
+        'Deze reservekopie hoort bij een andere website of bij een andere versie van Patroniem. Er is niets teruggezet.',
+      )
     readYaml(stringify(tree.site), 'site')
     tree.siteYaml = stringify(tree.site)
     if (tree.importYaml) readYaml(tree.importYaml, 'profile')
@@ -89,27 +109,30 @@ async function restore(file: File, current: Tree, notify: (s: string) => void, s
     const files = keys(tree)
     if (
       !confirm(
-        'Dit concept vervangen door ' +
+        'In deze reservekopie zitten ' +
           tree.people.length +
           ' personen, ' +
           tree.sources.length +
           ' bronnen en ' +
           tree.stories.length +
-          ' verhalen? Controleer daarna alle bronnen en verhalen opnieuw.',
+          ' verhalen.\n\nWilt u uw huidige concept hierdoor vervangen? Alle bronnen en verhalen worden weer privé tot u ze hebt nagekeken. De website zelf verandert pas als u publiceert.',
       )
     )
       return
     for (const [i, key] of files.entries()) {
       const entry = entries.find((e) => e.filename === 'media/' + key)
       if (!entry || entry.directory || entry.uncompressedSize > 25 * 1024 * 1024)
-        throw Error('Een bestand ontbreekt of is te groot.')
-      notify('Bestand ' + (i + 1) + ' van ' + files.length + ' controleren…')
+        throw Error('In de reservekopie ontbreekt een foto of document. Er is niets teruggezet.')
+      notify('Even geduld: bestand ' + (i + 1) + ' van ' + files.length + ' wordt nagekeken…')
       const blob = await entry.getData(new BlobWriter())
       if ((await digest(blob)) !== key.split('.')[0] || (await upload(blob)) !== key)
-        throw Error('Een bestand komt niet overeen met de kopie.')
+        throw Error(
+          'Een foto of document in de reservekopie is beschadigd of gewijzigd. Er is niets teruggezet.',
+        )
     }
-    if (!(await save(tree, 'Reservekopie teruggezet'))) throw Error('Het concept kon niet worden teruggezet.')
-    notify('Teruggezet als concept. Kijk bronnen en verhalen opnieuw na.')
+    if (!(await save(tree, 'Reservekopie teruggezet')))
+      throw Error('Terugzetten is niet gelukt. Uw huidige concept is ongewijzigd.')
+    notify('Teruggezet als concept. Kijk de bronnen en verhalen opnieuw na voor u publiceert.')
   } finally {
     await zip.close()
   }
@@ -120,11 +143,13 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
   const [file, select] = useState<File>()
   async function run(task: () => Promise<void>) {
     working(true)
-    notify('Bezig…')
+    notify('Even geduld…')
     try {
       await task()
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Het bestand kon niet worden verwerkt.')
+      notify(
+        err instanceof Error ? err.message : 'Dit bestand kan niet worden gelezen. Er is niets gewijzigd.',
+      )
     } finally {
       working(false)
     }
@@ -133,13 +158,19 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
     <>
       <h2>Reservekopie</h2>
       <p>
-        Bewaar het laatste opgeslagen concept met de website, personen, verhalen en alle gekoppelde bestanden.
-        De kopie bevat privégegevens en is niet versleuteld.
+        Een reservekopie is één bestand met alles erin: de personen, verhalen, foto’s, documenten en de
+        instellingen van de website. Gaat er ooit iets mis, dan kunt u alles terugzetten.
+      </p>
+      <p>Maak er een gewoonte van: bijvoorbeeld elke maand, en altijd voor u een stamboombestand inleest.</p>
+      <p className="ad-note">
+        <LockKeyhole size={20} />
+        De reservekopie bevat ook privégegevens van levende personen en is niet beveiligd met een wachtwoord.
+        Bewaar ze dus op een veilige plaats en stuur ze niet zomaar door.
       </p>
       {archive && (
         <p>
-          Ook het oorspronkelijke privébestand wordt meegeleverd als origineel.ged. Terugzetten verandert dit
-          originele stamboombestand niet.
+          Ook het oorspronkelijke stamboombestand van het privéarchief zit erbij (origineel.ged). Als u later
+          een reservekopie terugzet, blijft dat oorspronkelijke bestand ongewijzigd.
         </p>
       )}
       <button
@@ -148,22 +179,23 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
         disabled={busy}
         onClick={() => run(() => exportSite(tree, archive, notify))}
       >
-        Concept downloaden als ZIP
+        <Download size={18} /> Reservekopie downloaden
       </button>
       <p role="status">{status}</p>
-      <h3>Een eerder concept terugzetten</h3>
+      <h3>Een reservekopie terugzetten</h3>
       <p>
-        Gebruik alleen een ongewijzigde kopie van deze familie. Dit vervangt het hele concept. Bronnen en
-        verhalen worden opnieuw privé, ook als ze al online stonden. De eerdere versies blijven in
-        Geschiedenis.
+        Hiermee vervangt u het hele concept door de inhoud van een reservekopie. Gebruik alleen een kopie die
+        u hier zelf hebt gedownload en die niet is aangepast. Bronnen en verhalen worden weer privé, ook als
+        ze al online stonden. U krijgt eerst te zien wat erin zit en moet nog bevestigen.
       </p>
-      <input
-        type="file"
-        aria-label="Reservekopie kiezen"
-        accept=".zip"
-        disabled={busy}
-        onChange={(e) => select(e.target.files?.[0])}
-      />
+      <p>
+        Wilt u alleen een recente fout ongedaan maken? Dat gaat eenvoudiger via{' '}
+        <Link to="/beheer/geschiedenis">Vorige versies</Link>.
+      </p>
+      <label className="ad-field">
+        Kies de reservekopie op uw computer (een ZIP-bestand)
+        <input type="file" accept=".zip" disabled={busy} onChange={(e) => select(e.target.files?.[0])} />
+      </label>
       <button
         type="button"
         className="btn"

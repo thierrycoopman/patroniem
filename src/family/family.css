@@ -711,3 +711,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+.pf-family .pf-hint {
+  color: var(--muted);
+  max-width: 68ch;
+  font-size: 0.97rem;
+}
+.pf-family :is(.pf-transcription, .pf-citation) small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.pf-missing {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  max-width: 62ch;
+  padding-top: 46px;
+}

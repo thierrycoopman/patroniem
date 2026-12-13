@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Check, ChevronRight, Copy, Printer } from 'lucide-react'
 import type { Person } from '../model'
 import { fullName, lifespan } from './graph'
+import { nl } from '../nl'
 
 export const profile = (p: Person) => '/persoon/' + encodeURIComponent(p.id)
 export const familyTree = (p: Person) => '/stamboom/' + encodeURIComponent(p.id)
@@ -51,7 +52,7 @@ export function PeopleList({ members, from }: { members: Person[]; from: Person 
       </ul>
       {members.length > 6 && (
         <button className="pf-action pf-screen" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
-          {showAll ? 'Minder tonen' : 'Toon alle ' + members.length}
+          {showAll ? 'Minder tonen' : 'Alle ' + members.length + ' tonen'}
         </button>
       )}
     </>
@@ -73,19 +74,25 @@ export function PageActions({ offline = false }: { offline?: boolean }) {
   return (
     <div className="pf-tools pf-screen">
       {!offline && (
-        <button type="button" className="pf-action" onClick={copy} aria-live="polite">
+        <button
+          type="button"
+          className="pf-action"
+          onClick={copy}
+          aria-live="polite"
+          title="Kopieer het adres van deze pagina om het te delen of te bewaren"
+        >
           {copied ? <Check size={17} /> : <Copy size={17} />}
-          {copied ? 'Gekopieerd' : 'Link kopiëren'}
+          {copied ? 'Link gekopieerd' : 'Link kopiëren'}
         </button>
       )}
       <button type="button" className="pf-action" onClick={() => window.print()}>
         <Printer size={17} />
-        Afdrukken
+        {nl.print}
       </button>
       {manual && (
         <input
           readOnly
-          aria-label="Link om te kopiëren"
+          aria-label="Selecteer en kopieer deze link"
           value={window.location.href}
           onFocus={(e) => e.currentTarget.select()}
         />

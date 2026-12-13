@@ -70,29 +70,30 @@ export function BlockEditor({
               <div className="ad-tools">
                 <button
                   type="button"
-                  className="ad-icon"
+                  className="ad-link"
                   disabled={!i}
                   aria-label={name + ' omhoog'}
                   onClick={() => move(i, i - 1)}
                 >
-                  <ArrowUp size={18} />
+                  <ArrowUp size={18} /> Omhoog
                 </button>
                 <button
                   type="button"
-                  className="ad-icon"
+                  className="ad-link"
                   disabled={i === items.length - 1}
                   aria-label={name + ' omlaag'}
                   onClick={() => move(i, i + 1)}
                 >
-                  <ArrowDown size={18} />
+                  <ArrowDown size={18} /> Omlaag
                 </button>
                 <button
                   type="button"
-                  className="ad-icon"
+                  className="ad-link"
                   aria-label={name + ' weghalen'}
+                  title="Het verhaal, de bron of de persoon zelf blijft bestaan."
                   onClick={() => change(items.filter((_, j) => j !== i))}
                 >
-                  <X size={18} />
+                  <X size={18} /> Weghalen
                 </button>
               </div>
             </div>
@@ -100,6 +101,7 @@ export function BlockEditor({
               <PeoplePicker
                 people={tree.people}
                 title="Persoon"
+                single
                 selected={block.ref ? [block.ref] : []}
                 change={(ids) => set(ids.at(-1) ?? '')}
               />
@@ -109,7 +111,7 @@ export function BlockEditor({
               <label className="ad-field">
                 {name} kiezen
                 <select value={block.ref} onChange={(e) => set(e.target.value)}>
-                  <option value="">Maak een keuze</option>
+                  <option value="">Kies uit de lijst…</option>
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.title}
@@ -118,11 +120,17 @@ export function BlockEditor({
                 </select>
               </label>
             ) : block.type === 'latest' ? (
-              <Field label="Categorie (leeg voor alle verhalen)" value={block.ref} onChange={set} />
+              <Field
+                label="Alleen verhalen uit deze rubriek"
+                hint="Laat leeg om de recentste verhalen uit alle rubrieken te tonen."
+                value={block.ref}
+                onChange={set}
+              />
             ) : null}
           </div>
         )
       })}
+      {!items.length && <p>Er staan hier nog geen onderdelen.</p>}
       <div className="ad-controls">
         <select aria-label="Soort onderdeel" value={type} onChange={(e) => choose(e.target.value)}>
           {Object.entries(blocks).map(([v, title]) => (
@@ -142,11 +150,14 @@ export function BlockEditor({
         </button>
       </div>
       <button type="button" className="ad-link" aria-expanded={preview} onClick={() => toggle(!preview)}>
-        {preview ? 'Voorbeeld sluiten' : 'Voorbeeld van de onderdelen'}
+        {preview ? 'Voorbeeld sluiten' : 'Voorbeeld van de onderdelen tonen'}
       </button>
       {view && (
         <div className="block-preview" inert>
-          <p>Alleen goedgekeurde inhoud verschijnt hier.</p>
+          <p>
+            Zo zien bezoekers deze onderdelen. Ontbreekt er iets? Dan is die persoon, die bron of dat verhaal
+            nog privé.
+          </p>
           <ContentBlocks tree={view} items={view.site.highlights ?? []} />
         </div>
       )}

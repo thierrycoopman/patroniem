@@ -40,7 +40,10 @@ export async function api(request: Request, store: Store, authenticated: boolean
     return fail('Ongeldige aanvraag.')
   const body = (await request.json()) as { tree?: Tree; id: number; label: string; revision: number }
   const conflict = () =>
-    fail('Iemand anders heeft wijzigingen opgeslagen. Vernieuw de pagina en controleer uw versie.', 409)
+    fail(
+      'Iemand anders heeft intussen iets opgeslagen, of u werkt in twee tabbladen. Vernieuw de pagina en voer uw wijziging opnieuw in.',
+      409,
+    )
   if (last.id !== body.revision) return conflict()
   const next = { ...last, id: last.id + 1, date: new Date().toISOString() }
   if (action === 'publish') {
@@ -48,7 +51,7 @@ export async function api(request: Request, store: Store, authenticated: boolean
     next.label = 'Gepubliceerd'
   } else if (action === 'restore') {
     const old = await store.read(body.id)
-    if (!old) return fail('Versie ontbreekt.')
+    if (!old) return fail('Deze versie bestaat niet meer.')
     next.data = structuredClone(old.data)
     const restricted = new Set(
       last.data.people.filter((p) => p.private || p.status !== 'deceased').map((p) => p.id),
@@ -58,13 +61,16 @@ export async function api(request: Request, store: Store, authenticated: boolean
       if (restricted.has(person.id) || !currentIds.has(person.id)) person.private = true
     }
     for (const item of [...next.data.sources, ...next.data.stories]) item.approved = false
-    next.label = 'Versie ' + old.id + ' hersteld'
+    next.label = 'Versie ' + old.id + ' teruggezet'
   } else if (action === 'save' && body.tree) {
     next.data = body.tree
     next.label = body.label
   } else return fail('Onbekende actie.', 404)
   const ids = new Set(next.data.people.map((p) => p.id))
-  if (ids.size !== next.data.people.length) return fail('Er zijn dubbele persoonsnummers.')
+  if (ids.size !== next.data.people.length)
+    return fail(
+      'Twee personen hebben hetzelfde interne nummer. Er is niets opgeslagen. Vraag hulp aan de technische beheerder.',
+    )
   project(next.data)
   if (!(await store.insert(next))) return conflict()
   return state(next)

@@ -3,7 +3,8 @@ import { downloadText } from './config'
 import { Files, Related } from './Editorial'
 import { Picture } from './Picture'
 import { lazy, useEffect, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { LockKeyhole, Plus, Trash2 } from 'lucide-react'
+import { nl } from '../nl'
 import type { Person, Source, Story, Tree } from '../model'
 import { Field, FormActions, individualName, PeoplePicker, showable, uniqueId, type Save } from './fields'
 
@@ -61,16 +62,31 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
     tree.people.filter((p) => p.parents.includes(person.id)).map((p) => p.id),
   )
   const [error, setError] = useState('')
-  const patch = (change: Partial<Person>) => setPerson({ ...person, ...change })
+  const [dirty, setDirty] = useState(false)
+  const [hidden, setHidden] = useState('')
+  const patch = (change: Partial<Person>) => {
+    setDirty(true)
+    setPerson({ ...person, ...change })
+  }
+  // A new photo or life status needs a fresh look before visitors may see the person.
+  const protect = (change: Partial<Person>, reason: string) => {
+    if (showable(person)) setHidden(reason)
+    patch({ ...change, private: true })
+  }
   const patchEvent = (index: number, change: Partial<Person['events'][number]>) => {
     patch({ events: person.events.map((event, i) => (i === index ? { ...event, ...change } : event)) })
   }
   async function submit() {
-    if (!person.first.trim() && !person.last.trim()) return setError('Vul een voornaam of familienaam in.')
+    if (!person.first.trim() && !person.last.trim())
+      return setError('Vul minstens een voornaam of een familienaam in.')
     if (person.status === 'living' && person.death)
-      return setError('Controleer de overlijdensdatum van deze levende persoon.')
+      return setError(
+        'Er is een overlijdensdatum ingevuld, maar onderaan staat dat deze persoon nog leeft. Pas een van de twee aan.',
+      )
     if (person.partners.some((id) => children.includes(id) || person.parents.includes(id)))
-      return setError('Een partner kan hier geen ouder of kind van dezelfde persoon zijn.')
+      return setError(
+        'Dezelfde persoon staat bij Partners en ook bij Ouders of Kinderen. Haal die persoon op één van beide plaatsen weg.',
+      )
     const people = tree.people.map((p) => {
       if (p.id === person.id) return person
       const partners = updateLink(p.partners, person.id, person.partners.includes(p.id))
@@ -79,7 +95,9 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
     })
     if (!current) people.unshift(person)
     if (ancestryCycle(people))
-      return setError('Deze koppeling maakt iemand tot zijn eigen voorouder. Controleer de gezinsleden.')
+      return setError(
+        'Met deze ouders en kinderen zou iemand zijn eigen voorouder worden. Kijk na wie u bij Ouders en Kinderen hebt gekozen.',
+      )
     if (await save({ ...tree, people }, individualName(person) + (current ? ' aangepast' : ' toegevoegd')))
       cancel()
   }
@@ -93,23 +111,10 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
       }}
     >
       <h2>{current ? individualName(current) : 'Persoon toevoegen'}</h2>
-      {!!tree.site.branches?.length && (
-        <details>
-          <summary>Familietakken ({person.branches?.length ?? 0})</summary>
-          {tree.site.branches.map((b) => (
-            <label key={b.id} className="ad-check">
-              <input
-                type="checkbox"
-                checked={person.branches?.includes(b.id) ?? false}
-                onChange={(e) =>
-                  patch({ branches: updateLink(person.branches ?? [], b.id, e.target.checked) })
-                }
-              />
-              {b.title} · {b.place}
-            </label>
-          ))}
-        </details>
-      )}
+      <p>
+        Vul in wat u weet. Alleen een naam is verplicht: de rest kunt u later aanvullen. Onderaan kiest u of
+        bezoekers deze persoon mogen zien.
+      </p>
       <div className="ad-grid">
         <Field label="Voornamen" value={person.first} onChange={(first) => patch({ first })} />
         <Field label="Familienaam" value={person.last} onChange={(last) => patch({ last })} />
@@ -122,9 +127,15 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           </select>
         </label>
         <Field label="Beroep" value={person.occupation} onChange={(occupation) => patch({ occupation })} />
-        <Field label="Geboortedatum" value={person.birth} onChange={(birth) => patch({ birth })} />
+        <Field
+          label="Geboortedatum"
+          hint={nl.dateHint}
+          value={person.birth}
+          onChange={(birth) => patch({ birth })}
+        />
         <Field
           label="Geboorteplaats"
+          hint="De gemeente of het dorp, bijvoorbeeld Lokeren."
           value={person.birthPlace}
           onChange={(birthPlace) => patch({ birthPlace })}
         />
@@ -136,15 +147,30 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         />
       </div>
       <Field
-        label="Andere namen"
-        hint="Scheid namen met een komma."
+        label="Andere namen of schrijfwijzen"
+        hint="Bijvoorbeeld een roepnaam of de spelling uit een oude akte. Zet een komma tussen twee namen. Bezoekers vinden de persoon ook op deze namen."
         value={person.aliases?.join(',')}
         onChange={(value) => patch({ aliases: value.split(',') })}
       />
-      <Picture value={person.photo} change={(photo) => patch({ photo, private: true })} />
-      <Field label="Levensverhaal" rows={4} value={person.bio} onChange={(bio) => patch({ bio })} />
+      <Picture
+        label="Portretfoto"
+        hint="Kiest u een nieuwe foto, dan wordt deze persoon eerst weer privé. Zo kunt u de foto nakijken voor bezoekers hem zien."
+        value={person.photo}
+        change={(photo) => protect({ photo }, 'U hebt de foto gewijzigd.')}
+      />
+      <Field
+        label="Korte levensbeschrijving"
+        hint="Enkele zinnen over wie deze persoon was. Een langer verhaal schrijft u bij Verhalen."
+        rows={4}
+        value={person.bio}
+        onChange={(bio) => patch({ bio })}
+      />
       <fieldset>
         <legend>Gezin</legend>
+        <p>
+          Verbind deze persoon met familieleden die al in de stamboom staan. Staat iemand er nog niet in? Sla
+          deze fiche dan eerst op en voeg die persoon toe bij Personen.
+        </p>
         <PeoplePicker
           title="Ouders"
           selected={person.parents}
@@ -154,6 +180,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         />
         <PeoplePicker
           title="Partners"
+          hint="Een echtgenoot, echtgenote of andere levenspartner. Meer dan één partner kan."
           selected={person.partners}
           exclude={[person.id]}
           people={tree.people}
@@ -164,16 +191,39 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           selected={children}
           exclude={[person.id]}
           people={tree.people}
-          change={setChildren}
+          change={(ids) => {
+            setDirty(true)
+            setChildren(ids)
+          }}
         />
       </fieldset>
       <fieldset>
-        <legend>Gebeurtenissen en bronnen</legend>
+        <legend>Gebeurtenissen in dit leven</legend>
+        <p>
+          Bijvoorbeeld een doop, huwelijk, verhuizing of begrafenis. Geboorte en overlijden vult u bovenaan
+          in. Hebt u een akte of foto die de gebeurtenis bewijst? Kies die dan als bron.
+        </p>
+        <datalist id="ad-event-types">
+          {[
+            'Doop',
+            'Huwelijk',
+            'Echtscheiding',
+            'Begrafenis',
+            'Verhuizing',
+            'Beroep',
+            'Militaire dienst',
+            'Emigratie',
+          ].map((type) => (
+            <option key={type} value={type} />
+          ))}
+        </datalist>
         {person.events.map((event, i) => (
           <div key={i} className="ad-event">
             <div className="ad-grid">
               <Field
-                label="Gebeurtenis"
+                label="Wat gebeurde er?"
+                placeholder="Bijvoorbeeld Huwelijk"
+                list="ad-event-types"
                 value={event.type}
                 required
                 onChange={(type) => patchEvent(i, { type })}
@@ -181,7 +231,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
               <Field label="Datum" value={event.date} onChange={(date) => patchEvent(i, { date })} />
               <Field label="Plaats" value={event.place} onChange={(place) => patchEvent(i, { place })} />
               <label className="ad-field">
-                Bron
+                Bron (akte, foto of document)
                 <select
                   value={event.sourceId ?? ''}
                   onChange={(e) => patchEvent(i, { sourceId: e.target.value || undefined })}
@@ -196,7 +246,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
               </label>
             </div>
             <Field
-              label="Toelichting"
+              label="Toelichting (mag leeg blijven)"
               value={event.description}
               onChange={(description) => patchEvent(i, { description })}
             />
@@ -205,7 +255,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
               className="ad-link"
               onClick={() => patch({ events: person.events.filter((_, n) => n !== i) })}
             >
-              <Trash2 size={16} /> Gebeurtenis weghalen
+              <Trash2 size={16} /> Deze gebeurtenis weghalen
             </button>
           </div>
         ))}
@@ -217,32 +267,82 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           <Plus size={17} /> Gebeurtenis toevoegen
         </button>
       </fieldset>
+      {!!tree.site.branches?.length && (
+        <fieldset>
+          <legend>Familietakken</legend>
+          <p>Vink aan bij welke tak of takken deze persoon hoort. Dit mag ook leeg blijven.</p>
+          {tree.site.branches.map((b) => (
+            <label key={b.id} className="ad-check">
+              <input
+                type="checkbox"
+                checked={person.branches?.includes(b.id) ?? false}
+                onChange={(e) =>
+                  patch({ branches: updateLink(person.branches ?? [], b.id, e.target.checked) })
+                }
+              />
+              {[b.title, b.place].filter(Boolean).join(' · ')}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <fieldset>
-        <legend>Privacy</legend>
+        <legend>Wie mag deze persoon zien?</legend>
         <label className="ad-field">
-          Levensstatus
+          Is deze persoon overleden?
           <select
             value={person.status}
-            onChange={(e) => patch({ status: e.target.value as Person['status'], private: true })}
+            onChange={(e) =>
+              protect(
+                { status: e.target.value as Person['status'] },
+                'U hebt gewijzigd of deze persoon overleden is.',
+              )
+            }
           >
-            <option value="living">In leven</option>
-            <option value="unknown">Onbekend</option>
-            <option value="deceased">Overleden</option>
+            <option value="deceased">Ja, overleden</option>
+            <option value="living">Nee, nog in leven</option>
+            <option value="unknown">Dat weet ik niet zeker</option>
           </select>
         </label>
-        <label className="ad-check">
-          <input
-            type="checkbox"
-            disabled={person.status !== 'deceased'}
-            checked={showable(person)}
-            onChange={(e) => patch({ private: !e.target.checked })}
-          />
-          Overlijden en gegevens gecontroleerd, tonen bij de volgende publicatie
-        </label>
-        <small>Levende personen en personen met een onbekende levensstatus blijven privé.</small>
+        {person.status === 'deceased' ? (
+          <>
+            <label className="ad-check">
+              <input
+                type="checkbox"
+                checked={showable(person)}
+                onChange={(e) => {
+                  setHidden('')
+                  patch({ private: !e.target.checked })
+                }}
+              />
+              Ik heb de gegevens en de foto nagekeken. Toon deze persoon aan bezoekers.
+            </label>
+            {hidden && !showable(person) && (
+              <p className="ad-note">
+                <LockKeyhole size={20} />
+                {hidden} Daarom staat deze persoon weer op privé. Vink het vakje opnieuw aan als alles klopt.
+              </p>
+            )}
+            <small>
+              {showable(person)
+                ? 'Na de volgende publicatie kan iedereen deze persoon op de website zien.'
+                : 'Zolang het vakje uit staat, zien alleen de beheerders deze persoon.'}
+            </small>
+          </>
+        ) : (
+          <p className="ad-note">
+            <LockKeyhole size={20} />
+            Deze persoon blijft privé. Om de privacy te beschermen toont de website nooit levende personen, en
+            ook niemand van wie u niet zeker weet of die overleden is.
+          </p>
+        )}
       </fieldset>
       {error && <p role="alert">{error}</p>}
-      <FormActions busy={busy} cancel={cancel} />
+      <FormActions
+        busy={busy}
+        cancel={() => {
+          if (!dirty || confirm(nl.discard)) cancel()
+        }}
+      />
     </form>
   )
 }
@@ -281,9 +381,11 @@ export function ContentEditor({
     if (!dirty || recovery) return
     try {
       sessionStorage.setItem(storageKey, JSON.stringify({ ...record, approved: false }))
-      setStatus('Tijdelijk bewaard in dit tabblad. Kies Concept opslaan om uw werk te bewaren.')
+      setStatus(
+        'Nog niet opgeslagen. Uw werk staat tijdelijk in dit tabblad. Kies Concept opslaan om het echt te bewaren.',
+      )
     } catch {
-      setStatus('Automatisch bewaren lukt niet. Kies Concept opslaan.')
+      setStatus('Nog niet opgeslagen. Kies Concept opslaan om uw werk te bewaren.')
     }
   }, [record, dirty, recovery, storageKey])
   function clearDraft() {
@@ -292,7 +394,12 @@ export function ContentEditor({
     } catch {}
   }
   const ids = 'participants' in record ? record.participants.map((p) => p.personId) : record.people
-  const restricted = ids.some((id) => !tree.people.find((p) => p.id === id && showable(p)))
+  const hiddenPeople = ids.flatMap((id) => {
+    const person = tree.people.find((p) => p.id === id)
+    return person && showable(person) ? [] : [person ? individualName(person) : 'een onbekende persoon']
+  })
+  const restricted = hiddenPeople.length > 0
+  const isStory = kind === 'stories'
   const patch = (change: Partial<Source & Story>) => {
     setDirty(true)
     setRecord((previous) => ({ ...previous, ...change, approved: false }))
@@ -318,10 +425,16 @@ export function ContentEditor({
         void submit()
       }}
     >
-      <h2>{current?.title ?? (kind === 'stories' ? 'Verhaal schrijven' : 'Bron toevoegen')}</h2>
+      <h2>{current?.title || (isStory ? 'Verhaal schrijven' : 'Bron toevoegen')}</h2>
+      {!current && !isStory && (
+        <p>
+          Een bron is een akte, foto, bidprentje of ander document. Geef het een duidelijke titel, voeg het
+          bestand toe en kies wie erop of erin voorkomt.
+        </p>
+      )}
       {recovery && (
         <div className="ad-note">
-          In dit tabblad staat een eerdere bewerking. Controleer de inhoud voor u opslaat.
+          <span>U was hier eerder aan het werk en hebt toen niet opgeslagen. Wilt u daarmee verdergaan?</span>
           <button
             type="button"
             className="btn"
@@ -341,14 +454,28 @@ export function ContentEditor({
               setRecovery(null)
             }}
           >
-            Eerdere bewerking vergeten
+            Nee, opnieuw beginnen
           </button>
         </div>
       )}
       <fieldset disabled={loading || !!recovery} className="ad-content">
-        <Field label="Titel" value={record.title} required onChange={(title) => patch({ title })} />
+        <Field
+          label="Titel"
+          placeholder={
+            isStory
+              ? 'Bijvoorbeeld: Een zondag op de hoeve'
+              : 'Bijvoorbeeld: Bidprentje van Marie de Wilde, 1942'
+          }
+          value={record.title}
+          required
+          onChange={(title) => patch({ title })}
+        />
         {('people' in record || record.image) && (
-          <Picture value={record.image} change={(image) => patch({ image })} />
+          <Picture
+            label={isStory ? 'Foto bovenaan het verhaal' : 'Afbeelding'}
+            value={record.image}
+            change={(image) => patch({ image })}
+          />
         )}
         {'participants' in record && (
           <Files
@@ -361,12 +488,12 @@ export function ContentEditor({
         {'participants' in record && (
           <>
             <label className="ad-field">
-              Verzameling
+              In welke verzameling hoort dit?
               <select
                 value={record.collectionId ?? ''}
                 onChange={(e) => patch({ collectionId: e.target.value || undefined })}
               >
-                <option value="">Automatisch kiezen</option>
+                <option value="">Laat Patroniem kiezen</option>
                 {tree.site.collections.map((group) => (
                   <option key={group.id} value={group.id}>
                     {group.title}
@@ -375,11 +502,22 @@ export function ContentEditor({
               </select>
             </label>
             <div className="ad-grid">
-              <Field label="Datum" value={record.date} onChange={(date) => patch({ date })} />
-              <Field label="Plaats" value={record.place} onChange={(place) => patch({ place })} />
+              <Field
+                label="Datum van het document"
+                hint={nl.dateHint}
+                value={record.date}
+                onChange={(date) => patch({ date })}
+              />
+              <Field
+                label="Plaats"
+                hint="Waar het document is opgemaakt of de foto is genomen."
+                value={record.place}
+                onChange={(place) => patch({ place })}
+              />
             </div>
             <Field
               label="Bronvermelding"
+              hint="Waar wordt het origineel bewaard? Bijvoorbeeld: Rijksarchief Gent, burgerlijke stand Lokeren, huwelijken 1898, akte 24. Of: familiealbum van tante Lea."
               value={record.citation}
               onChange={(citation) => patch({ citation })}
             />
@@ -389,19 +527,21 @@ export function ContentEditor({
           <>
             <Writer key={record.id + String(!!recovery) + loadCount} story={record} change={patch} />
             <details>
-              <summary>Artikel als Markdown-bestand</summary>
+              <summary>Voor gevorderden: het verhaal als tekstbestand bewaren of inlezen</summary>
               <p>
-                Tekst, titel en koppelingen worden meegenomen. De afbeelding en goedkeuring blijven apart.
+                U kunt het verhaal downloaden als Markdown-bestand (.md), een eenvoudig tekstbestand, en het
+                later weer inlezen. De titel, de tekst en de koppelingen gaan mee. De foto en uw keuze over
+                zichtbaarheid niet.
               </p>
               <button
                 type="button"
                 className="btn"
                 onClick={() => downloadText('artikel.md', articleFile(record))}
               >
-                Artikel downloaden
+                Verhaal downloaden
               </button>
               <label className="ad-field">
-                Artikel uit bestand overnemen
+                Een verhaal uit een bestand inlezen
                 <input
                   type="file"
                   accept=".md"
@@ -410,18 +550,25 @@ export function ContentEditor({
                     e.target.value = ''
                     if (!file) return
                     try {
-                      if (file.size > 500000) throw Error('Kies een artikel van maximaal 500 kB.')
+                      if (file.size > 500000)
+                        throw Error('Dit bestand is te groot. Kies een tekstbestand tot 500 kB.')
                       const article = readArticle(await file.text(), tree)
                       if (
                         (record.title || record.text) &&
-                        !confirm('Huidige titel, tekst en koppelingen vervangen door die van dit artikel?')
+                        !confirm(
+                          'De titel, tekst en koppelingen die er nu staan, worden vervangen door die uit het bestand. Doorgaan?',
+                        )
                       )
                         return
                       patch(article)
                       loaded((v) => v + 1)
                       fileFailed('')
                     } catch (e) {
-                      fileFailed(e instanceof Error ? e.message : 'Dit artikel kan niet worden geopend.')
+                      fileFailed(
+                        e instanceof Error
+                          ? e.message
+                          : 'Dit bestand kan niet worden gelezen. Kies een Markdown-bestand (.md).',
+                      )
                     }
                   }}
                 />
@@ -431,10 +578,21 @@ export function ContentEditor({
             <Related tree={tree} story={record} change={patch} />
           </>
         ) : (
-          <Field label="Transcriptie" rows={9} value={record.text} onChange={(text) => patch({ text })} />
+          <Field
+            label="Transcriptie"
+            hint="Typ hier over wat er in het document staat. Zo kunnen bezoekers een moeilijk leesbaar handschrift toch lezen. Dit mag leeg blijven."
+            rows={9}
+            value={record.text}
+            onChange={(text) => patch({ text })}
+          />
         )}
         <PeoplePicker
           title="Betrokken personen"
+          hint={
+            isStory
+              ? 'Over wie gaat dit verhaal? Het verschijnt dan ook op hun persoonspagina.'
+              : 'Wie staat op de foto of wordt in het document genoemd?'
+          }
           people={tree.people}
           selected={ids}
           change={(people) => {
@@ -454,6 +612,7 @@ export function ContentEditor({
               <Field
                 key={p.personId}
                 label={'Rol van ' + (person ? individualName(person) : p.personId)}
+                placeholder={index ? undefined : 'Bijvoorbeeld bruid, getuige of overledene'}
                 value={p.role}
                 onChange={(role) =>
                   patch({
@@ -466,7 +625,14 @@ export function ContentEditor({
             )
           })}
         {restricted && (
-          <p className="ad-note">Dit stuk blijft privé zolang er beschermde personen aan gekoppeld zijn.</p>
+          <p className="ad-note">
+            <LockKeyhole size={20} />
+            <span>
+              {isStory ? 'Dit verhaal' : 'Deze bron'} blijft privé, omdat {hiddenPeople.join(', ')}{' '}
+              {hiddenPeople.length === 1 ? 'zelf nog privé is' : 'zelf nog privé zijn'}. Maak eerst die{' '}
+              {hiddenPeople.length === 1 ? 'persoon' : 'personen'} zichtbaar, of haal de koppeling weg.
+            </span>
+          </p>
         )}
         <label className="ad-check">
           <input
@@ -475,14 +641,18 @@ export function ContentEditor({
             checked={record.approved && !restricted}
             onChange={(e) => setRecord({ ...record, approved: e.target.checked })}
           />
-          Tekst, afbeeldingen en rechten gecontroleerd voor publicatie
+          Tekst, afbeeldingen en rechten zijn nagekeken. Toon dit aan bezoekers.
         </label>
+        <small>
+          Vink dit pas aan als er geen levende personen herkenbaar in voorkomen en u de foto of tekst mag
+          delen. Zolang het vakje uit staat, zien alleen de beheerders dit.
+        </small>
       </fieldset>
-      <small>{status}</small>
+      <small role="status">{status}</small>
       <FormActions
         busy={busy || loading || !!recovery}
         cancel={() => {
-          if (!dirty || confirm('Uw bewerking in dit tabblad weggooien?')) {
+          if (!dirty || confirm(nl.discard)) {
             if (!recovery) clearDraft()
             cancel()
           }

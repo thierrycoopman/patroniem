@@ -20,7 +20,7 @@ function Browse({ tree }: { tree: Tree }) {
       <div className="wk-actions">
         <button className="btn" onClick={() => navigate(-1)}>
           <ArrowLeft size={18} />
-          Vorige
+          Terug
         </button>
         <Link to="/zoeken" className="btn">
           <Lens size={18} />
@@ -73,7 +73,8 @@ export default function Research({ dataset }: { dataset: Dataset }) {
   if (!result)
     return (
       <p role="alert">
-        Dit bestand kan niet als stamboom worden weergegeven. Controleer de persoonsnummers en verwijzingen.
+        Dit bestand kunnen we niet als stamboom tonen. Kies Controleren om te zien wat er misloopt met de
+        nummers en koppelingen.
       </p>
     )
   return (

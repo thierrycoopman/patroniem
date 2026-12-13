@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import type { Person, Tree } from '../model'
+import { nl } from '../nl'
 
 export type Save = (tree: Tree, label: string) => Promise<boolean>
 
@@ -31,23 +32,25 @@ type FieldProps = {
   required?: boolean
   rows?: number
   hint?: string
+  placeholder?: string
+  list?: string
 }
-export function Field({ label, value, onChange, required, rows, hint }: FieldProps) {
+export function Field({ label, value, onChange, required, rows, hint, placeholder, list }: FieldProps) {
+  const id = useId()
+  const shared = {
+    id,
+    value: value ?? '',
+    required,
+    placeholder,
+    'aria-describedby': hint ? id + '-hint' : undefined,
+    onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+  }
   return (
-    <label className="ad-field">
-      {label}
-      {rows ? (
-        <textarea
-          rows={rows}
-          value={value ?? ''}
-          required={required}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      ) : (
-        <input value={value ?? ''} required={required} onChange={(event) => onChange(event.target.value)} />
-      )}
-      {hint && <small>{hint}</small>}
-    </label>
+    <div className="ad-field">
+      <label htmlFor={id}>{label}</label>
+      {hint && <small id={id + '-hint'}>{hint}</small>}
+      {rows ? <textarea rows={rows} {...shared} /> : <input list={list} {...shared} />}
+    </div>
   )
 }
 
@@ -55,10 +58,12 @@ export function SearchBox({
   label,
   value,
   change,
+  name,
 }: {
   label: string
   value: string
   change: (value: string) => void
+  name?: string
 }) {
   return (
     <label className="ad-search">
@@ -66,7 +71,7 @@ export function SearchBox({
       <input
         type="search"
         value={value}
-        aria-label={label}
+        aria-label={name ?? label}
         placeholder={label}
         onChange={(event) => change(event.target.value)}
       />
@@ -80,12 +85,16 @@ export function PeoplePicker({
   title,
   change,
   exclude = [],
+  hint,
+  single = false,
 }: {
   people: Person[]
   selected: string[]
   title: string
   change: (ids: string[]) => void
   exclude?: string[]
+  hint?: string
+  single?: boolean
 }) {
   const [query, setQuery] = useState('')
   const options = query.trim()
@@ -96,6 +105,7 @@ export function PeoplePicker({
   return (
     <div className="ad-picker">
       <h4>{title}</h4>
+      {hint && <small>{hint}</small>}
       {selected.map((id) => {
         const person = people.find((p) => p.id === id)
         const name = person ? individualName(person) : id
@@ -106,19 +116,34 @@ export function PeoplePicker({
             </span>
             <button
               type="button"
-              className="ad-icon"
-              aria-label={name + ' loskoppelen'}
+              className="ad-link"
+              aria-label={name + ' weghalen'}
+              title="De persoon zelf blijft bestaan. Alleen deze koppeling verdwijnt."
               onClick={() => change(selected.filter((other) => other !== id))}
             >
-              <X size={19} />
+              <X size={17} /> Weghalen
             </button>
           </div>
         )
       })}
-      <SearchBox label={title + ' zoeken op naam of jaar'} value={query} change={setQuery} />
+      <SearchBox
+        label={
+          single && selected.length
+            ? 'Iemand anders kiezen: typ een naam of jaartal'
+            : 'Typ een naam of jaartal om iemand toe te voegen'
+        }
+        name={title + ': zoek op naam of jaartal'}
+        value={query}
+        change={setQuery}
+      />
       {query.trim() && (
         <div className="ad-suggestions">
-          {!options.length && <p>Geen andere persoon gevonden.</p>}
+          {!options.length && (
+            <p>
+              Niemand gevonden. Controleer de schrijfwijze. Staat de persoon nog niet in de stamboom? Voeg die
+              dan eerst toe bij Personen.
+            </p>
+          )}
           {options.map((p) => (
             <button
               key={p.id}
@@ -128,7 +153,7 @@ export function PeoplePicker({
                 setQuery('')
               }}
             >
-              {individualName(p)} · {lifetime(p)} {p.birthPlace}
+              {[individualName(p), lifetime(p), p.birthPlace].filter(Boolean).join(' · ')}
             </button>
           ))}
         </div>
@@ -140,20 +165,21 @@ export function PeoplePicker({
 export function FormActions({
   busy,
   cancel,
-  label = 'Concept opslaan',
+  label = nl.saveDraft,
 }: {
   busy: boolean
   cancel: () => void
   label?: string
 }) {
   return (
-    <div className="ad-actions">
+    <div className="ad-actions ad-sticky">
       <button className="btn primary" type="submit" disabled={busy}>
-        {busy ? 'Bezig…' : label}
+        {busy ? nl.busy : label}
       </button>
       <button className="btn" type="button" disabled={busy} onClick={cancel}>
-        Annuleren
+        {nl.cancel}
       </button>
+      <small>Bezoekers zien uw wijzigingen pas nadat u publiceert.</small>
     </div>
   )
 }

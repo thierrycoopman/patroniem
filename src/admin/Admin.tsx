@@ -13,8 +13,10 @@ import {
   FileText,
   Globe2,
   History,
+  Inbox as InboxIcon,
   LayoutGrid,
   LockKeyhole,
+  LogOut,
   Plus,
   Send,
   Shield,
@@ -23,6 +25,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import * as api from '../adminApi'
+import { nl } from '../nl'
 import { ContentEditor, PersonEditor } from './Edit'
 import { findPeople, individualName, lifetime, SearchBox, showable, type Save } from './fields'
 import { Settings } from './Settings'
@@ -52,14 +55,14 @@ const sections = [
   { path: '', label: 'Overzicht', icon: LayoutGrid },
   { path: 'handleiding', label: 'Handleiding', icon: BookOpenCheck },
   { path: 'personen', label: 'Personen', icon: Users },
-  { path: 'inlezen', label: 'Bestand inlezen', icon: Upload },
+  { path: 'inlezen', label: 'Stamboombestand inlezen', icon: Upload },
   { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench },
   { path: 'verhalen', label: 'Verhalen', icon: BookOpen },
-  { path: 'media', label: 'Mediabibliotheek', icon: Images },
+  { path: 'media', label: 'Foto’s en documenten', icon: Images },
   { path: 'bronnen', label: 'Bronnen', icon: FileText },
   { path: 'website', label: 'Website', icon: Globe2 },
-  { path: 'meldingen', label: 'Meldingen', icon: Shield },
-  { path: 'geschiedenis', label: 'Geschiedenis', icon: History },
+  { path: 'meldingen', label: 'Meldingen', icon: InboxIcon },
+  { path: 'geschiedenis', label: 'Vorige versies', icon: History },
   { path: 'reservekopie', label: 'Reservekopie', icon: Archive },
   { path: 'publiceren', label: 'Publiceren', icon: Send },
 ]
@@ -73,54 +76,86 @@ function dateText(date: string) {
   return new Date(date).toLocaleString('nl-BE', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+const count = (n: number, one: string, many: string) =>
+  n.toLocaleString('nl-BE') + ' ' + (n === 1 ? one : many)
+
 function Dashboard({ state }: Section) {
   const { people, stories, sources } = state.draft
   const restricted = people.filter((p) => !showable(p)).length
+  const pending = state.revision !== state.publishedRevision
+  const openSources = sources.filter((s) => !s.approved).length
+  const openStories = stories.filter((s) => !s.approved).length
   const tasks = [
-    {
-      path: 'media',
-      icon: Images,
-      title: 'Mediabibliotheek',
-      detail: 'Foto’s, bidprentjes en documenten toevoegen',
-    },
-    {
-      path: 'handleiding',
-      icon: BookOpenCheck,
-      title: 'Stap voor stap',
-      detail: 'Zoek in de handleiding of druk de uitleg af',
-    },
     {
       path: 'personen',
       icon: Users,
-      title: 'Personen beheren',
+      title: 'Een persoon opzoeken of toevoegen',
       detail:
-        people.length.toLocaleString('nl-BE') +
-        ' personen, waarvan ' +
+        count(people.length, 'persoon', 'personen') +
+        ', waarvan ' +
         restricted.toLocaleString('nl-BE') +
         ' privé',
     },
     {
+      path: 'verhalen/nieuw',
+      icon: BookOpen,
+      title: 'Een verhaal schrijven',
+      detail: openStories
+        ? count(openStories, 'verhaal is', 'verhalen zijn') + ' nog privé'
+        : 'Een herinnering, een nieuwtje of een stukje familiegeschiedenis',
+    },
+    {
+      path: 'media',
+      icon: Images,
+      title: 'Een foto of document toevoegen',
+      detail: openSources
+        ? count(openSources, 'bron is', 'bronnen zijn') + ' nog privé'
+        : 'Foto’s, akten, bidprentjes en andere documenten',
+    },
+    {
       path: 'inlezen',
       icon: Upload,
-      title: 'Stamboom bijwerken',
-      detail: 'Vergelijk een GEDCOM-bestand met het concept',
+      title: 'Een stamboombestand inlezen',
+      detail: 'Neem gegevens over uit een ander stamboomprogramma (GEDCOM)',
     },
     {
-      path: 'bronnen',
-      icon: FileText,
-      title: 'Bronnen nakijken',
-      detail: sources.filter((s) => !s.approved).length + ' te controleren',
+      path: 'website',
+      icon: Globe2,
+      title: 'De website aanpassen',
+      detail: 'Startpagina, menu, pagina’s en vormgeving',
     },
     {
-      path: 'verhalen',
-      icon: BookOpen,
-      title: 'Verhalen redigeren',
-      detail: stories.filter((s) => !s.approved).length + ' te controleren',
+      path: 'handleiding',
+      icon: BookOpenCheck,
+      title: 'Hulp nodig? Open de handleiding',
+      detail: 'Uitleg in kleine stappen, ook om af te drukken',
     },
   ]
   return (
     <>
-      <h2>Verder werken</h2>
+      <h2>Wat wilt u doen?</h2>
+      <div className={'ad-state' + (pending ? ' ad-pending' : '')}>
+        {pending ? <Clock3 size={26} /> : <Check size={26} />}
+        <span>
+          <strong>
+            {pending ? 'Er staan wijzigingen klaar die bezoekers nog niet zien' : 'Alles staat online'}
+          </strong>
+          <small>
+            {pending
+              ? 'Uw werk is veilig opgeslagen als concept. Kijk het na en publiceer wanneer u klaar bent.'
+              : 'Bezoekers zien de laatste versie. Wat u nu wijzigt, blijft een concept tot u publiceert.'}
+          </small>
+        </span>
+        {pending ? (
+          <Link className="btn primary" to="/beheer/publiceren">
+            Nakijken en publiceren
+          </Link>
+        ) : (
+          <a className="btn" href="/" target="_blank" rel="noreferrer">
+            <Eye size={18} /> Website bekijken
+          </a>
+        )}
+      </div>
       <div className="ad-grid">
         {tasks.map(({ path, icon: Icon, title, detail }) => (
           <Link className="ad-task" key={path} to={'/beheer/' + path}>
@@ -134,8 +169,8 @@ function Dashboard({ state }: Section) {
         ))}
       </div>
       <div className="ad-heading">
-        <h3>Laatste wijzigingen</h3>
-        <Link to="/beheer/geschiedenis">Alle versies</Link>
+        <h3>Laatst opgeslagen</h3>
+        <Link to="/beheer/geschiedenis">Alle vorige versies</Link>
       </div>
       {state.history.length ? (
         state.history.slice(0, 5).map((item) => (
@@ -145,16 +180,40 @@ function Dashboard({ state }: Section) {
           </div>
         ))
       ) : (
-        <p>Hier verschijnen uw opgeslagen wijzigingen.</p>
+        <p>Hier ziet u straks wat u het laatst hebt opgeslagen.</p>
       )}
     </>
   )
 }
 
 const groups = {
-  people: { base: '/beheer/personen', title: 'Personen', add: 'Persoon toevoegen' },
-  sources: { base: '/beheer/bronnen', title: 'Bronnen', add: 'Bron toevoegen' },
-  stories: { base: '/beheer/verhalen', title: 'Verhalen', add: 'Verhaal schrijven' },
+  people: {
+    base: '/beheer/personen',
+    title: 'Personen',
+    add: 'Persoon toevoegen',
+    one: 'persoon',
+    many: 'personen',
+    intro:
+      'Zoek eerst of iemand al in de stamboom staat. Zo voorkomt u dat dezelfde persoon er twee keer in komt. Kies een naam om de fiche te openen.',
+  },
+  sources: {
+    base: '/beheer/bronnen',
+    title: 'Bronnen',
+    add: 'Bron toevoegen',
+    one: 'bron',
+    many: 'bronnen',
+    intro:
+      'Een bron is een akte, foto, bidprentje of ander document dat iets over de familie vertelt of bewijst. Hier staan ze in een lijst. Bij Foto’s en documenten ziet u dezelfde bronnen als afbeeldingen.',
+  },
+  stories: {
+    base: '/beheer/verhalen',
+    title: 'Verhalen',
+    add: 'Verhaal schrijven',
+    one: 'verhaal',
+    many: 'verhalen',
+    intro:
+      'Verhalen zijn teksten voor bezoekers: een herinnering, een nieuwtje of een stuk familiegeschiedenis. Kies een titel om verder te schrijven.',
+  },
 }
 
 function Records({ kind, state, busy, save }: Section & { kind: Category }) {
@@ -162,7 +221,7 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
   const navigate = useNavigate()
   const { search } = useLocation()
   const params = new URLSearchParams(search)
-  const { title, add, base } = groups[kind]
+  const { title, add, base, one, many, intro } = groups[kind]
   const entries = state.draft[kind]
   const record = entries.find((item) => item.id === id)
   const editor = { tree: state.draft, busy, save, cancel: () => navigate(base + search) }
@@ -171,7 +230,16 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
   const pageSize = 25
   const [limit, setLimit] = useState(pageSize)
   if (id) {
-    if (!record && id !== 'nieuw') return <Link to={base}>Terug naar {title.toLowerCase()}</Link>
+    if (!record && id !== 'nieuw')
+      return (
+        <>
+          <h2>Niet gevonden</h2>
+          <p>Deze fiche bestaat niet meer. Misschien is ze intussen aangepast of teruggezet.</p>
+          <Link className="btn" to={base}>
+            Terug naar {title.toLowerCase()}
+          </Link>
+        </>
+      )
     return kind === 'people' ? (
       <PersonEditor key={id} {...editor} current={record && 'first' in record ? record : undefined} />
     ) : (
@@ -205,24 +273,29 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
           {add}
         </Link>
       </div>
+      <p>{intro}</p>
       <div className="ad-controls">
         <SearchBox
-          label={kind === 'people' ? 'Naam, plaats of jaar' : 'Zoeken op titel'}
+          label={kind === 'people' ? 'Zoek op naam, plaats of jaartal' : 'Zoek op titel'}
           value={query}
           change={(value) => change('zoek', value)}
         />
         <select
-          aria-label="Filter op zichtbaarheid"
+          aria-label="Wat wilt u zien?"
           value={filter}
           onChange={(event) => change('filter', event.target.value)}
         >
-          <option value="all">Alle</option>
-          <option value="private">Privé</option>
-          <option value="public">Goedgekeurd</option>
+          <option value="all">Alles tonen</option>
+          <option value="private">Alleen wat privé is</option>
+          <option value="public">Alleen wat bezoekers zien</option>
         </select>
       </div>
       <p role="status">
-        {rows.length.toLocaleString('nl-BE')} {rows.length === 1 ? 'resultaat' : 'resultaten'}
+        {rows.length
+          ? count(rows.length, one, many)
+          : query || filter !== 'all'
+            ? 'Niets gevonden. Controleer de schrijfwijze of kies ‘Alles tonen’.'
+            : 'Hier staat nog niets. Kies ‘' + add + '’ om te beginnen.'}
       </p>
       {rows.slice(0, limit).map((item) => {
         const isPerson = 'first' in item
@@ -241,7 +314,7 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
             </span>
             {!visible && (
               <small className="ad-private">
-                <LockKeyhole size={15} /> Privé
+                <LockKeyhole size={15} /> {nl.private}
               </small>
             )}
             <ChevronRight size={19} />
@@ -250,7 +323,7 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
       })}
       {limit < rows.length && (
         <button className="btn" onClick={() => setLimit(limit + pageSize)}>
-          Meer tonen
+          Volgende {Math.min(pageSize, rows.length - limit)} tonen
         </button>
       )}
     </>
@@ -281,42 +354,86 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
       active = false
     }
   }, [state.revision])
+  const changes = state.history.filter((item) => item.id > state.publishedRevision)
+  if (state.revision === state.publishedRevision)
+    return (
+      <>
+        <h2>Publiceren</h2>
+        <div className="ad-state">
+          <Check size={26} />
+          <span>
+            <strong>De meest recente versie staat online.</strong>
+            <small>
+              Er zijn geen wijzigingen die wachten. Zodra u iets opslaat, kunt u het hier nakijken en
+              publiceren.
+            </small>
+          </span>
+          <a className="btn" href="/" target="_blank" rel="noreferrer">
+            <Eye size={18} /> Website bekijken
+          </a>
+        </div>
+      </>
+    )
   return (
     <>
-      <h2>Voor publicatie</h2>
-      <div className="ad-note">
-        <Shield size={22} /> Bezoekers zien alleen goedgekeurde gegevens. Controleer ook de namen in vrije
-        tekst en op afbeeldingen.
-      </div>
-      <h3>Wat zien bezoekers?</h3>
-      <p>{summary || 'Voorbeeld nog niet beschikbaar.'}</p>
-      <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">
-        <Eye size={18} /> Voorbeeld bekijken
-      </a>
-      {state.revision === state.publishedRevision ? (
-        <p>De meest recente versie staat online.</p>
-      ) : (
-        <>
-          <h3>Wijzigingen sinds de vorige publicatie</h3>
-          {state.history
-            .filter((item) => item.id > state.publishedRevision)
-            .map((item) => (
-              <p key={item.id}>{item.label}</p>
+      <h2>Nakijken en publiceren</h2>
+      <p>
+        Publiceren zet uw concept online. Tot dan zien bezoekers de vorige versie. Volg deze drie stappen.
+      </p>
+      <ol className="ad-steps">
+        <li>
+          <h3>Bekijk het voorbeeld</h3>
+          <p>
+            Zo ziet de website eruit na het publiceren: {summary || 'het voorbeeld wordt klaargemaakt…'}. Het
+            voorbeeld opent in een nieuw tabblad.
+          </p>
+          <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">
+            <Eye size={18} /> {nl.preview}
+          </a>
+        </li>
+        <li>
+          <h3>Lees wat er verandert</h3>
+          <p>Dit is opgeslagen sinds de vorige publicatie:</p>
+          <ul>
+            {changes.map((item) => (
+              <li key={item.id}>
+                {item.label} <small>{dateText(item.date)}</small>
+              </li>
             ))}
+          </ul>
+        </li>
+        <li>
+          <h3>Bevestig en publiceer</h3>
+          <div className="ad-note">
+            <Shield size={22} /> Bezoekers zien alleen personen, bronnen en verhalen die u zelf zichtbaar hebt
+            gemaakt. Let ook op namen van levende personen in teksten en op foto’s: die verbergt Patroniem
+            niet vanzelf.
+          </div>
           <label className="ad-check">
             <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />{' '}
-            Ik heb de wijzigingen en de privacy van betrokkenen gecontroleerd.
+            Ik heb de wijzigingen nagekeken en de privacy van de betrokken personen gecontroleerd.
           </label>
           <button className="btn primary" onClick={activate} disabled={!checked || busy || !summary}>
-            <Send size={17} /> Nu publiceren
+            <Send size={17} /> {busy ? nl.busy : 'Nu publiceren'}
           </button>
-        </>
-      )}
+          {!checked && <small>Vink eerst het vakje hierboven aan.</small>}
+        </li>
+      </ol>
     </>
   )
 }
 
-export default function Admin({ onPublish, archive }: { onPublish: () => void; archive?: boolean }) {
+export default function Admin({
+  onPublish,
+  archive,
+  signOut,
+  leaving,
+}: {
+  onPublish: () => void
+  archive?: boolean
+  signOut: () => void
+  leaving: boolean
+}) {
   const [state, setState] = useState<State>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -342,7 +459,10 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
       setMessage(notice)
       return true
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'De wijziging kon niet worden opgeslagen.')
+      setError(
+        (reason instanceof Error && reason.message) ||
+          'Opslaan is niet gelukt. Controleer uw internetverbinding en probeer het opnieuw. Uw invoer staat nog op het scherm.',
+      )
       window.scrollTo(0, 0)
       return false
     } finally {
@@ -352,13 +472,13 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
   if (!state)
     return (
       <div className="admin">
-        <p role="status">{error || 'Beheer laden…'}</p>
+        <p role={error ? 'alert' : 'status'}>{error || 'Het beheer wordt geopend…'}</p>
       </div>
     )
   const props: Section = {
     state,
     busy,
-    save: (tree, label) => action(() => api.save(tree, state.revision, label), 'Opgeslagen als concept.'),
+    save: (tree, label) => action(() => api.save(tree, state.revision, label), nl.saved),
   }
   const pending = state.publishedRevision !== state.revision
   return (
@@ -381,9 +501,12 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
         </Link>
         <Link to="/beheer/publiceren" className="ad-status">
           {pending ? <Clock3 size={18} /> : <Check size={18} />}
-          {pending ? 'Concept nakijken' : 'Gepubliceerd'}
+          {pending ? 'Nog niet gepubliceerd: nakijken' : 'Alles staat online'}
           <ChevronRight size={17} />
         </Link>
+        <button className="btn" disabled={leaving} onClick={signOut}>
+          <LogOut size={18} /> Afmelden
+        </button>
       </div>
       <div className="ad-layout">
         <nav aria-label="Beheer" className="ad-nav">
@@ -409,7 +532,12 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
           {message && (
             <p className="ad-note" role="status">
               <Check size={18} />
-              {message}
+              <span>
+                {message}{' '}
+                {message === nl.saved && !location.pathname.endsWith('/publiceren') && (
+                  <Link to="/beheer/publiceren">Nakijken en publiceren</Link>
+                )}
+              </span>
             </p>
           )}
           {archive && ['/beheer', '/beheer/werkplaats'].includes(location.pathname) && (
@@ -420,7 +548,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Privéarchief openen in de werkplaats
+                Het volledige privéarchief openen in de werkplaats
               </a>
             </div>
           )}
@@ -453,15 +581,31 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                 <>
                   <h2>GEDCOM-werkplaats</h2>
                   <p>
-                    Controleer, vergelijk of splits een bestand op uw eigen computer. Uw wijzigingen blijven
-                    los van de website.
+                    GEDCOM is het bestandsformaat waarmee stamboomprogramma’s gegevens uitwisselen. In de
+                    werkplaats kunt u zo’n bestand rustig bekijken, controleren, vergelijken of opsplitsen.
                   </p>
-                  <a className="btn primary" href="/api/werkplaats" target="_blank" rel="noopener noreferrer">
-                    Werkplaats openen
-                  </a>
-                  <a className="btn" href="/api/werkplaats?download=1" download="Patroniem-werkplaats.html">
-                    Downloaden voor offline gebruik
-                  </a>
+                  <p className="ad-note">
+                    <LockKeyhole size={20} />
+                    De werkplaats is een oefenruimte. Wat u daar doet, verandert niets aan de website of aan
+                    uw concept. Het bestand blijft op uw eigen computer.
+                  </p>
+                  <div className="ad-tools">
+                    <a
+                      className="btn primary"
+                      href="/api/werkplaats"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Werkplaats openen
+                    </a>
+                    <a className="btn" href="/api/werkplaats?download=1" download="Patroniem-werkplaats.html">
+                      Downloaden voor gebruik zonder internet
+                    </a>
+                  </div>
+                  <p>
+                    Wilt u de gegevens uit een bestand echt aan de website toevoegen? Kies dan{' '}
+                    <Link to="/beheer/inlezen">Stamboombestand inlezen</Link>.
+                  </p>
                 </>
               }
             />
@@ -470,10 +614,11 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
               path="geschiedenis"
               element={
                 <>
-                  <h2>Wijzigingsgeschiedenis</h2>
+                  <h2>Vorige versies</h2>
                   <p>
-                    Herstel een versie als nieuw concept. Controleer daarna het voorbeeld voordat u
-                    publiceert.
+                    Elke keer dat u opslaat, bewaart Patroniem een versie. Is er iets misgelopen? Zet dan een
+                    eerdere versie terug. Die wordt uw nieuwe concept: de website zelf verandert pas als u
+                    opnieuw publiceert.
                   </p>
                   {state.history.map((item) => (
                     <div className="ad-paired" key={item.id}>
@@ -481,6 +626,8 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                         {item.label}
                         <small>
                           {dateText(item.date)} · versie {item.id}
+                          {item.id === state.revision && ' · dit is uw huidige concept'}
+                          {item.id === state.publishedRevision && ' · staat online'}
                         </small>
                       </span>
                       {item.id !== state.revision && (
@@ -489,16 +636,24 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                           disabled={busy}
                           onClick={() => {
                             if (
-                              window.confirm('Het huidige concept vervangen door versie ' + item.id + '?')
+                              window.confirm(
+                                'Wilt u teruggaan naar versie ' +
+                                  item.id +
+                                  ' van ' +
+                                  dateText(item.date) +
+                                  '?\n\nAlles wat daarna is opgeslagen, verdwijnt uit het concept. Bronnen en verhalen worden weer privé tot u ze hebt nagekeken. De versies van nu blijven bewaard in deze lijst.',
+                              )
                             ) {
                               void action(
                                 () => api.restore(item.id, state.revision),
-                                'Versie hersteld als concept.',
+                                'Versie ' +
+                                  item.id +
+                                  ' is teruggezet als concept. Kijk alles na voor u publiceert.',
                               )
                             }
                           }}
                         >
-                          Herstellen
+                          Deze versie terugzetten
                         </button>
                       )}
                     </div>
@@ -513,13 +668,28 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                   key={state.revision}
                   {...props}
                   activate={async () => {
-                    if (await action(() => api.publish(state.revision), 'De website is bijgewerkt.'))
+                    if (
+                      await action(
+                        () => api.publish(state.revision),
+                        'Gepubliceerd. Bezoekers zien nu de nieuwe versie.',
+                      )
+                    )
                       onPublish()
                   }}
                 />
               }
             />
-            <Route path="*" element={<Link to="/beheer">Terug naar het overzicht</Link>} />
+            <Route
+              path="*"
+              element={
+                <>
+                  <h2>Dit scherm bestaat niet</h2>
+                  <Link className="btn" to="/beheer">
+                    Terug naar het overzicht
+                  </Link>
+                </>
+              }
+            />
           </Routes>
         </div>
       </div>

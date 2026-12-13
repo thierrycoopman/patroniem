@@ -13,8 +13,13 @@ export function Appearance({ onTheme }: { onTheme: (value: string) => void }) {
   }, [size, theme, onTheme])
   return (
     <Dialog.Root>
-      <Dialog.Trigger className="btn appearance" title="Leesvoorkeuren" aria-label="Leesvoorkeuren">
+      <Dialog.Trigger
+        className="btn appearance"
+        title="Leesvoorkeuren: lettergrootte en vormgeving"
+        aria-label="Leesvoorkeuren"
+      >
         <ALargeSmall size={22} />
+        <span>Leesvoorkeuren</span>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="veil" />
@@ -25,11 +30,13 @@ export function Appearance({ onTheme }: { onTheme: (value: string) => void }) {
               <X size={20} />
             </Dialog.Close>
           </div>
-          <Dialog.Description>Deze voorkeuren gelden alleen in deze browser.</Dialog.Description>
+          <Dialog.Description>
+            Kies wat voor u het prettigst leest. Uw keuze geldt alleen op dit toestel.
+          </Dialog.Description>
           <fieldset>
             <legend>Lettergrootte</legend>
             {[
-              ['17', 'Normaal'],
+              ['17', 'Gewoon'],
               ['20', 'Groot'],
               ['23', 'Extra groot'],
             ].map(([value, label]) => (
@@ -48,7 +55,7 @@ export function Appearance({ onTheme }: { onTheme: (value: string) => void }) {
           <fieldset>
             <legend>Vormgeving</legend>
             {[
-              ['', 'Zoals ingesteld op de website'],
+              ['', 'Standaard van deze website'],
               ['linde', 'Linde · warm en klassiek'],
               ['inkt', 'Inkt · helder en strak'],
             ].map(([value, label]) => (

@@ -43,6 +43,10 @@ export function Missing() {
   return (
     <div className="entry">
       <h1>{nl.missing}</h1>
+      <p>{nl.missingWhy}</p>
+      <Link className="btn primary" to="/zoeken">
+        {nl.findPeople}
+      </Link>
       <Link to="/">{nl.back}</Link>
     </div>
   )
@@ -75,21 +79,38 @@ function SearchForm({ advanced = false }: { advanced?: boolean }) {
         />
         <button className="btn primary">{nl.search}</button>
       </div>
+      <p className="finder-tip">{nl.searchTip}</p>
       {advanced ? (
-        <div className="criteria">
+        <fieldset className="criteria">
+          <legend>Zoek nauwkeuriger (u hoeft niet alles in te vullen)</legend>
           <label>
             Plaats
-            <input name="plaats" defaultValue={params.get('plaats') || ''} />
+            <input
+              name="plaats"
+              placeholder="Bijvoorbeeld Lokeren"
+              defaultValue={params.get('plaats') || ''}
+            />
           </label>
           <label>
-            Geboren rond (± 5 jaar)
-            <input name="jaar" type="number" defaultValue={params.get('jaar') || ''} />
+            Geboren rond het jaar
+            <input
+              name="jaar"
+              type="number"
+              inputMode="numeric"
+              placeholder="Bijvoorbeeld 1874"
+              defaultValue={params.get('jaar') || ''}
+            />
+            <small>We zoeken ook vijf jaar vroeger en later.</small>
           </label>
           <label>
-            Partner of ouder
-            <input name="familie" defaultValue={params.get('familie') || ''} />
+            Naam van partner of ouder
+            <input
+              name="familie"
+              placeholder="Bijvoorbeeld Jozef Maes"
+              defaultValue={params.get('familie') || ''}
+            />
           </label>
-        </div>
+        </fieldset>
       ) : (
         <Link to="/zoeken">
           <SlidersHorizontal size={16} />
@@ -108,7 +129,7 @@ export function Home({ tree }: { tree: Tree }) {
     { label: nl.persons, to: '/zoeken', icon: Users, value: people.length },
     { label: nl.people, to: '/familienamen', icon: BookOpen, value: new Set(people.map((p) => p.last)).size },
     { label: nl.places, to: '/plaatsen', icon: MapPin, value: places(people).length },
-    { label: 'Bronnen', to: '/collecties', icon: FileText, value: sources.length },
+    { label: nl.sources, to: '/collecties', icon: FileText, value: sources.length },
   ]
   return (
     <>
@@ -145,7 +166,7 @@ export function Home({ tree }: { tree: Tree }) {
         <BranchCards tree={tree} compact />
       )}
       <div className="branch-root">
-        <Link to="/statistieken">Statistieken bekijken →</Link>
+        <Link to="/statistieken">De stamboom in cijfers →</Link>
       </div>
       {root && (
         <section className="shelf">
@@ -169,7 +190,7 @@ export function Home({ tree }: { tree: Tree }) {
           </div>
           <Link className="btn" to={'/stamboom/' + encodeURIComponent(root.id)}>
             <GitFork size={19} />
-            Bekijk de stamboom
+            Stamboom van {fullName(root)} bekijken
           </Link>
         </section>
       )}
@@ -196,33 +217,41 @@ function Results({ people, tree }: Props & { people: Person[] }) {
   }
   if (!people.length)
     return (
-      <p>
-        Geen personen gevonden. <Link to="/zoeken">Wis alle filters</Link>
-      </p>
+      <div className="empty" role="status">
+        <h2>Niemand gevonden</h2>
+        <ul>
+          <li>
+            Zoek alleen op de familienaam, of probeer een andere schrijfwijze, zoals De Wilde of Dewilde.
+          </li>
+          <li>Laat het jaartal of de plaats weg en zoek opnieuw.</li>
+          <li>Levende personen staan niet op deze website.</li>
+        </ul>
+        <Link className="btn" to="/zoeken">
+          Opnieuw zoeken
+        </Link>
+      </div>
     )
   return (
     <>
       <div className="section-title">
         <h2>
-          {people.length} {people.length === 1 ? 'persoon' : 'personen'}
+          {people.length.toLocaleString('nl-BE')} {people.length === 1 ? 'persoon' : 'personen'}
         </h2>
-        <small>Vergelijk twee personen</small>
+        {people.length > 1 && (
+          <small>Twijfelt u tussen twee naamgenoten? Vink bij allebei ‘Vergelijk’ aan.</small>
+        )}
       </div>
       {chosen.length > 0 && (
         <div className="comparison">
           {chosen.map((p) => (
             <div key={p.id} className="card">
               <Link to={profile(p)}>{fullName(p)}</Link>
-              <p>
-                {p.birth} · {p.birthPlace}
-              </p>
-              <p>
-                {p.death} · {p.deathPlace}
-              </p>
-              <p>Ouders: {related(tree.people, p.parents) || 'onbekend'}</p>
-              <p>Partner: {related(tree.people, p.partners) || 'onbekend'}</p>
+              <p>Geboren: {[p.birth, p.birthPlace].filter(Boolean).join(' · ') || nl.unknown}</p>
+              <p>Overleden: {[p.death, p.deathPlace].filter(Boolean).join(' · ') || nl.unknown}</p>
+              <p>Ouders: {related(tree.people, p.parents) || nl.unknown}</p>
+              <p>Partner: {related(tree.people, p.partners) || nl.unknown}</p>
               <button className="btn" onClick={() => setPicked(picked.filter((id) => id !== p.id))}>
-                Verwijderen
+                Niet meer vergelijken
               </button>
             </div>
           ))}
@@ -242,15 +271,20 @@ function Results({ people, tree }: Props & { people: Person[] }) {
                 {p.partners.length ? 'Partner van ' + related(tree.people, p.partners) : p.occupation}
               </span>
             </Link>
-            <input
-              type="checkbox"
-              aria-label={'Vergelijk ' + fullName(p)}
-              checked={picked.includes(p.id)}
-              disabled={picked.length === 2 && !picked.includes(p.id)}
-              onChange={(event) =>
-                setPicked(event.target.checked ? [...picked, p.id] : picked.filter((id) => id !== p.id))
-              }
-            />
+            {people.length > 1 && (
+              <label className="compare">
+                <input
+                  type="checkbox"
+                  aria-label={'Vergelijk ' + fullName(p)}
+                  checked={picked.includes(p.id)}
+                  disabled={picked.length === 2 && !picked.includes(p.id)}
+                  onChange={(event) =>
+                    setPicked(event.target.checked ? [...picked, p.id] : picked.filter((id) => id !== p.id))
+                  }
+                />
+                Vergelijk
+              </label>
+            )}
           </div>
         ))}
       </div>
@@ -299,12 +333,12 @@ export function Search({ tree }: Props) {
   })
   return (
     <section className="directory">
-      <h1>Personen zoeken</h1>
+      <h1>{nl.findPeople}</h1>
       <SearchForm advanced />
       {period && (
         <p>
-          Leefde in {period[0]} ·{' '}
-          <Link to={'/zoeken?q=' + encodeURIComponent(words.join(' '))}>Periode wissen</Link>
+          Alleen personen die leefden in {period[0]} ·{' '}
+          <Link to={'/zoeken?q=' + encodeURIComponent(words.join(' '))}>Zonder jaartal zoeken</Link>
         </p>
       )}
       <Results people={results} tree={tree} />
@@ -329,7 +363,7 @@ export function IndexView({ tree }: Props) {
   if (name)
     return (
       <section className="directory">
-        <Link to={place ? '/plaatsen' : '/familienamen'}>{title}</Link>
+        <Link to={place ? '/plaatsen' : '/familienamen'}>← Alle {title.toLowerCase()}</Link>
         <h1>{name}</h1>
         <Results
           tree={tree}
@@ -342,9 +376,14 @@ export function IndexView({ tree }: Props) {
   return (
     <section className="directory">
       <h1>{title}</h1>
+      <p className="introduction">
+        {place
+          ? 'Alle plaatsen waar iemand uit de stamboom geboren is, gewoond heeft of overleden is. Het getal toont hoeveel personen er voorkomen.'
+          : 'Alle familienamen in de stamboom, van A tot Z. Het getal toont hoeveel personen die naam dragen.'}
+      </p>
       <input
         className="indexfilter"
-        aria-label={'Filter ' + title}
+        aria-label={'Zoek in ' + title.toLowerCase()}
         placeholder={'Zoek in ' + title.toLowerCase()}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
@@ -357,7 +396,7 @@ export function IndexView({ tree }: Props) {
           </Link>
         ))}
       </div>
-      {!items.length && <p>Geen resultaten gevonden.</p>}
+      {!items.length && <p role="status">Niets gevonden. Probeer een andere schrijfwijze.</p>}
     </section>
   )
 }
@@ -439,12 +478,16 @@ export function Reading({ tree }: Props) {
   }
   return (
     <section className="directory">
-      <h1>Collecties en bronnen</h1>
+      <h1>{nl.collections}</h1>
+      <p className="introduction">
+        De akten, foto’s en andere documenten waarop deze familiegeschiedenis steunt. Open een document om het
+        te bekijken en te zien wie erin voorkomt.
+      </p>
       {!tree.site.collections.some(
         (c) =>
           (!id || id === c.id) &&
           tree.sources.some((s) => (s.collectionId ?? (s.image ? 'album' : 'akten')) === c.id),
-      ) && <p>Er zijn nog geen bronnen beschikbaar in deze verzameling.</p>}
+      ) && <p>Hier zijn nog geen documenten of foto’s gepubliceerd.</p>}
       {tree.site.collections
         .filter((c) => !id || id === c.id)
         .map((c) => (
@@ -481,7 +524,10 @@ function BranchCards({ tree, compact = false }: Props & { compact?: boolean }) {
       ) : (
         <>
           <h1>{nl.branches}</h1>
-          <p>Zoek op een naam, plaats of tak. Een persoon kan bij meer dan één tak horen.</p>
+          <p className="introduction">
+            Een familietak is een deel van de familie, vaak uit één dorp of van één stamvader of stammoeder.
+            Zoek op een naam, plaats of tak. Eén persoon kan bij meer dan één tak horen.
+          </p>
           <input
             className="indexfilter"
             aria-label="Zoek een familietak"
@@ -502,19 +548,23 @@ function BranchCards({ tree, compact = false }: Props & { compact?: boolean }) {
                 <ArrowRight size={18} />
               </span>
               <strong>
-                {b.place || (root ? fullName(root) : b.description?.split('. ')[0] || 'Bekijk de leden')}
+                {b.place ||
+                  (root ? fullName(root) : b.description?.split('. ')[0] || 'Bekijk wie erbij hoort')}
               </strong>
               {root && b.place && (
                 <span>
                   {fullName(root)} · {lifespan(root)}
                 </span>
               )}
-              <small>{counts.get(b.id) ?? 0} personen</small>
+              <small>
+                {(counts.get(b.id) ?? 0).toLocaleString('nl-BE')}{' '}
+                {counts.get(b.id) === 1 ? 'persoon' : 'personen'}
+              </small>
             </Link>
           )
         })}
       </div>
-      {!cards.length && <p>Geen familietakken gevonden.</p>}
+      {!cards.length && <p role="status">Geen familietak gevonden. Probeer een andere naam of plaats.</p>}
     </section>
   )
 }
@@ -544,7 +594,7 @@ export function Branches({ tree }: Props) {
           </Link>
           <Link className="btn primary" to={'/stamboom/' + encodeURIComponent(root.id)}>
             <GitFork size={18} />
-            Stamboom bekijken
+            {nl.viewTree}
           </Link>
         </div>
       )}
@@ -576,7 +626,10 @@ export function Statistics({ tree }: Props) {
   return (
     <section className="directory">
       <h1>{nl.statistics}</h1>
-      <p>Alleen de zichtbare personen tellen mee. De aantallen per tak kunnen overlappen.</p>
+      <p className="introduction">
+        Deze cijfers tellen alleen wie op de website zichtbaar is. Levende personen tellen niet mee. Wie bij
+        twee takken hoort, telt in beide mee.
+      </p>
       <div className="nameindex">
         {[
           ['/zoeken', nl.persons, tree.people.length],
@@ -590,7 +643,7 @@ export function Statistics({ tree }: Props) {
           </Link>
         ))}
       </div>
-      <h2>Geboortejaar per eeuw</h2>
+      <h2>Geboortes per eeuw</h2>
       {[...centuries]
         .sort(([a], [b]) => a - b)
         .map(([start, count]) => (
@@ -602,7 +655,7 @@ export function Statistics({ tree }: Props) {
               min={0}
               max={Math.max(...centuries.values())}
               value={count}
-              aria-label={'Geboren vanaf ' + start}
+              aria-label={count + ' personen geboren tussen ' + start + ' en ' + (start + 99)}
             />
             {count}
           </p>
@@ -643,7 +696,7 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: import('./mo
             .slice(0, 4)
           return articles.length ? (
             <div key={i}>
-              <h2>{ref || 'Recente verhalen'}</h2>
+              <h2>{ref || 'Nieuwste verhalen'}</h2>
               {articles.map((s) => (
                 <p key={s.id}>
                   <Link to={'/verhaal/' + encodeURIComponent(s.id)}>{s.title}</Link>
@@ -703,12 +756,12 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: import('./mo
         const detail =
           type === 'family'
             ? 'Partners: ' +
-              (related(tree.people, p.partners) || 'onbekend') +
+              (related(tree.people, p.partners) || nl.unknown) +
               ' · Kinderen: ' +
               (tree.people
                 .filter((c) => c.parents.includes(p.id))
                 .map(fullName)
-                .join(', ') || 'onbekend')
+                .join(', ') || nl.unknown)
             : lifespan(p)
         return link(path, blocks[type as keyof typeof blocks] + ' · ' + fullName(p), detail, p.photo)
       })}

@@ -1,4 +1,5 @@
 import { Suggestion } from '../Corrections'
+import { nl } from '../nl'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import {
@@ -58,7 +59,7 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
             onClick={() => setEnlarged(!enlarged)}
             aria-pressed={enlarged}
           >
-            {enlarged ? 'Volledige afbeelding tonen' : 'Afbeelding vergroten'}
+            {enlarged ? 'Afbeelding verkleinen' : 'Afbeelding vergroten'}
           </button>
           <div tabIndex={0} role="region" aria-label="Afbeelding van de bron">
             <img
@@ -73,7 +74,7 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
       {source.files?.map((file, i) =>
         file.view.endsWith('.pdf') ? (
           <a key={i} className="btn" href={'/api/media/' + file.view} download>
-            {file.caption || source.title} · PDF downloaden
+            {file.caption || source.title} · downloaden als PDF
           </a>
         ) : (
           <figure key={i}>
@@ -89,22 +90,24 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
           </figure>
         ),
       )}
-      {imageError && <p>De afbeelding kon niet worden geladen.</p>}
+      {imageError && <p>De afbeelding kan nu niet worden getoond. Probeer het later opnieuw.</p>}
       {source.text && (
         <div className="pf-transcription">
           <h3>Transcriptie</h3>
+          <small>De tekst van het document, overgetypt zodat hij makkelijker leest.</small>
           <p>{source.text}</p>
         </div>
       )}
       {source.citation && (
         <div className="pf-citation">
           <h3>Bronvermelding</h3>
+          <small>Waar het oorspronkelijke document bewaard wordt.</small>
           <p>{source.citation}</p>
         </div>
       )}
       {source.participants.some((entry) => graph.people.has(entry.personId)) && (
         <section>
-          <h3>Vermeld in deze bron</h3>
+          <h3>Wie komt in dit document voor?</h3>
           {source.participants.map(({ personId, role }, i) => {
             const member = graph.people.get(personId)
             return member && <PersonLink key={i} person={member} role={role} />
@@ -138,7 +141,7 @@ function SourcePage({
           <ArrowLeft size={17} />
           {from
             ? 'Terug naar ' + (isMatch ? event.type.toLowerCase() + ' van ' : '') + fullName(from)
-            : 'Personen zoeken'}
+            : nl.findPeople}
         </Link>
         <PageActions offline={offline} />
       </div>
@@ -189,7 +192,11 @@ function Timeline({ person, graph }: PersonView) {
     <div className={'pf-timeline' + (selected ? ' pf-with-source' : '')}>
       <section>
         <h2>Levensloop</h2>
-        {!entries.length && <p>Er zijn nog geen gebeurtenissen bekend.</p>}
+        <p className="pf-hint">
+          Wat we over dit leven weten, in volgorde van tijd. Staat er een document bij een gebeurtenis, dan
+          kunt u het openen.
+        </p>
+        {!entries.length && <p>Van deze persoon zijn nog geen gebeurtenissen bekend.</p>}
         <ol>
           {entries.map(({ index, event }) => {
             const source = event.sourceId ? graph.sources.get(event.sourceId) : undefined
@@ -209,7 +216,7 @@ function Timeline({ person, graph }: PersonView) {
                       onClick={() => setOpen(open === index ? undefined : index)}
                     >
                       <FileText size={17} />
-                      {open === index ? 'Bron sluiten' : source.title}
+                      {open === index ? 'Document sluiten' : 'Bekijk ' + source.title}
                     </button>
                     <Link className="pf-action pf-small" to={sourcePath(source, person, index)}>
                       <FileText size={17} />
@@ -223,10 +230,10 @@ function Timeline({ person, graph }: PersonView) {
         </ol>
       </section>
       {selected && (
-        <aside className="pf-source-pane pf-wide pf-screen" aria-label="Geselecteerde bron">
+        <aside className="pf-source-pane pf-wide pf-screen" aria-label="Geopend document">
           <h2>{selected.title}</h2>
           <Link className="pf-action" to={sourcePath(selected, person, open)}>
-            Bron afzonderlijk openen <ArrowRight size={17} />
+            Openen op een eigen pagina <ArrowRight size={17} />
           </Link>
           <Evidence key={selected.id} source={selected} graph={graph} />
         </aside>
@@ -262,7 +269,7 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
           </section>
         )}
         <Link className="btn primary pf-screen" to={familyTree(person)}>
-          <GitFork size={18} /> Bekijk stamboom
+          <GitFork size={18} /> {nl.viewTree}
         </Link>
       </div>
       <div>
@@ -319,9 +326,9 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
             person.deathPlace ||
             person.occupation ||
             person.aliases?.length
-          ) && <p>Er zijn nog geen aanvullende gegevens bekend.</p>}
+          ) && <p>Over deze persoon is nog niet meer bekend.</p>}
           <Link className="pf-action pf-screen" to={profile(person) + '/levensloop'}>
-            Volledige levensloop <ArrowRight size={17} />
+            Hele levensloop bekijken <ArrowRight size={17} />
           </Link>
         </section>
         {families.map(({ adults, children }) => (
@@ -332,7 +339,7 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
                 key={adult.id}
                 person={adult}
                 from={person}
-                role={partners.includes(adult) ? 'Partner' : 'Medeouder'}
+                role={partners.includes(adult) ? 'Partner' : 'Andere ouder'}
               />
             ))}
             {adults.length > 0 && children.length > 0 && <h3>Kinderen</h3>}
@@ -352,7 +359,8 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
         )}
         {!!sources.length && (
           <section>
-            <h2>Bronnen</h2>
+            <h2>{nl.sources}</h2>
+            <p className="pf-hint">De akten, foto’s en documenten waarin deze persoon voorkomt.</p>
             {sources.map((source) => (
               <SourceLink key={source.id} source={source} person={person} />
             ))}
@@ -365,9 +373,12 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
 
 function NotFound() {
   return (
-    <div className="pf-family">
-      <h1>Pagina niet gevonden</h1>
-      <Link to="/zoeken">Personen zoeken</Link>
+    <div className="pf-family pf-missing">
+      <h1>{nl.missing}</h1>
+      <p>{nl.missingWhy}</p>
+      <Link className="btn primary" to="/zoeken">
+        {nl.findPeople}
+      </Link>
     </div>
   )
 }
@@ -429,7 +440,7 @@ export default function Family({ tree, workspace }: { tree: Tree; workspace?: Gr
       <div className="pf-toolbar pf-screen">
         <Link to={back} className="pf-action">
           <ArrowLeft size={17} />
-          {from ? 'Terug naar ' + fullName(from) : 'Personen zoeken'}
+          {from ? 'Terug naar ' + fullName(from) : nl.findPeople}
         </Link>
         <PageActions offline={!!workspace} />
       </div>
@@ -482,8 +493,11 @@ function Sources({ person, graph }: PersonView) {
   const sources = graph.sourcesOf(person)
   return (
     <section className="pf-sources">
-      <h2>Bronnen</h2>
-      {!sources.length && <p>Er zijn nog geen bronnen bij deze persoon.</p>}
+      <h2>{nl.sources}</h2>
+      <p className="pf-hint">
+        Bronnen zijn de akten, foto’s en documenten waarop de gegevens over deze persoon steunen.
+      </p>
+      {!sources.length && <p>Bij deze persoon zijn nog geen bronnen gepubliceerd.</p>}
       {sources.map((source) => (
         <SourceLink source={source} person={person} key={source.id} />
       ))}

@@ -9,9 +9,12 @@ export function Suggestion({ person }: { person: Person }) {
   const [sending, setSending] = useState(false)
   return (
     <details className="correction pf-screen">
-      <summary>Een verbetering of verwijdering aanvragen</summary>
+      <summary>Klopt er iets niet? Meld een fout of vraag een verwijdering aan</summary>
       {sent ? (
-        <p role="status">Uw melding is voorgelegd aan de beheerder.</p>
+        <p role="status">
+          Dank u. De beheerder heeft uw melding ontvangen en kijkt ze na. De website verandert pas nadat de
+          beheerder de gegevens heeft gecontroleerd.
+        </p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -27,26 +30,36 @@ export function Suggestion({ person }: { person: Person }) {
               if (!response.ok) throw Error()
               setSent(true)
             } catch {
-              setMessage('Uw melding kon niet worden bewaard. Probeer het later opnieuw.')
+              setMessage('Uw melding is niet verstuurd. Probeer het over enkele minuten opnieuw.')
             } finally {
               setSending(false)
             }
           }}
         >
-          <p>Alleen de beheerder ontvangt deze melding. Vermeld geen gevoelige gegevens.</p>
+          <p>
+            Alleen de beheerder leest uw melding. Ze verschijnt niet op de website. Wilt u een antwoord?
+            Schrijf er dan bij hoe de beheerder u kan bereiken.
+          </p>
           <label>
-            Soort melding
+            Wat wilt u vragen?
             <select name="kind">
-              <option>Verbetering</option>
-              <option>Verwijdering</option>
+              <option value="Verbetering">Een fout verbeteren of iets aanvullen</option>
+              <option value="Verwijdering">Gegevens laten verwijderen</option>
             </select>
           </label>
           <label>
-            Wat wilt u laten aanpassen aan {fullName(person)}?
-            <textarea required minLength={5} maxLength={1500} name="text" rows={4} />
+            Wat moet er veranderen bij {fullName(person)}?
+            <textarea
+              required
+              minLength={5}
+              maxLength={1500}
+              name="text"
+              rows={4}
+              placeholder="Bijvoorbeeld: de geboortedatum is 14 maart 1874, volgens de geboorteakte van Lokeren."
+            />
           </label>
           <button className="btn primary" disabled={sending}>
-            Melding indienen
+            {sending ? 'Versturen…' : 'Melding versturen'}
           </button>
           {message && <p role="alert">{message}</p>}
         </form>
@@ -64,7 +77,7 @@ export function Inbox({ people }: { people: Person[] }) {
       id ? { method: 'DELETE', body: JSON.stringify({ id }) } : {},
     )
     if (!response.ok) {
-      setError('Meldingen konden niet worden geladen.')
+      setError('De meldingen kunnen nu niet worden opgehaald. Vernieuw de pagina om het opnieuw te proberen.')
       return
     }
     setItems(await response.json())
@@ -74,20 +87,25 @@ export function Inbox({ people }: { people: Person[] }) {
   }, [])
   return (
     <>
-      <h2>Meldingen</h2>
+      <h2>Meldingen van bezoekers</h2>
+      <p>
+        Bezoekers kunnen op elke persoonspagina een fout melden of een verwijdering vragen. Een melding
+        verandert nooit vanzelf iets: u beslist wat u ermee doet.
+      </p>
       {error && <p role="alert">{error}</p>}
-      {items?.length === 0 && <p>Er zijn geen openstaande meldingen.</p>}
+      {items?.length === 0 && <p className="ad-note">Er zijn geen meldingen die op u wachten.</p>}
       {items?.map((item) => {
         const person = people.find((p) => p.id === item.personId)
         return (
           <article className="card" key={item.id}>
             <strong>
-              {item.kind} · {new Date(item.date).toLocaleDateString('nl-BE')}
+              {item.kind === 'Verwijdering' ? 'Vraag om verwijdering' : 'Voorstel tot verbetering'} ·{' '}
+              {new Date(item.date).toLocaleDateString('nl-BE', { dateStyle: 'long' })}
             </strong>
             <p>
               {person && (
                 <Link to={'/beheer/personen/' + encodeURIComponent(person.id)}>
-                  {fullName(person)} bewerken
+                  Fiche van {fullName(person)} openen
                 </Link>
               )}
             </p>
@@ -95,10 +113,10 @@ export function Inbox({ people }: { people: Person[] }) {
             <button
               className="btn"
               onClick={() => {
-                if (confirm('Deze afgehandelde melding verwijderen?')) void load(item.id)
+                if (confirm('Is deze melding afgehandeld? Ze verdwijnt dan uit de lijst.')) void load(item.id)
               }}
             >
-              Afgehandeld en verwijderen
+              Afgehandeld, uit de lijst halen
             </button>
           </article>
         )

@@ -54,7 +54,7 @@ For command-line usage, run `npm run gedcom -- --help`. See the [format referenc
 | --- | --- |
 | **Website** | Set the family name, theme, pages, menu and branches. A person can belong to several branches. Choosing a starting person does not assign descendants automatically. |
 | **Verhalen** | Write articles or exchange [Markdown files with YAML metadata](examples/site/article.md). Review imported text before approving it. |
-| **Mediabibliotheek** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page. |
+| **Foto’s en documenten** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page. |
 | **Reservekopie** | Download a private, unencrypted archive of the saved draft. Store it securely and keep independent backups of the database and original files. |
 
 The editor uses the same [configuration model](docs/architecture/configuration.md) as the [example site](examples/site/site.yaml) and [import profile](examples/site/import.yaml). See the [site schema](schemas/site.v1.schema.json) for supported settings.

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { LockKeyhole } from 'lucide-react'
+import { Check, LockKeyhole } from 'lucide-react'
+import { nl } from '../nl'
 import type { Person, Source, Tree } from '../model'
 import { readTree } from '../workshop/bridge'
 import { readFile } from '../workshop/codec'
@@ -9,7 +10,7 @@ import { applyRule, profileFrom, profileSuggestions } from './profile'
 import { Field, individualName, lifetime, simplify, uniqueId, type Save } from './fields'
 
 const fields = {
-  first: 'Voornaam',
+  first: 'Voornamen',
   last: 'Familienaam',
   birth: 'Geboortedatum',
   birthPlace: 'Geboorteplaats',
@@ -117,7 +118,9 @@ function merge(tree: Tree, batch: Batch, decisions: Map<string, Decision>): Tree
   const mapping = new Map(batch.confirmed)
   for (const [incoming, choice] of decisions) mapping.set(incoming, choice.id)
   if (new Set(mapping.values()).size !== mapping.size)
-    throw Error('Twee personen zijn aan hetzelfde profiel gekoppeld. Controleer de keuzes.')
+    throw Error(
+      'U hebt twee personen uit het bestand aan dezelfde persoon in Patroniem gekoppeld. Ga terug met Vorige keuze en pas één van beide aan.',
+    )
   const local = new Map(tree.people.map((p) => [p.id, p]))
   const prefix = 'bron-' + digest + '-'
   const translate = (ids: string[]) => ids.map((id) => mapping.get(id)).filter((id): id is string => !!id)
@@ -167,7 +170,9 @@ function merge(tree: Tree, batch: Batch, decisions: Map<string, Decision>): Tree
     }
   }
   if (ancestryCycle([...local.values()]))
-    throw Error('Een persoon is zijn eigen voorouder. Controleer de koppelingen.')
+    throw Error(
+      'Met deze keuzes zou iemand zijn eigen voorouder worden. Ga terug met Vorige keuze en kijk na wie u aan wie hebt gekoppeld. Er is niets opgeslagen.',
+    )
   const snapshot: Baseline = {
     name,
     digest,
@@ -199,10 +204,14 @@ function Difference({
     <>
       <h3>{individualName(person)}</h3>
       <p>
-        {lifetime(person)} · {person.birthPlace || 'Geboorteplaats onbekend'}
+        In het bestand: {lifetime(person)} · {person.birthPlace || 'geboorteplaats onbekend'}
       </p>
       <fieldset>
-        <legend>Wie is dit?</legend>
+        <legend>Staat deze persoon al in Patroniem?</legend>
+        <small>
+          Vergelijk de jaartallen en de plaats. Twijfelt u? Kies dan de laatste keuze: liever twee fiches die
+          u later samenvoegt dan twee mensen op één fiche.
+        </small>
         {choices.map((candidate) => (
           <label className="ad-check" key={candidate.id}>
             <input
@@ -214,8 +223,11 @@ function Difference({
                 setTake([])
               }}
             />
-            {individualName(candidate)} · {lifetime(candidate)} · {candidate.birthPlace}
-            {review.matched.has(candidate.id) && ' · overeenkomstig bronnummer'}
+            Ja, dit is{' '}
+            {[individualName(candidate), lifetime(candidate), candidate.birthPlace]
+              .filter(Boolean)
+              .join(' · ')}
+            {review.matched.has(candidate.id) && ' (zelfde kenmerk als bij de vorige keer inlezen)'}
           </label>
         ))}
         <label className="ad-check">
@@ -228,17 +240,24 @@ function Difference({
               setTake([])
             }}
           />
-          Dit is een andere persoon
+          Nee, dit is iemand anders. Voeg toe als nieuwe persoon.
         </label>
       </fieldset>
       {local && (
         <>
-          <p>Kies welke nieuwe waarden u wilt overnemen. De andere waarden in Patroniem blijven behouden.</p>
+          {keys.length > 0 ? (
+            <p>
+              Het bestand zegt hier en daar iets anders dan Patroniem. Vink aan wat u uit het bestand wilt
+              overnemen. Wat u niet aanvinkt, blijft zoals het is.
+            </p>
+          ) : (
+            <p>De gegevens in het bestand zijn dezelfde als in Patroniem. Er valt niets te kiezen.</p>
+          )}
           {keys.map((key) => (
             <fieldset key={key}>
               <legend>{fields[key]}</legend>
-              {prior && <small>Vorige import · {prior[key] || 'Onbekend'}</small>}
-              <p>In Patroniem · {local[key] || 'Onbekend'}</p>
+              {prior && <small>Bij de vorige keer inlezen: {prior[key] || nl.unknown}</small>}
+              <p>Nu in Patroniem: {local[key] || nl.unknown}</p>
               <label className="ad-check">
                 <input
                   type="checkbox"
@@ -247,19 +266,20 @@ function Difference({
                     setTake(event.target.checked ? [...take, key] : take.filter((k) => k !== key))
                   }}
                 />
-                Overnemen uit bestand · {person[key]}
+                Vervangen door de waarde uit het bestand: {person[key]}
               </label>
             </fieldset>
           ))}
           <p>
-            Nieuwe gezinsbanden, namen en gebeurtenissen worden toegevoegd. Het profiel wordt privé tot u het
-            opnieuw goedkeurt.
+            Nieuwe familiebanden, andere namen en gebeurtenissen uit het bestand komen er altijd bij. De fiche
+            wordt privé tot u ze hebt nagekeken.
           </p>
         </>
       )}
       <button className="btn primary" disabled={!id} onClick={() => decide({ id, take })}>
-        Keuze bewaren en verder
+        Keuze opslaan en volgende
       </button>
+      {!id && <small>Maak eerst een keuze hierboven.</small>}
     </>
   )
 }
@@ -292,16 +312,19 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
     try {
       const key = source || name.trim() || file.name
       if (!source && sources.includes(key))
-        throw Error('Kies de bestaande onderzoeker of geef een andere naam op.')
+        throw Error(
+          'Er bestaat al een herkomst met deze naam. Kies die in de lijst hierboven, of geef een andere naam.',
+        )
       const text = await readFile(file)
       const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
       const digest = Array.from(new Uint8Array(hash))
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('')
       if (tree.imports?.some((item) => item.digest === digest))
-        throw Error('Dit bestand is al verwerkt. Uw concept is ongewijzigd.')
+        throw Error('Precies dit bestand hebt u al eens ingelezen. Er is niets gewijzigd.')
       const input = readTree(text)
-      if (!input.people.length) throw Error('Dit bestand bevat geen personen.')
+      if (!input.people.length)
+        throw Error('In dit bestand staan geen personen. Controleer of u het juiste bestand hebt gekozen.')
       const prior = tree.imports?.findLast((item) => item.name === key)
       if (tree.importYaml && useProfile) {
         const profile = profileFrom(tree.importYaml)
@@ -312,7 +335,11 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
       setIndex(0)
       setDecisions(new Map())
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Het bestand kon niet worden ingelezen.')
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : 'Dit bestand kan niet worden gelezen. Kies een GEDCOM-bestand (.ged) uit uw stamboomprogramma.',
+      )
     } finally {
       setReading(false)
     }
@@ -323,21 +350,26 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
       const next = merge(tree, batch, decisions)
       await save(next, 'Bestand ingelezen · ' + batch.name)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Controleer de inhoud van het bestand.')
+      setError(
+        reason instanceof Error ? reason.message : 'Het inlezen is niet gelukt. Er is niets opgeslagen.',
+      )
     }
   }
 
   return (
     <div className="ad-form">
-      <h2>Stamboom bijwerken</h2>
+      <h2>Stamboombestand inlezen</h2>
       {suggestions ? (
         <>
-          <h3>Voorstellen uit het inleesprofiel</h3>
+          <h3>Voorstellen uit uw inleesprofiel</h3>
           <p>
-            Vink per regel aan welke gegevens u wilt overnemen. Elk voorstel geldt voor alle gevonden
-            vermeldingen. De betrokken profielen blijven privé tot u ze controleert.
+            Uw inleesprofiel herkent extra gegevens in dit bestand. Vink aan wat u wilt overnemen. Elk
+            voorstel geldt voor alle vermeldingen die gevonden zijn. De betrokken fiches blijven privé tot u
+            ze hebt nagekeken.
           </p>
-          {!suggestions.options.length && <p>Geen toepasselijke regels in dit bestand.</p>}
+          {!suggestions.options.length && (
+            <p>In dit bestand is niets gevonden waarop uw regels van toepassing zijn.</p>
+          )}
           {suggestions.options.map(({ rule, label, entries }, i) => (
             <fieldset key={i}>
               <legend>{label}</legend>
@@ -349,7 +381,8 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                     setAccepted(e.target.checked ? [...accepted, i] : accepted.filter((n) => n !== i))
                   }
                 />
-                {entries.length} vermeldingen als {label.toLowerCase()} verwerken
+                {entries.length} {entries.length === 1 ? 'vermelding' : 'vermeldingen'} overnemen als{' '}
+                {label.toLowerCase()}
               </label>
               <small>{rule.path}</small>
               {entries.slice(0, 3).map((entry, n) => (
@@ -370,7 +403,7 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                 setSuggestions(undefined)
               }}
             >
-              Vergelijken
+              Verder naar vergelijken
             </button>
             <button
               className="btn"
@@ -379,18 +412,32 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                 setFile(undefined)
               }}
             >
-              Annuleren
+              Stoppen zonder iets te wijzigen
             </button>
           </div>
         </>
       ) : !batch ? (
         <>
           <p>
-            Vergelijk een GEDCOM-bestand met uw concept. Bewaar het origineel voor aanvullende tags, notities
-            en media. Deze import neemt personen, gezinsbanden, gebeurtenissen en brongegevens mee.
+            Houdt u of een familielid de stamboom bij in een ander programma? Bewaar hem daar als
+            GEDCOM-bestand (.ged), het formaat dat alle stamboomprogramma’s kennen, en lees dat bestand hier
+            in.
+          </p>
+          <ol className="ad-steps">
+            <li>Patroniem vergelijkt het bestand met wat er al staat.</li>
+            <li>Lijkt iemand al in Patroniem te staan? Dan beslist u zelf, persoon per persoon.</li>
+            <li>Pas op het einde slaat u op. Tot dan verandert er niets.</li>
+          </ol>
+          <p className="ad-note">
+            <LockKeyhole size={20} />
+            <span>
+              Alles wat u inleest, blijft privé tot u het hebt nagekeken. Overgenomen worden: personen,
+              familiebanden, gebeurtenissen en bronnen. Foto’s en notities blijven in uw eigen programma:
+              bewaar het oorspronkelijke bestand dus goed.
+            </span>
           </p>
           <label className="ad-field">
-            GEDCOM-bestand kiezen
+            Kies het stamboombestand op uw computer
             <input
               type="file"
               accept=".ged,.gedcom,.gdz,.zip"
@@ -399,52 +446,60 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
             />
           </label>
           <label className="ad-field">
-            Herkomst
+            Van wie of uit welk programma komt dit bestand?
             <select value={source} onChange={(e) => setSource(e.target.value)}>
-              <option value="">Nieuwe reeks bestanden</option>
+              <option value="">Het is de eerste keer dat ik hiervan iets inlees</option>
               {sources.map((value) => (
                 <option key={value} value={value}>
-                  {value}
+                  Een nieuwere versie van: {value}
                 </option>
               ))}
             </select>
           </label>
           {!source && (
             <Field
-              label="Naam van de reeks"
-              hint="Bijvoorbeeld de naam van de onderzoeker. Leeg laten gebruikt de bestandsnaam."
+              label="Geef deze herkomst een naam (mag leeg blijven)"
+              hint="Bijvoorbeeld ‘Stamboom van tante Lea’. Leest u later een nieuwere versie in, dan herkent Patroniem wat er veranderd is. Laat u dit leeg, dan gebruiken we de bestandsnaam."
               value={name}
               onChange={setName}
             />
           )}
           {source && (
             <p>
-              Kies deze reeks alleen als persoonsnummers sinds de vorige export gelijk zijn gebleven.
-              Ontbrekende personen blijven bewaard.
+              Kies dit alleen voor een nieuwere versie van dezelfde stamboom uit hetzelfde programma.
+              Patroniem toont dan alleen wat er veranderd is. Personen die in het nieuwe bestand ontbreken,
+              blijven in Patroniem staan.
             </p>
           )}
           {tree.importYaml && (
             <label className="ad-check">
               <input type="checkbox" checked={useProfile} onChange={(e) => setUseProfile(e.target.checked)} />
-              Voorstellen uit mijn inleesprofiel bekijken
+              Voor gevorderden: ook de voorstellen uit mijn inleesprofiel bekijken
             </label>
           )}
           <button className="btn primary" disabled={!file || reading} onClick={() => void inspect()}>
-            {reading ? 'Bestand controleren…' : 'Bestand controleren'}
+            {reading ? 'Even geduld, het bestand wordt gelezen…' : 'Bestand controleren'}
           </button>
-          <Link to="/beheer/werkplaats">Naar de zelfstandige GEDCOM-werkplaats</Link>
+          {!file && <small>Kies eerst een bestand.</small>}
+          <p>
+            Wilt u het bestand eerst rustig bekijken zonder iets te wijzigen?{' '}
+            <Link to="/beheer/werkplaats">Open de GEDCOM-werkplaats</Link>
+          </p>
         </>
       ) : (
         <>
           <p>
-            {batch.name} · {batch.input.people.length.toLocaleString('nl-BE')} personen ·{' '}
-            {batch.input.sources.length.toLocaleString('nl-BE')} bronnen
+            In ‘{batch.name}’ staan {batch.input.people.length.toLocaleString('nl-BE')} personen en{' '}
+            {batch.input.sources.length.toLocaleString('nl-BE')} bronnen.
           </p>
           {review ? (
             <>
-              <small>
-                Mogelijke overeenkomst {index + 1} van {batch.reviews.length}
-              </small>
+              <p className="ad-progress" role="status">
+                <strong>
+                  Persoon {index + 1} van {batch.reviews.length} om na te kijken
+                </strong>
+                <progress max={batch.reviews.length} value={index} />
+              </p>
               <Difference
                 key={review.person.id}
                 review={review}
@@ -458,17 +513,22 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
             </>
           ) : (
             <>
-              <h3>Samenvatting</h3>
+              <h3>Klaar om op te slaan</h3>
               <p>
-                {batch.reviews.length} mogelijke overeenkomsten beoordeeld. Personen zonder overeenkomst
-                worden toegevoegd.
+                {batch.reviews.length
+                  ? 'U hebt ' +
+                    batch.reviews.length +
+                    (batch.reviews.length === 1 ? ' persoon' : ' personen') +
+                    ' nagekeken. De andere personen uit het bestand zijn nieuw, of ongewijzigd sinds de vorige keer.'
+                  : 'U hoeft niets na te kijken. Wie nog niet in Patroniem staat, komt erbij als nieuwe fiche. Wie ongewijzigd is sinds de vorige keer, blijft zoals hij is.'}
               </p>
               <div className="ad-note">
                 <LockKeyhole size={20} />
-                Nieuwe en gewijzigde profielen en ingelezen bronnen blijven privé tot u ze controleert.
+                Nieuwe en gewijzigde fiches en de ingelezen bronnen blijven privé tot u ze hebt nagekeken.
+                Bezoekers merken dus nog niets.
               </div>
               <button className="btn primary" disabled={busy} onClick={() => void apply()}>
-                {busy ? 'Opslaan…' : 'Toepassen op concept'}
+                <Check size={18} /> {busy ? nl.busy : 'Toevoegen aan het concept'}
               </button>
             </>
           )}
@@ -487,7 +547,7 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                 setFile(undefined)
               }}
             >
-              Annuleren
+              Stoppen zonder iets te wijzigen
             </button>
           </div>
         </>

@@ -116,7 +116,7 @@ export function Pedigree({
         </h2>
         <div className="pf-tools pf-screen">
           <label>
-            Generaties{' '}
+            Aantal generaties{' '}
             <select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
               {[2, 3, 4, 5].map((level) => (
                 <option value={level} key={level}>
@@ -127,15 +127,20 @@ export function Pedigree({
           </label>
           <button className="pf-action" onClick={() => window.print()}>
             <Printer size={16} />
-            Kwartierstaat afdrukken
+            {fan ? 'Kwartierwaaier afdrukken' : 'Kwartierstaat afdrukken'}
           </button>
         </div>
       </div>
-      <p>
-        Het vertrekpunt is nummer 1. De vader krijgt het dubbele nummer, de moeder één hoger dan de vader.
+      <p className="pf-hint">
+        Een kwartierstaat toont alle voorouders van één persoon, generatie per generatie. {fullName(person)}{' '}
+        is nummer 1. Een vader krijgt het dubbele nummer van zijn kind, een moeder het dubbele plus één. Zo is
+        2 de vader, 3 de moeder en 4 de grootvader langs vaderskant (Kekulé-nummering).
       </p>
       {hasUnnumbered && (
-        <p>Voor sommige ouders is er geen eenduidig kwartiernummer. Bekijk alle ouders via ‘Voorouders’.</p>
+        <p className="pf-hint">
+          Niet alle ouders passen in deze nummering, bijvoorbeeld als het geslacht onbekend is. Kies
+          ‘Voorouders’ om iedereen te zien.
+        </p>
       )}
       {fan && <Fan rows={rows} generations={depth} />}
       {titles.map((title, index) => {
@@ -159,7 +164,9 @@ export function Pedigree({
                               {relation(child, member)} van {fullName(child)}
                             </small>
                           )}
-                          {repeated && <a href={'#kwartier-' + repeated}>Ook op nummer {repeated}</a>}
+                          {repeated && (
+                            <a href={'#kwartier-' + repeated}>Dezelfde persoon als nummer {repeated}</a>
+                          )}
                         </span>
                         <span>
                           {(member.birth || member.birthPlace) && (

@@ -30,9 +30,14 @@ export default function Writer({ story, change }: { story: Story; change: (patch
   return (
     <>
       <div className="ad-grid">
-        <Field label="Categorie" value={story.category} onChange={(category) => change({ category })} />
+        <Field
+          label="Rubriek (mag leeg blijven)"
+          placeholder="Bijvoorbeeld Nieuws of Reünies"
+          value={story.category}
+          onChange={(category) => change({ category })}
+        />
         <label className="ad-field">
-          Datum van het artikel
+          Datum van het verhaal
           <input type="date" value={story.date ?? ''} onChange={(e) => change({ date: e.target.value })} />
         </label>
       </div>
@@ -55,7 +60,7 @@ export default function Writer({ story, change }: { story: Story; change: (patch
         <EditorContent editor={editor} />
       </div>
       <details>
-        <summary>Voorbeeld van het verhaal</summary>
+        <summary>Voorbeeld: zo lezen bezoekers het verhaal</summary>
         <Article story={story} />
       </details>
     </>

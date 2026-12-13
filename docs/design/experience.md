@@ -8,7 +8,7 @@ Each screen should answer three questions at a glance. Whose record am I reading
 
 Start with a person's close family. Keep a second generation within reach, with full evidence one step deeper. A sprawling diagram makes a poor starting point for someone holding a marriage certificate and trying to identify a great-grandmother. A household gives them names, places and dates they can recognise. A diagram earns its space when they want to follow a branch.
 
-Use the family name and an unobtrusive site mark in the header. Public navigation reads **Zoeken**, **Familienamen**, **Plaatsen**, **Verhalen**. Keep **Beheer** separate. In administration, keep a visible **Beheer · Privé** marker with the signed-in identity. Use **Opgeslagen als concept**, **Wacht op nakijken** and **Gepubliceerd** as distinct states with timestamps. The visitor preview renders the actual public data projection.
+Use the family name and an unobtrusive site mark in the header. Public navigation reads **Zoeken**, **Familienamen**, **Plaatsen**, **Verhalen**. Keep **Beheer** separate. In administration, keep a visible **Beheer · Privé** marker, the publication state and **Afmelden** in the top bar. Use **Opgeslagen als concept**, **Wacht op nakijken** and **Gepubliceerd** as distinct states with timestamps. The visitor preview renders the actual public data projection.
 
 ## Walk through a family
 
@@ -74,7 +74,7 @@ For a long import show completed stages and measured counts, such as “12.430 v
 
 ### Three different meanings of splitting
 
-1. **Undo a recent merge.** In **Wijzigingsgeschiedenis**, choose **Samenvoeging herstellen**. Preview both previous people, restored relationships and later changes. Ask where later edits belong when ambiguous. Preserve subsequent research.
+1. **Undo a recent merge.** In **Vorige versies**, choose **Samenvoeging herstellen**. Preview both previous people, restored relationships and later changes. Ask where later edits belong when ambiguous. Preserve subsequent research.
 2. **Untangle two lives.** Use **Twee personen uit elkaar halen**. Give each person a recognisable temporary label, such as “Marie uit Zele” and “Marie uit Lokeren”. Assign each event, relationship, citation and media link via labelled choices. Keep an **Nog te verdelen** tray. A shared document can support both people. Show each resulting household and the number of unassigned links before applying. Block unresolved required links.
 3. **Copy one branch.** Choose a starting person, direction, generation limit and whether to include partners, siblings, citations and media. Preview people at the boundary, excluded relationships, media size and compatibility issues. **Familietak opslaan** creates a copy and leaves the original tree intact. Show who can read the resulting file before download.
 
@@ -85,6 +85,40 @@ For merging, first compare parents, partners, children, places, events and sourc
 **Beheer → Website** groups settings as **Startpagina**, **Menu**, **Stamboom**, **Vormgeving** and **Talen**. Use labelled controls with examples. For **Aantal zichtbare generaties** show a live miniature of the same fictional family at each allowed value. For menu order provide **Omhoog** and **Omlaag**. Each inherited setting shows its effective value and **Standaardwaarde herstellen**.
 
 Generate constraints and defaults from the versioned schema. Let the presentation layer define groups, examples, field order and previews. Display schema errors beside fields and in a linked summary. On a failed manual import, retain the previous working configuration. Offer the exact YAML path and line to advanced users. Preview desktop and phone layouts with public-safe data. Show a short change summary before activation and allow rollback by revision. A site setting cannot override record privacy.
+
+## Voice and vocabulary
+
+Write for a reader who has never opened a genealogy program, in words a seasoned researcher still finds exact. The shared terms live in `src/nl.ts`. The administration guide ends with the same glossary under **Woorden die u tegenkomt**.
+
+- **Plain word first, the researcher's term beside it.** Write “stamboombestand (GEDCOM)” on first use, then “GEDCOM”. Explain a specialist view where it appears: the Kwartierstaat page says what the numbers mean and names the Kekulé numbering. Keep the precise term visible so an expert recognises it.
+- **One word for one idea.** Use the table below. Do not alternate synonyms for variety.
+- **Say what happens next.** A save confirms that visitors see nothing until publication. A disabled button states what is missing. A confirmation names what is replaced, what stays and how to go back.
+- **Explain absence without disclosing it.** “Niemand gevonden” and “Deze pagina bestaat niet of is niet openbaar” give the same general reasons for every query. Never confirm that a hidden record exists.
+- **Errors name the cause, the effect and the next step.** Say whether anything was saved. Keep codes and identifiers for **Technische details** or **Voor gevorderden**.
+- **Address the reader as “u”.** Use short sentences and the active voice. Use Flemish-neutral words: aanmelden, afdrukken, nakijken, fiche.
+- **Show text on actions.** An icon accompanies a label. Reordering reads **Omhoog** and **Omlaag**. Removing a link reads **Weghalen**, and the hint says the linked record stays.
+- **Put hints above the field**, with one worked example: “Bijvoorbeeld 12 mei 1874, alleen 1874 of ‘rond 1874’.” Mark optional fields with “(mag leeg blijven)”.
+
+| Idea | Use | Avoid |
+|---|---|---|
+| Working copy only editors see | concept | ontwerp, kladversie |
+| Store a change | opslaan, **Concept opslaan** | bewaren (keep that for storing a file safely) |
+| Make the draft live | publiceren | activeren, online zetten as a label |
+| Hidden from visitors | privé | afgeschermd, beschermd, beperkt |
+| Shown to visitors | zichtbaar voor bezoekers | goedgekeurd, gecontroleerd |
+| Review before showing | nakijken | controleren (keep that for automatic file checks) |
+| A person's admin record | fiche | profiel |
+| Unlink, the record stays | weghalen | loskoppelen, verwijderen |
+| Delete the record itself | verwijderen | wissen |
+| Document, photo or record as evidence | bron | medium, item |
+| Group of sources | verzameling | collectie, map |
+| Part of the family presented apart | familietak | tak alone on first use |
+| Diagram of relatives | schema | diagram |
+| Spelling variant | schrijfwijze | spelling |
+| Step back to an earlier save | **Vorige versies**, terugzetten | geschiedenis, herstellen |
+| Story category | rubriek | categorie |
+
+The everyday editor never needs YAML. **Website** shows the visual settings first. The raw configuration and the import profile sit under **Voor gevorderden**.
 
 ## Component contracts
 

@@ -101,7 +101,7 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
         className="pf-action pf-screen"
         onClick={() => setLimits({ ...limits, [node.key]: node.branches.length + 6 })}
       >
-        Toon {Math.min(6, node.remaining)} meer
+        Nog {Math.min(6, node.remaining)} tonen
       </button>
     )
   }
@@ -146,11 +146,11 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
             <Link
               className="pf-action"
               to={familyTree(p) + '?' + recenterParams}
-              title="Maak vertrekpunt"
+              title={'Teken de stamboom opnieuw vanaf ' + title}
               aria-label={'Maak ' + title + ' het vertrekpunt'}
             >
               <Crosshair size={17} />
-              Start hier
+              Hier beginnen
             </Link>
           )}
         </div>
@@ -239,6 +239,14 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
           </div>
         )}
       </div>
+      {!pedigree && (
+        <p className="pf-hint">
+          {descendants
+            ? 'De kinderen, kleinkinderen en verdere nakomelingen van ' + fullName(person) + '.'
+            : 'De ouders, grootouders en verdere voorouders van ' + fullName(person) + '.'}{' '}
+          Kies een naam om die persoon te bekijken. Met + en − toont of verbergt u een generatie.
+        </p>
+      )}
       {pedigree ? (
         <Pedigree
           person={person}
@@ -249,8 +257,8 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
       ) : (
         <>
           {!root.relativeCount && (
-            <p>
-              Er zijn geen {descendants ? 'kinderen' : 'ouders'} bekend voor {fullName(person)}.
+            <p role="status">
+              Van {fullName(person)} zijn op deze website geen {descendants ? 'kinderen' : 'ouders'} bekend.
             </p>
           )}
           {!isList && (
@@ -260,7 +268,7 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
                 ref={container}
                 tabIndex={0}
                 role="region"
-                aria-label="Verschuifbaar schema"
+                aria-label="Stamboomschema. Schuif om meer te zien."
               >
                 <div className="pf-diagram" ref={chart} style={{ zoom }}>
                   <ul>{draw(root)}</ul>
@@ -346,7 +354,7 @@ export function Kinship({ person, graph }: ExplorerProps) {
       {!target || choosing ? (
         <>
           <label htmlFor="pf-search">
-            Zoek een tweede persoon om de band met {fullName(person)} te bekijken.
+            Kies een tweede persoon. U ziet dan stap voor stap hoe die verwant is met {fullName(person)}.
           </label>
           <div className="pf-kin-search">
             <Search size={20} />
@@ -361,7 +369,9 @@ export function Kinship({ person, graph }: ExplorerProps) {
               }}
             />
           </div>
-          {!suggestions.length && <p role="status">Geen personen gevonden. Probeer een andere spelling.</p>}
+          {!suggestions.length && (
+            <p role="status">Niemand gevonden. Probeer een andere schrijfwijze of alleen de familienaam.</p>
+          )}
           {suggestions.slice(0, shown).map((p) => (
             <button key={p.id} className="pf-person-link" onClick={() => choose(p)}>
               <Portrait person={p} />
@@ -382,7 +392,8 @@ export function Kinship({ person, graph }: ExplorerProps) {
         <>
           <div className="pf-toolbar">
             <p>
-              {fullName(person)} en {fullName(target)}
+              Van {fullName(person)} naar {fullName(target)}
+              {path.length > 1 && ' in ' + (path.length - 1) + (path.length === 2 ? ' stap' : ' stappen')}
             </p>
             <button className="pf-action pf-screen" onClick={reset}>
               Iemand anders kiezen
@@ -402,11 +413,14 @@ export function Kinship({ person, graph }: ExplorerProps) {
               ))}
             </ol>
           ) : (
-            <p role="status">Binnen {limit} stappen is geen verbinding gevonden.</p>
+            <p role="status">
+              Binnen {limit} stappen vonden we geen verband tussen deze twee personen. Dat betekent niet dat
+              ze geen familie zijn: misschien ontbreekt een schakel in de stamboom.
+            </p>
           )}
           {evidence.length > 0 && (
             <section>
-              <h3>Samen vermeld in</h3>
+              <h3>Documenten waarin ze samen voorkomen</h3>
               {evidence.map((source) => (
                 <Link
                   className="pf-action"
@@ -421,7 +435,7 @@ export function Kinship({ person, graph }: ExplorerProps) {
           )}
           {!path.length && limit < 16 && (
             <button className="btn" onClick={() => setLimit(16)}>
-              Zoek tot 16 stappen
+              Verder zoeken (tot 16 stappen)
             </button>
           )}
         </>
