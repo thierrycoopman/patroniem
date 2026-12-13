@@ -727,3 +727,13 @@
   max-width: 62ch;
   padding-top: 46px;
 }
+
+/* Dates, places and names that open another page are 44 px high targets, also inside a list. */
+.pf-timeline li > a:not(.pf-action),
+.pf-family .pf-meta a,
+.pf-pedigree li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}

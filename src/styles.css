@@ -1051,6 +1051,37 @@ fieldset.criteria {
   }
 }
 
+/* A link or button that stands on its own is at least 44 px high and wide, for less steady hands.
+   A link inside a sentence keeps the height of its line. */
+.finder > a,
+.section-title a,
+.back,
+.entry > a,
+.directory > a,
+.branch-root > a,
+.mast .wordmark,
+.shortcuts a,
+.admin .ad-heading > a,
+.admin .guide article > a {
+  min-height: 44px;
+}
+.finder > a,
+.entry > a,
+.directory > a,
+.branch-root > a,
+.admin .ad-heading > a,
+.admin .guide article > a {
+  display: inline-flex;
+  align-items: center;
+}
+.correction summary {
+  padding-block: 8px;
+}
+.mast nav a {
+  min-width: 44px;
+  justify-content: center;
+}
+
 /* Windows High Contrast replaces background colours, so a selected item needs a mark that survives. */
 @media (forced-colors: active) {
   .mast nav a.active,

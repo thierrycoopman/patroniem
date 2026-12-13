@@ -1,4 +1,8 @@
 // Administration shell, record lists, person and content editors, publishing.
+// Counts read naturally for one as well as for many: '1 persoon', '2 personen'.
+const some = (n: number, one: string, many: string) =>
+  n.toLocaleString('nl-BE') + ' ' + (n === 1 ? one : many)
+
 export const admin = {
   // Shown wherever a person has neither a first nor a last name.
   nameUnknown: 'Naam onbekend',
@@ -109,7 +113,11 @@ export const admin = {
     intro:
       'Publiceren zet uw concept online. Tot dan zien bezoekers de vorige versie. Volg deze drie stappen.',
     summary: (people: number, sources: number, stories: number) =>
-      [people + ' personen', sources + ' bronnen', stories + ' verhalen'].join(' · '),
+      [
+        some(people, 'persoon', 'personen'),
+        some(sources, 'bron', 'bronnen'),
+        some(stories, 'verhaal', 'verhalen'),
+      ].join(' · '),
     stepPreview: 'Bekijk het voorbeeld',
     // `summary` is empty while the preview is still being prepared.
     previewText: (summary: string) =>

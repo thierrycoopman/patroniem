@@ -676,7 +676,8 @@ export default function Workshop() {
   }
   return (
     <section className="wk">
-      <h1>{workshop.title}</h1>
+      {/* While a family is being browsed, the person or search page inside it is the one main heading. */}
+      {tree && task === 'browse' ? <p className="wk-title">{workshop.title}</p> : <h1>{workshop.title}</h1>}
       <p className="wk-lead">
         <LockKeyhole size={18} />
         {workshop.lead}

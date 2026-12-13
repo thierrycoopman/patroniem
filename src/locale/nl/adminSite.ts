@@ -1,4 +1,8 @@
 // Website settings, page blocks, media library, backup and file import.
+// Counts read naturally for one as well as for many: '1 persoon', '2 personen'.
+const some = (n: number, one: string, many: string) =>
+  n.toLocaleString('nl-BE') + ' ' + (n === 1 ? one : many)
+
 export const adminSite = {
   // Reordering rows, in the menu editor and the block editor.
   order: {
@@ -217,13 +221,14 @@ export const adminSite = {
     otherSite:
       'Deze reservekopie hoort bij een andere website of bij een andere versie van Patroniem. Er is niets teruggezet.',
     confirmRestore: (people: number, sources: number, stories: number) =>
-      'In deze reservekopie zitten ' +
-      people +
-      ' personen, ' +
-      sources +
-      ' bronnen en ' +
-      stories +
-      ' verhalen.\n\nWilt u uw huidige concept hierdoor vervangen? Alle bronnen en verhalen worden weer privé tot u ze hebt nagekeken. De website zelf verandert pas als u publiceert.',
+      'In deze reservekopie ' +
+      (people === 1 ? 'zit ' : 'zitten ') +
+      some(people, 'persoon', 'personen') +
+      ', ' +
+      some(sources, 'bron', 'bronnen') +
+      ' en ' +
+      some(stories, 'verhaal', 'verhalen') +
+      '.\n\nWilt u uw huidige concept hierdoor vervangen? Alle bronnen en verhalen worden weer privé tot u ze hebt nagekeken. De website zelf verandert pas als u publiceert.',
     fileMissing: 'In de reservekopie ontbreekt een foto of document. Er is niets teruggezet.',
     checkingFile: (number: number, total: number) =>
       'Even geduld: bestand ' + number + ' van ' + total + ' wordt nagekeken…',
@@ -341,11 +346,11 @@ export const adminSite = {
       contents: (origin: string, people: number, sources: number) =>
         'In ‘' +
         origin +
-        '’ staan ' +
-        people.toLocaleString('nl-BE') +
-        ' personen en ' +
-        sources.toLocaleString('nl-BE') +
-        ' bronnen.',
+        (people === 1 ? '’ staat ' : '’ staan ') +
+        some(people, 'persoon', 'personen') +
+        ' en ' +
+        some(sources, 'bron', 'bronnen') +
+        '.',
       progress: (number: number, total: number) => 'Persoon ' + number + ' van ' + total + ' om na te kijken',
       readyHeading: 'Klaar om op te slaan',
       reviewed: (n: number) =>

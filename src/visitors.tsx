@@ -126,16 +126,17 @@ export function Home({ tree }: { tree: Tree }) {
   const { people, site, sources, stories } = tree
   const story = stories.find((s) => s.image)
   const root = people[0]
+  const tiles = t.site.home.tiles
   const shortcuts = [
-    { label: t.common.persons, to: '/zoeken', icon: Users, value: people.length },
+    { label: tiles.persons, to: '/zoeken', icon: Users, value: people.length },
     {
-      label: t.common.people,
+      label: tiles.names,
       to: '/familienamen',
       icon: BookOpen,
       value: new Set(people.map((p) => p.last)).size,
     },
-    { label: t.common.places, to: '/plaatsen', icon: MapPin, value: places(people).length },
-    { label: t.common.sources, to: '/collecties', icon: FileText, value: sources.length },
+    { label: tiles.places, to: '/plaatsen', icon: MapPin, value: places(people).length },
+    { label: tiles.sources, to: '/collecties', icon: FileText, value: sources.length },
   ]
   return (
     <>
@@ -161,7 +162,7 @@ export function Home({ tree }: { tree: Tree }) {
           <Link key={to} to={to}>
             <Icon strokeWidth={1.5} />
             <div>
-              <strong>{value.toLocaleString('nl-BE')}</strong> {label}
+              <strong>{value.toLocaleString('nl-BE')}</strong> {label(value)}
             </div>
             <ChevronRight size={17} />
           </Link>

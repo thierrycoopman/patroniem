@@ -1,4 +1,8 @@
 // Visitor site: header, home, search, indexes, reading pages, corrections, reading preferences.
+// Counts read naturally for one as well as for many: '1 persoon', '2 personen'.
+const some = (n: number, one: string, many: string) =>
+  n.toLocaleString('nl-BE') + ' ' + (n === 1 ? one : many)
+
 export const site = {
   shell: {
     defaultTitle: 'Familiegeschiedenis',
@@ -69,6 +73,13 @@ export const site = {
     relativePlaceholder: 'Bijvoorbeeld Jozef Maes',
   },
   home: {
+    // Labels under the counts on the start page: '1 Persoon', '22 Personen'.
+    tiles: {
+      persons: (n: number) => (n === 1 ? 'Persoon' : 'Personen'),
+      names: (n: number) => (n === 1 ? 'Familienaam' : 'Familienamen'),
+      places: (n: number) => (n === 1 ? 'Plaats' : 'Plaatsen'),
+      sources: (n: number) => (n === 1 ? 'Bron' : 'Bronnen'),
+    },
     heading: 'Wie zoekt u?',
     statisticsLink: 'De stamboom in cijfers →',
     fromTheTree: 'Uit de stamboom',
@@ -133,14 +144,14 @@ export const site = {
       'Deze cijfers tellen alleen wie op de website zichtbaar is. Levende personen tellen niet mee. Wie bij twee takken hoort, telt in beide mee.',
     birthsPerCentury: 'Geboortes per eeuw',
     bornBetween: (count: number, from: number, to: number) =>
-      count + ' personen geboren tussen ' + from + ' en ' + to,
+      some(count, 'persoon', 'personen') + ' geboren tussen ' + from + ' en ' + to,
   },
   // Content blocks as visitors see them.
   content: {
     latestStories: 'Nieuwste verhalen',
     statisticsTitle: 'De stamboom in cijfers',
     statisticsDetail: (people: number, places: number) =>
-      people.toLocaleString('nl-BE') + ' personen · ' + places + ' plaatsen',
+      some(people, 'persoon', 'personen') + ' · ' + some(places, 'plaats', 'plaatsen'),
     familyDetail: (partners: string, children: string) =>
       'Partners: ' + partners + ' · Kinderen: ' + children,
   },

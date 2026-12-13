@@ -3,6 +3,7 @@
   overflow-wrap: anywhere;
 }
 .wk h1,
+.wk .wk-title,
 .wk h2,
 .wk h3 {
   font-family: var(--serif);
@@ -10,7 +11,9 @@
   margin: 0 0 0.45em;
   line-height: 1.16;
 }
-.wk h1 {
+.wk h1,
+.wk .wk-title {
+  font-weight: 550;
   font-size: clamp(2rem, 5vw, 3.25rem);
   letter-spacing: -0.035em;
 }

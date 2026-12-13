@@ -1,6 +1,8 @@
 // Dutch catalogue of the GEDCOM workshop. It stays inside the workshop so the library and the
 // offline tool remain self-contained.
 const count = (n: number) => n.toLocaleString('nl-BE')
+// Counts read naturally for one as well as for many: '1 persoon', '2 personen'.
+const some = (n: number, one: string, many: string) => count(n) + ' ' + (n === 1 ? one : many)
 
 export const workshop = {
   title: 'GEDCOM-werkplaats',
@@ -9,7 +11,7 @@ export const workshop = {
   offlineTagline: 'Werkplaats · werkt zonder internet',
   failed: 'Dat is niet gelukt. Er is niets gewijzigd. Probeer het opnieuw.',
   versionAndPeople: (version: string, people: number) =>
-    'GEDCOM ' + version + ' · ' + count(people) + ' personen',
+    'GEDCOM ' + version + ' · ' + some(people, 'persoon', 'personen'),
 
   tasks: {
     browse: {
@@ -96,7 +98,11 @@ export const workshop = {
   inspect: {
     heading: 'Bestandscontrole',
     summary: (lines: number, families: number, sources: number) =>
-      count(lines) + ' regels · ' + count(families) + ' gezinnen · ' + count(sources) + ' bronnen',
+      [
+        some(lines, 'regel', 'regels'),
+        some(families, 'gezin', 'gezinnen'),
+        some(sources, 'bron', 'bronnen'),
+      ].join(' · '),
     issues: (n: number) => count(n) + (n === 1 ? ' aandachtspunt' : ' aandachtspunten'),
     noIssues: 'Dit bestand ziet er goed uit. We vonden geen problemen.',
     whatWasChecked:
@@ -109,7 +115,8 @@ export const workshop = {
       'Technische details: eigen velden van het programma dat dit bestand maakte (' + n + ')',
     findMissingLinks: 'Ontbrekende gezinskoppelingen opsporen',
     nothingMissing: 'Er ontbreekt niets. U hoeft niets aan te vullen.',
-    addMissingLines: (n: number) => n + ' ontbrekende regels aanvullen',
+    addMissingLines: (n: number) =>
+      n === 1 ? '1 ontbrekende regel aanvullen' : count(n) + ' ontbrekende regels aanvullen',
     peopleHeading: 'Personen in dit bestand',
   },
 
@@ -132,12 +139,11 @@ export const workshop = {
       'Tweede bestand · GEDCOM ' +
       version +
       ' · ' +
-      people +
-      ' personen · ' +
-      families +
-      ' gezinnen · ' +
-      issues +
-      ' meldingen',
+      some(people, 'persoon', 'personen') +
+      ' · ' +
+      some(families, 'gezin', 'gezinnen') +
+      ' · ' +
+      some(issues, 'melding', 'meldingen'),
     explanation: (people: number) =>
       'Als u combineert, komen de ' +
       people +
@@ -193,11 +199,14 @@ export const workshop = {
     depth: 'Hoeveel generaties ver?',
     unlimited: 'Onbeperkt',
     includePartners: 'Ook de partners meenemen',
-    size: (people: number) => count(people) + ' personen in deze tak',
+    size: (people: number) => some(people, 'persoon', 'personen') + ' in deze tak',
     explanation:
       'U maakt een kopie: uw eerste bestand blijft volledig. Koppelingen naar personen buiten deze tak vallen in de kopie weg. Bronnen die bij beide delen horen, gaan mee. Personen zonder nummer in het bestand kunnen we niet meenemen.',
     download: 'Deze tak downloaden',
-    downloadOthers: (people: number) => 'De overige ' + people + ' personen downloaden',
+    downloadOthers: (people: number) =>
+      people === 1
+        ? 'De ene overige persoon downloaden'
+        : 'De overige ' + count(people) + ' personen downloaden',
   },
 
   export: {
