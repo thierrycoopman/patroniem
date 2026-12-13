@@ -5,14 +5,27 @@
   "additionalProperties": false,
   "required": ["version", "name", "dialect", "encoding", "matchHints", "rules"],
   "properties": {
-    "version": { "const": 1 },
-    "name": { "type": "string", "pattern": "\\S", "maxLength": 100 },
-    "dialect": { "enum": ["detect", "5.5", "5.5.1", "7.0"] },
-    "encoding": { "enum": ["detect", "UTF-8", "ANSEL", "ASCII", "UTF-16LE", "UTF-16BE"] },
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 100,
+      "minLength": 1
+    },
+    "dialect": {
+      "enum": ["detect", "5.5", "5.5.1", "7.0"]
+    },
+    "encoding": {
+      "enum": ["detect", "UTF-8", "ANSEL", "ASCII", "UTF-16LE", "UTF-16BE", "WINDOWS-1252", "ISO-8859-1"]
+    },
     "matchHints": {
       "type": "array",
       "uniqueItems": true,
-      "items": { "enum": ["RFN", "REFN", "UID", "EXID"] }
+      "items": {
+        "enum": ["RFN", "REFN", "UID", "EXID"]
+      }
     },
     "rules": {
       "type": "array",
@@ -23,10 +36,47 @@
         "additionalProperties": false,
         "required": ["path", "suggest"],
         "properties": {
-          "path": { "type": "string", "maxLength": 120, "pattern": "^(INDI|FAM)(\\.[A-Z_][A-Z_0-9]*){1,8}$" },
-          "when": { "enum": ["text", "pointer", "empty"] },
-          "suggest": { "enum": ["witness", "marriage", "alternate-name", "occupation"] }
+          "path": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^(INDI|FAM)(\\.[A-Z_][A-Z_0-9]*){1,8}$"
+          },
+          "when": {
+            "enum": ["text", "pointer", "empty"]
+          },
+          "suggest": {
+            "enum": ["witness", "marriage", "alternate-name", "occupation"]
+          }
+        },
+        "if": {
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^FAM\\."
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "suggest": {
+              "enum": ["witness", "marriage"]
+            }
+          }
         }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "dialect": {
+        "const": "7.0"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "encoding": {
+        "enum": ["UTF-8", "detect"]
       }
     }
   }

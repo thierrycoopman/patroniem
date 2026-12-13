@@ -10,18 +10,18 @@ Use MIT for the software. Ship the [GEDCOM workshop](architecture/gedcom.md) as 
 
 Introduce each directory with working code and a short local guide describing its purpose, public entry points, checks and constraints.
 
-| Path | Responsibility |
-|---|---|
-| apps/web | React Router, Vite, public server rendering and private administration |
-| apps/cli | Offline inspection, migration, conversion and verification |
-| packages/gedcom | Streaming codec, document model, version profiles and GEDZIP |
-| packages/genealogy | People, relationships, assertions, places, source evidence and revision-bound operations |
-| packages/publication | Visibility policy, public projection, redaction and withdrawal |
-| packages/ui | Accessible shadcn components, tokens, chart layouts, examples and localisation |
-| packages/config | YAML parsing, schema migration and safe presentation model |
-| adapters/cloudflare and adapters/node | Workers, D1, R2 and Queues alongside Node, SQLite, files and persistent jobs |
-| schemas and examples | Versioned contracts and fictional configuration |
-| docs | Research, design, architecture, decisions and eventually installation, recovery and release guides |
+| Path                                  | Responsibility                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| apps/web                              | React Router, Vite, public server rendering and private administration                             |
+| apps/cli                              | Offline inspection, migration, conversion and verification                                         |
+| packages/gedcom                       | Streaming codec, document model, version profiles and GEDZIP                                       |
+| packages/genealogy                    | People, relationships, assertions, places, source evidence and revision-bound operations           |
+| packages/publication                  | Visibility policy, public projection, redaction and withdrawal                                     |
+| packages/ui                           | Accessible shadcn components, tokens, chart layouts, examples and localisation                     |
+| packages/config                       | YAML parsing, schema migration and safe presentation model                                         |
+| adapters/cloudflare and adapters/node | Workers, D1, R2 and Queues alongside Node, SQLite, files and persistent jobs                       |
+| schemas and examples                  | Versioned contracts and fictional configuration                                                    |
+| docs                                  | Research, design, architecture, decisions and eventually installation, recovery and release guides |
 
 ## Delivery and review
 

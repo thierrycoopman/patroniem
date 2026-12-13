@@ -1,3 +1,5 @@
+export { ancestryCycle } from '../shared/validate'
+
 import { articleFile, readArticle } from './articleFile'
 import { downloadText } from './config'
 import { Files, Related } from './Editorial'
@@ -5,6 +7,7 @@ import { Picture } from './Picture'
 import { lazy, useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Person, Source, Story, Tree } from '../model'
+import { ancestryCycle } from '../shared/validate'
 import { Field, FormActions, individualName, PeoplePicker, showable, uniqueId, type Save } from './fields'
 
 const Writer = lazy(() => import('./Writer'))
@@ -37,22 +40,6 @@ function newPerson(): Person {
 function updateLink(ids: string[], id: string, linked: boolean) {
   if (ids.includes(id) === linked) return ids
   return linked ? [...ids, id] : ids.filter((value) => value !== id)
-}
-
-export function ancestryCycle(people: Person[]) {
-  const ancestry = new Map(people.map((person) => [person.id, person.parents]))
-  const visited = new Set<string>()
-  const checking = new Set<string>()
-  function visit(id: string): boolean {
-    if (checking.has(id)) return true
-    if (visited.has(id)) return false
-    checking.add(id)
-    if (ancestry.get(id)?.some(visit)) return true
-    checking.delete(id)
-    visited.add(id)
-    return false
-  }
-  return people.some((person) => visit(person.id))
 }
 
 export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps & { current?: Person }) {
@@ -289,7 +276,9 @@ export function ContentEditor({
   function clearDraft() {
     try {
       sessionStorage.removeItem(storageKey)
-    } catch {}
+    } catch {
+      // Saving the draft remains possible when session storage is disabled.
+    }
   }
   const ids = 'participants' in record ? record.participants.map((p) => p.personId) : record.people
   const restricted = ids.some((id) => !tree.people.find((p) => p.id === id && showable(p)))

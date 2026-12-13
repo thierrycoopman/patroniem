@@ -1,3 +1,7 @@
+import type { BlockType } from './blocks'
+
+export type { BlockType } from './blocks'
+
 export interface Person {
   id: string
   first: string
@@ -12,6 +16,8 @@ export interface Person {
   partners: string[]
   status: 'living' | 'unknown' | 'deceased'
   private: boolean
+  /** Withdrawn records stay in the draft for provenance but are never published. */
+  withdrawn?: boolean
   photo?: string
   occupation?: string
   bio?: string
@@ -19,7 +25,7 @@ export interface Person {
   events: { type: string; date: string; place: string; sourceId?: string; description?: string }[]
 }
 export type MediaFile = { original?: string; view: string; caption: string }
-export type Block = { type: string; ref: string }
+export type Block = { type: BlockType; ref: string }
 export interface Source {
   files?: MediaFile[]
   collectionId?: string
@@ -32,6 +38,8 @@ export interface Source {
   image?: string
   participants: { personId: string; role: string }[]
   approved: boolean
+  /** Withdrawn records stay in the draft for provenance but are never published. */
+  withdrawn?: boolean
 }
 export interface Story {
   category?: string
@@ -45,36 +53,84 @@ export interface Story {
   image?: string
   people: string[]
   approved: boolean
+  /** Withdrawn records stay in the draft for provenance but are never published. */
+  withdrawn?: boolean
 }
+export type Theme = 'linde' | 'inkt'
+export type CollectionLayout = 'list' | 'gallery'
+export type HomeBlock = { type: 'search'; heading: string } | { type: 'collection'; collection: string }
+export interface Branch {
+  id: string
+  title: string
+  place: string
+  description?: string
+  root?: string
+}
+export interface Page {
+  id: string
+  title: string
+  introduction?: string
+  blocks: Block[]
+}
+export interface Collection {
+  id: string
+  title: string
+  layout: CollectionLayout
+}
+export interface ChartSettings {
+  initialGenerations: number
+  showPortraits: boolean
+  mobile: 'list' | 'chart'
+}
+/** Mirrors schemas/site.v1.schema.json. */
 export interface Site {
   highlights?: Block[]
   brand?: string
   introduction?: string
-  branches?: { id: string; title: string; place: string; description?: string; root?: string }[]
-  version: number
+  branches?: Branch[]
+  version: 1
   title: string
-  language: string
-  theme: string
+  language: 'nl'
+  theme: Theme
   navigation: string[]
-  home: { type: string; heading?: string; collection?: string }[]
-  pages: { id: string; title: string; introduction?: string; blocks: Block[] }[]
-  charts: { initialGenerations: number; showPortraits: boolean; mobile: string }
-  collections: { id: string; title: string; layout: string }[]
+  home: HomeBlock[]
+  pages: Page[]
+  charts: ChartSettings
+  collections: Collection[]
+}
+export interface ImportSnapshot {
+  name: string
+  people: Person[]
+  matches: Record<string, string>
+  digest: string
+  /** Stable external keys (RFN, REFN, UID, EXID) per imported record, used to suggest matches. */
+  hints?: Record<string, string[]>
 }
 export interface Tree {
   siteYaml?: string
   importYaml?: string
-  imports?: { name: string; people: Person[]; matches: Record<string, string>; digest: string }[]
+  imports?: ImportSnapshot[]
   people: Person[]
   sources: Source[]
   stories: Story[]
   site: Site
 }
 
+export interface Revision {
+  id: number
+  date: string
+  label: string
+  data: Tree
+  live: number
+  actor?: string
+}
+
+/** The kinds offered by the visitor correction form and accepted by the corrections endpoint. */
+export type CorrectionKind = 'Verbetering' | 'Verwijdering'
 export interface Correction {
   id: string
   date: string
   personId: string
-  kind: string
+  kind: CorrectionKind
   text: string
 }

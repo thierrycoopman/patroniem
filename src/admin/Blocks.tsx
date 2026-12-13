@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, X, Plus } from 'lucide-react'
-import type { Block, Site, Tree } from '../model'
+import type { Block, BlockType, Site, Tree } from '../model'
 import { blocks, personTypes } from '../blocks'
 import { PeoplePicker, Field } from './fields'
 import { ContentBlocks } from '../visitors'
@@ -21,7 +21,7 @@ export function BlockEditor({
 }) {
   const [preview, toggle] = useState(false)
   const [drag, setDrag] = useState<number>()
-  const [type, choose] = useState('text')
+  const [type, choose] = useState<BlockType>('text')
   function choices(key: string) {
     switch (key) {
       case 'story':
@@ -124,7 +124,11 @@ export function BlockEditor({
         )
       })}
       <div className="ad-controls">
-        <select aria-label="Soort onderdeel" value={type} onChange={(e) => choose(e.target.value)}>
+        <select
+          aria-label="Soort onderdeel"
+          value={type}
+          onChange={(e) => choose(e.target.value as BlockType)}
+        >
           {Object.entries(blocks).map(([v, title]) => (
             <option key={v} value={v}>
               {title}

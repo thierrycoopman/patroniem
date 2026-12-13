@@ -23,12 +23,12 @@ Use the family name and an unobtrusive site mark in the header. Public navigatio
 
 On a wide display, a compact left column lists parents and siblings. The main column gives the name, lifespan, village, households and life events. A source opens beside the selected event when both columns can retain readable widths. Below that width, open a dedicated source view with **Terug naar huwelijk van Marie** and restore focus to the citation. Each source and event has a stable deep link.
 
-| Question | Default answer | Further detail |
-|---|---|---|
-| Is this the right Marie? | Name, approximate lifespan, places, parents and partners | Original spellings, alternate names, cited evidence |
-| Who belonged to this family? | One section per partnership, each with children in birth order | Marriage, divorce, adoption, witnesses and sources |
-| What happened when? | Date, event, place and linked participants | Transcription, scan, citation and differing accounts |
-| How certain is it? | “rond 1874”, “tussen 1873 en 1875”, “bronnen verschillen” | Original wording and the sources behind each interpretation |
+| Question                     | Default answer                                                 | Further detail                                              |
+| ---------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------- |
+| Is this the right Marie?     | Name, approximate lifespan, places, parents and partners       | Original spellings, alternate names, cited evidence         |
+| Who belonged to this family? | One section per partnership, each with children in birth order | Marriage, divorce, adoption, witnesses and sources          |
+| What happened when?          | Date, event, place and linked participants                     | Transcription, scan, citation and differing accounts        |
+| How certain is it?           | “rond 1874”, “tussen 1873 en 1875”, “bronnen verschillen”      | Original wording and the sources behind each interpretation |
 
 Use the same family grouping for a single known parent, several partners and adoptive relationships. Allow each person to appear in each relevant context. A family with 18 visible children shows the first six in order and **Toon alle 18 kinderen**. Expanding keeps the first visible row in place. Deep links reveal the requested child directly. Compute all counts and ordering from visible data. Hide empty groups and omit any gap that could disclose a protected relationship.
 
@@ -45,14 +45,14 @@ Use the same family grouping for a single known parent, several partners and ado
 
 Lead with **Verder werken** when there is a saved task. Otherwise ask **Wat wilt u doen?** Present the most frequent tasks first. Each choice explains the outcome in one sentence.
 
-| Entry in Dutch | Outcome | Key decision |
-|---|---|---|
-| Bestand controleren | A private report of unreadable text, broken references and compatibility | “Klopt de schrijfwijze van deze namen?” |
-| Stamboom bijwerken | A reviewed draft from a known or new source | “Is dit de hele stamboom of een deel?” |
-| Dubbele personen samenvoegen | One proposed identity with its facts and links | “Gaat dit om dezelfde persoon?” |
-| Twee personen uit elkaar halen | Two separately identified people with reassigned facts | “Bij wie hoort dit gegeven?” |
-| Familietak opslaan | A separate file of selected relatives and supporting records | “Wie wilt u meenemen?” |
-| Bestand omzetten | A new file with a format and loss report | “Met welk programma wilt u dit openen?” |
+| Entry in Dutch                 | Outcome                                                                  | Key decision                            |
+| ------------------------------ | ------------------------------------------------------------------------ | --------------------------------------- |
+| Bestand controleren            | A private report of unreadable text, broken references and compatibility | “Klopt de schrijfwijze van deze namen?” |
+| Stamboom bijwerken             | A reviewed draft from a known or new source                              | “Is dit de hele stamboom of een deel?”  |
+| Dubbele personen samenvoegen   | One proposed identity with its facts and links                           | “Gaat dit om dezelfde persoon?”         |
+| Twee personen uit elkaar halen | Two separately identified people with reassigned facts                   | “Bij wie hoort dit gegeven?”            |
+| Familietak opslaan             | A separate file of selected relatives and supporting records             | “Wie wilt u meenemen?”                  |
+| Bestand omzetten               | A new file with a format and loss report                                 | “Met welk programma wilt u dit openen?” |
 
 Editors can prepare changes and request review. Only authorised administrators may download private exports, change publication restrictions or publish. Explain these limits at the start of the task. Keep diagnostic codes, raw tags and record numbers under **Technische details**. Give each issue a plain-language explanation, affected record and next action.
 
@@ -90,15 +90,15 @@ Generate constraints and defaults from the versioned schema. Let the presentatio
 
 Build on shadcn primitives with semantic tokens. Keep the family-specific behaviours in reusable components. The examples below define design boundaries for implementation.
 
-| Component | Receives | Emits and guarantees |
-|---|---|---|
-| PersonSummary | Projected identity, display name, qualified dates, contextual relatives | Stable profile link. Full name wraps. Optional comparison is a separate control. |
-| Household | Ordered visible members, relationship roles, expansion cursor | Expand or restore focus by member ID. No inferred totals. |
-| BranchExplorer | Visible graph slice, focus ID, direction, expanded paths, view mode | Expand, centre and change view independently. List and diagram use identical links. |
-| EvidenceDetail | One fact, competing statements, source references, return target | Open source and return to invoking fact. Preserve original date qualifications. |
-| DecisionReview | Task ID, revision, competing values, evidence, permitted decisions | Save or defer one choice. Keep edits on network failure and recheck revision on retry. |
-| ImpactPreview | Before and after summaries, blocked items, effective privacy, output type | Confirm a specific revision. Distinguish saving a draft, downloading a copy and publishing. |
-| SettingField | Schema path, translated hints, effective and inherited values, errors | Propose a typed change, reset or navigate to validation issue. |
+| Component      | Receives                                                                  | Emits and guarantees                                                                        |
+| -------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| PersonSummary  | Projected identity, display name, qualified dates, contextual relatives   | Stable profile link. Full name wraps. Optional comparison is a separate control.            |
+| Household      | Ordered visible members, relationship roles, expansion cursor             | Expand or restore focus by member ID. No inferred totals.                                   |
+| BranchExplorer | Visible graph slice, focus ID, direction, expanded paths, view mode       | Expand, centre and change view independently. List and diagram use identical links.         |
+| EvidenceDetail | One fact, competing statements, source references, return target          | Open source and return to invoking fact. Preserve original date qualifications.             |
+| DecisionReview | Task ID, revision, competing values, evidence, permitted decisions        | Save or defer one choice. Keep edits on network failure and recheck revision on retry.      |
+| ImpactPreview  | Before and after summaries, blocked items, effective privacy, output type | Confirm a specific revision. Distinguish saving a draft, downloading a copy and publishing. |
+| SettingField   | Schema path, translated hints, effective and inherited values, errors     | Propose a typed change, reset or navigate to validation issue.                              |
 
 Use native headings, lists, forms and tables for their intended meanings. Reserve dialogs for brief confirmations. Keep a persistent status message for consequential actions. Pair source scans with a readable transcription where available. Print the selected branch with its title, generation labels, dates, source references and page breaks between households.
 

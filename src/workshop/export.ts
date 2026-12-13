@@ -82,7 +82,7 @@ export function convert(tree: Dataset, target = tree.version) {
   const header = original.children
     .filter((item) => !['CHAR', 'GEDC'].includes(item.tag))
     .map((child) => transform(child, 1))
-  let gedcom = [field('VERS', target)]
+  const gedcom = [field('VERS', target)]
   if (!target7) {
     if (!first(original, 'SOUR')) header.unshift(field('SOUR', 'Patroniem'))
     if (!first(original, 'SUBM')) {

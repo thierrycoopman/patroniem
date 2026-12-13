@@ -1,12 +1,7 @@
-import type { Tree } from '../src/model.ts'
+import type { Revision, Tree } from '../src/model.ts'
 import { project } from './publication.ts'
-export interface Revision {
-  id: number
-  date: string
-  label: string
-  data: Tree
-  live: number
-}
+export type { Revision } from '../src/model.ts'
+
 export interface Store {
   read(id?: number): Promise<Revision | undefined>
   history(): Promise<{ id: number; label: string; date: string }[]>

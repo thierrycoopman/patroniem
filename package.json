@@ -5,16 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "npm run build:workshop && tsc && vite build",
-    "check": "tsc --noEmit",
-    "start": "node server/local.ts",
-    "gedcom": "node scripts/gedcom.ts",
-    "test": "node --test src/*/*.test.ts server/*.test.ts",
+    "predev": "npm run build:schemas && npm run build:workshop",
+    "build": "npm run build:schemas && npm run build:workshop && tsc -b --noEmit && vite build",
+    "build:schemas": "node scripts/compile-schemas.mjs",
     "build:workshop": "vite build --config vite.offline.ts && node scripts/pack-workshop.mjs",
-    "predev": "npm run build:workshop"
+    "precheck": "npm run build:schemas && npm run build:workshop",
+    "check": "tsc -b --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pretest": "npm run build:schemas",
+    "test": "node --test 'src/**/*.test.ts' 'server/**/*.test.ts' 'functions/**/*.test.ts' 'scripts/**/*.test.ts'",
+    "test:e2e": "playwright test",
+    "check:examples": "uv run scripts/check-examples.py",
+    "start": "node server/local.ts",
+    "gedcom": "node scripts/gedcom.ts"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=24.2.0"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
@@ -24,7 +32,6 @@
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "@zip.js/zip.js": "^2.25.1",
-    "ajv": "^8.20.0",
     "fflate": "^0.8.4",
     "jose": "^6.3.1",
     "lucide-react": "^1.91.0",
@@ -32,20 +39,24 @@
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "react-router": "^8.5.4",
-    "tailwindcss": "^4.3.5",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",
+    "@eslint/js": "^9.39.1",
     "@playwright/test": "^1.66.0",
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.12",
+    "@types/node": "^24",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "ajv": "^8.20.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.0.0",
     "prettier": "^3.10.2",
-    "rollup": "^4.70.2",
-    "typescript": "^7.0.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",
     "vite-plugin-singlefile": "^2.3.4"
   }

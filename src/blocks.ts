@@ -17,5 +17,6 @@ export const blocks = {
   places: 'Plaatsen',
   statistics: 'Statistieken',
   page: 'Andere pagina',
-}
-export const personTypes = ['person', 'family', 'tree', 'timeline', 'kinship']
+} as const
+export type BlockType = keyof typeof blocks
+export const personTypes: readonly BlockType[] = ['person', 'family', 'tree', 'timeline', 'kinship']

@@ -10,16 +10,16 @@ Family Historian describes splitting a project by making copies and removing unw
 
 ## Give each task a distinct outcome
 
-| Dutch action | Question the user is answering | Result |
-|---|---|---|
-| Bestanden vergelijken | What differs between two files? | Read-only report, including unrecognised data and uncertain matches |
-| Stamboom bijwerken | What changed since the last file from this researcher? | Three-way comparison against that source's reviewed baseline |
-| Stambomen combineren | Which parts of these two trees overlap? | Draft with separately reviewed matches, retained alternatives and new records |
-| Dubbele personen samenvoegen | Do two profiles describe one person? | One active profile, preserved identities and a reversible decision |
-| Persoon opsplitsen | Were facts about two people entered on one profile? | Two profiles with evidence, relationships and identifiers reassigned explicitly |
-| Samenvoeging herstellen | How do I reverse an earlier merge? | A new corrective revision that accounts for subsequent edits |
-| Familietak opslaan | Which part of the tree should a relative receive? | A new, filtered file and a private report of omissions |
-| Stamboom opdelen | How do I create two independent files? | Two individually validated exports, with shared members and cut links explained |
+| Dutch action                 | Question the user is answering                         | Result                                                                          |
+| ---------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Bestanden vergelijken        | What differs between two files?                        | Read-only report, including unrecognised data and uncertain matches             |
+| Stamboom bijwerken           | What changed since the last file from this researcher? | Three-way comparison against that source's reviewed baseline                    |
+| Stambomen combineren         | Which parts of these two trees overlap?                | Draft with separately reviewed matches, retained alternatives and new records   |
+| Dubbele personen samenvoegen | Do two profiles describe one person?                   | One active profile, preserved identities and a reversible decision              |
+| Persoon opsplitsen           | Were facts about two people entered on one profile?    | Two profiles with evidence, relationships and identifiers reassigned explicitly |
+| Samenvoeging herstellen      | How do I reverse an earlier merge?                     | A new corrective revision that accounts for subsequent edits                    |
+| Familietak opslaan           | Which part of the tree should a relative receive?      | A new, filtered file and a private report of omissions                          |
+| Stamboom opdelen             | How do I create two independent files?                 | Two individually validated exports, with shared members and cut links explained |
 
 ### Recognise a person across files
 
@@ -58,21 +58,21 @@ Use one revision-bound plan for the import wizard and offline tools. The engine 
 
 ```ts
 const plan = await operations.prepare({
-  kind: "extract",
-  revision: "rev-31",
-  root: "person-82",
-  direction: "ancestors",
+  kind: 'extract',
+  revision: 'rev-31',
+  root: 'person-82',
+  direction: 'ancestors',
   generationsAboveRoot: 3,
-  partners: "direct-only",
-  audience: "approved-public",
-  format: "gedcom-7.0",
+  partners: 'direct-only',
+  audience: 'approved-public',
+  format: 'gedcom-7.0',
 })
 
 const preview = await operations.preview(plan.id)
 // After the administrator reviews this specific preview
 const output = await operations.apply(plan.id, {
   expectedPreview: preview.digest,
-  requestId: "export-42",
+  requestId: 'export-42',
 })
 ```
 

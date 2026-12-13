@@ -15,13 +15,13 @@ A visitor can start with a grandparent’s name, follow a branch to another town
 
 ## What you can do
 
-| Task | How Patroniem helps |
-| --- | --- |
-| **Explore a family** | Search by name, place or period. Compare namesakes, trace relationships and switch between family trees, pedigree charts and fan charts. |
-| **Document your research** | Connect people and events to sources. Keep multiple scans together, such as the front and back of a memorial card. |
-| **Tell the family’s story** | Write illustrated articles and build pages with interactive trees, family branches and collections. Choose a theme and arrange the navigation without editing code. |
-| **Review before publishing** | Save drafts, inspect the visitor view and restore earlier revisions. Living people and people whose living status is unknown stay private. |
-| **Keep a portable copy** | Export the saved draft, YAML settings, Markdown articles and linked media in a ZIP file. Installations with a private GEDCOM archive also include the original file. |
+| Task                         | How Patroniem helps                                                                                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Explore a family**         | Search by name, place or period. Compare namesakes, trace relationships and switch between family trees, pedigree charts and fan charts.                             |
+| **Document your research**   | Connect people and events to sources. Keep multiple scans together, such as the front and back of a memorial card.                                                   |
+| **Tell the family’s story**  | Write illustrated articles and build pages with interactive trees, family branches and collections. Choose a theme and arrange the navigation without editing code.  |
+| **Review before publishing** | Save drafts, inspect the visitor view and restore earlier revisions. Living people and people whose living status is unknown stay private.                           |
+| **Keep a portable copy**     | Export the saved draft, YAML settings, Markdown articles and linked media in a ZIP file. Installations with a private GEDCOM archive also include the original file. |
 
 ## Try the preview
 
@@ -50,12 +50,12 @@ For command-line usage, run `npm run gedcom -- --help`. See the [format referenc
 
 ## Manage a family site
 
-| In administration | What you can change |
-| --- | --- |
-| **Website** | Set the family name, theme, pages, menu and branches. A person can belong to several branches. Choosing a starting person does not assign descendants automatically. |
-| **Verhalen** | Write articles or exchange [Markdown files with YAML metadata](examples/site/article.md). Review imported text before approving it. |
-| **Mediabibliotheek** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page. |
-| **Reservekopie** | Download a private, unencrypted archive of the saved draft. Store it securely and keep independent backups of the database and original files. |
+| In administration    | What you can change                                                                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Website**          | Set the family name, theme, pages, menu and branches. A person can belong to several branches. Choosing a starting person does not assign descendants automatically. |
+| **Verhalen**         | Write articles or exchange [Markdown files with YAML metadata](examples/site/article.md). Review imported text before approving it.                                  |
+| **Mediabibliotheek** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page.                                         |
+| **Reservekopie**     | Download a private, unencrypted archive of the saved draft. Store it securely and keep independent backups of the database and original files.                       |
 
 The editor uses the same [configuration model](docs/architecture/configuration.md) as the [example site](examples/site/site.yaml) and [import profile](examples/site/import.yaml). See the [site schema](schemas/site.v1.schema.json) for supported settings.
 
@@ -63,14 +63,14 @@ The editor uses the same [configuration model](docs/architecture/configuration.m
 
 Use `npm run dev` for live editing. The local server stores its database in `.local/preview.sqlite` and uploaded files in `.local/media/`.
 
-| Code | Responsibility |
-| --- | --- |
-| [Family explorer](src/family) | Profiles, relationships, timelines and charts |
-| [Administration](src/admin) | Editorial tools, import review, publication and the user guide |
-| [GEDCOM workshop](src/workshop) | File parsing, comparison, conversion and the [library entry point](src/workshop/index.ts) |
-| [Server](server) | API, visibility rules, local SQLite storage and fictional sample data |
-| [Cloudflare adapter](functions/api) | Pages Functions, D1 and R2 |
-| [Schemas](schemas) and [examples](examples/site) | Portable configuration and article formats |
+| Code                                             | Responsibility                                                                            |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| [Family explorer](src/family)                    | Profiles, relationships, timelines and charts                                             |
+| [Administration](src/admin)                      | Editorial tools, import review, publication and the user guide                            |
+| [GEDCOM workshop](src/workshop)                  | File parsing, comparison, conversion and the [library entry point](src/workshop/index.ts) |
+| [Server](server)                                 | API, visibility rules, local SQLite storage and fictional sample data                     |
+| [Cloudflare adapter](functions/api)              | Pages Functions, D1 and R2                                                                |
+| [Schemas](schemas) and [examples](examples/site) | Portable configuration and article formats                                                |
 
 Run the following checks before submitting changes. The example validator requires [uv](https://docs.astral.sh/uv/).
 

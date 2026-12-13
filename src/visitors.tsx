@@ -175,7 +175,9 @@ export function Home({ tree }: { tree: Tree }) {
       )}
       {site.home.map(
         (block) =>
-          block.collection && <Collection key={block.collection} tree={tree} id={block.collection} />,
+          block.type === 'collection' && (
+            <Collection key={block.collection} tree={tree} id={block.collection} />
+          ),
       )}
     </>
   )

@@ -32,9 +32,13 @@ export function relation(from: Person, to: Person) {
 
 export function indexTree(tree: Tree, scope: 'public' | 'private-workspace' = 'public') {
   const people = new Map(
-    tree.people.filter((p) => scope === 'private-workspace' || (p.status === 'deceased' && !p.private)).map((p) => [p.id, p]),
+    tree.people
+      .filter((p) => scope === 'private-workspace' || (p.status === 'deceased' && !p.private))
+      .map((p) => [p.id, p]),
   )
-  const sources = new Map(tree.sources.filter((s) => scope === 'private-workspace' || s.approved).map((s) => [s.id, s]))
+  const sources = new Map(
+    tree.sources.filter((s) => scope === 'private-workspace' || s.approved).map((s) => [s.id, s]),
+  )
   const evidence = new Map<string, Set<Source>>()
   function linkSource(id: string, source: Source) {
     if (!people.has(id)) return

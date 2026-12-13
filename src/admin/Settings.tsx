@@ -1,9 +1,9 @@
 import { BlockEditor } from './Blocks'
-import { personTypes } from '../blocks'
+import { checkReferences } from '../shared/validate'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Download, Plus, X } from 'lucide-react'
 import { stringify } from 'yaml'
-import type { Site, Tree } from '../model'
+import type { ChartSettings, CollectionLayout, Site, Tree } from '../model'
 import defaultProfile from '../../examples/site/import.yaml?raw'
 import { downloadText, readYaml } from './config'
 import { Field, PeoplePicker, type Save } from './fields'
@@ -28,43 +28,6 @@ const fixedNames: Record<string, string> = {
   people: 'Familienamen',
   places: 'Plaatsen',
   collections: 'Verzamelingen',
-}
-
-function checkReferences(site: Site, tree: Tree) {
-  const branches = site.branches ?? []
-  if (new Set(branches.map((b) => b.id)).size !== branches.length)
-    throw Error('Elke familietak heeft een eigen code nodig.')
-  for (const branch of branches)
-    if (branch.root && !tree.people.some((p) => p.id === branch.root))
-      throw Error('Kies een bestaande startpersoon voor ' + branch.title + '.')
-  const collections = new Set(site.collections.map((c) => c.id))
-  const pages = new Set(site.pages.map((p) => p.id))
-  if (collections.size !== site.collections.length || pages.size !== site.pages.length)
-    throw Error('Elke pagina en verzameling heeft een eigen code nodig.')
-  for (const target of site.navigation) {
-    if (target.startsWith('page:') && !pages.has(target.slice(5)))
-      throw Error('In het menu ontbreekt de pagina ' + target.slice(5) + '.')
-  }
-  for (const block of site.home) {
-    if (block.collection && !collections.has(block.collection))
-      throw Error('De verzameling op de startpagina ontbreekt.')
-  }
-  for (const page of [...site.pages, { title: 'Startpagina', blocks: site.highlights ?? [] }]) {
-    for (const block of page.blocks) {
-      if (
-        (personTypes.includes(block.type) && !tree.people.some((p) => p.id === block.ref)) ||
-        (block.type === 'source' && !tree.sources.some((s) => s.id === block.ref)) ||
-        (block.type === 'branch' && !branches.some((b) => b.id === block.ref)) ||
-        (block.type === 'page' && !pages.has(block.ref)) ||
-        (['text', 'quote'].includes(block.type) && !block.ref.trim())
-      )
-        throw Error('Vul het onderdeel op ' + page.title + ' aan.')
-      if (block.type === 'collection' && !collections.has(block.ref))
-        throw Error('Kies een bestaande verzameling voor ' + page.title + '.')
-      if (block.type === 'story' && !tree.stories.some((story) => story.id === block.ref))
-        throw Error('Kies een bestaand verhaal voor ' + page.title + '.')
-    }
-  }
 }
 
 export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: boolean }) {
@@ -181,12 +144,12 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
               <label key={c.id} className="ad-check">
                 <input
                   type="checkbox"
-                  checked={site.home.some((b) => b.collection === c.id)}
+                  checked={site.home.some((b) => b.type === 'collection' && b.collection === c.id)}
                   onChange={(e) =>
                     update({
                       home: e.target.checked
                         ? [...site.home, { type: 'collection', collection: c.id }]
-                        : site.home.filter((b) => b.collection !== c.id),
+                        : site.home.filter((b) => b.type !== 'collection' || b.collection !== c.id),
                     })
                   }
                 />
@@ -249,7 +212,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
         )}
         {section === 'Vormgeving' && (
           <div className="ad-grid">
-            {['linde', 'inkt'].map((theme) => (
+            {(['linde', 'inkt'] as const).map((theme) => (
               <button
                 key={theme}
                 className={'ad-theme ad-theme-' + theme}
@@ -293,7 +256,9 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
               Op de telefoon openen als
               <select
                 value={charts.mobile}
-                onChange={(e) => update({ charts: { ...charts, mobile: e.target.value } })}
+                onChange={(e) =>
+                  update({ charts: { ...charts, mobile: e.target.value as ChartSettings['mobile'] } })
+                }
               >
                 <option value="list">Lijst</option>
                 <option value="chart">Diagram</option>
@@ -432,7 +397,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                     onChange={(e) =>
                       update({
                         collections: site.collections.map((c, j) =>
-                          i === j ? { ...c, layout: e.target.value } : c,
+                          i === j ? { ...c, layout: e.target.value as CollectionLayout } : c,
                         ),
                       })
                     }

@@ -2,13 +2,13 @@
 
 **Decision for v1.** Keep two independently versioned documents. Editors can maintain both through forms. An operator can import and export the same documents as files. The hosted installation keeps a revision history of the YAML in private storage and renders a validated snapshot. This works on a Worker without filesystem writes or a GitHub token.
 
-| Owner task | Document and behaviour |
-|---|---|
-| Change name, language or colours | [Site YAML](../../examples/site/site.yaml) uses named themes with tested contrast and type scales. |
-| Rearrange links, change the homepage, add a page | Navigation targets built-in routes or page IDs. Pages order approved story and collection references. Content stays in the database. |
-| Change family charts | Opening depth, mobile default and portrait preference. Server caps and individual accessibility controls still apply. |
-| Present collections | Stable collection IDs, titles and layouts control presentation. Membership, rights, files and captions stay in storage. |
-| Describe an exporter's conventions | [Import YAML](../../examples/site/import.yaml) proposes interpretations and matching hints. It stays private. Each import pins the exact profile revision. |
+| Owner task                                       | Document and behaviour                                                                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Change name, language or colours                 | [Site YAML](../../examples/site/site.yaml) uses named themes with tested contrast and type scales.                                                         |
+| Rearrange links, change the homepage, add a page | Navigation targets built-in routes or page IDs. Pages order approved story and collection references. Content stays in the database.                       |
+| Change family charts                             | Opening depth, mobile default and portrait preference. Server caps and individual accessibility controls still apply.                                      |
+| Present collections                              | Stable collection IDs, titles and layouts control presentation. Membership, rights, files and captions stay in storage.                                    |
+| Describe an exporter's conventions               | [Import YAML](../../examples/site/import.yaml) proposes interpretations and matching hints. It stays private. Each import pins the exact profile revision. |
 
 ## Composing a Patroniem site
 
@@ -25,6 +25,12 @@ An operator can prepare existing material in a private migration workspace. Only
 5. **Publiceren.** Administrators activate an immutable validated revision by comparing the draft's base revision against the current one. On conflict, show both edits. An invalid document leaves the last working revision active. Record who changed what and when. A rollback creates a new revision and applies today's privacy rules. Import profiles have a separate approval action and never reach the browser's public payload.
 
 Treat uploaded files as candidate edits through this same flow. Avoid two writable masters. A future Git-managed mode can use read-only administration with downloadable patches. Migrate versions on a copy, show a diff and require approval. The included schema check demonstrates structure and internal links. Runtime policy, safe parsing, comment preservation and the editor remain implementation tasks.
+
+## Version 1 validation
+
+The site, import and article schemas compile at build time to JavaScript functions. The editor runs checks without runtime code generation. The shared validator rejects reserved object keys, circular page and ancestry links, and dangling references. The example checker runs the same schema and site-reference checks against fictional records.
+
+Article dates are empty or real Gregorian calendar dates in `YYYY-MM-DD` form. Import rules for names and occupations apply to person fields. GEDCOM 7 profiles accept UTF-8 or automatic detection.
 
 ## Branch directory
 

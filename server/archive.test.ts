@@ -10,7 +10,14 @@ function archive(payload: string, part = 1) {
       first: async () => ({ digest, parts: 2 }),
       bind: (key: string) => {
         assert.equal(key, digest)
-        return { all: async () => ({ results: [{ part: 0, payload: 'YQ==' }, { part, payload }] }) }
+        return {
+          all: async () => ({
+            results: [
+              { part: 0, payload: 'YQ==' },
+              { part, payload },
+            ],
+          }),
+        }
       },
     }),
   } as unknown as D1Database

@@ -1,0 +1,17 @@
+CREATE TABLE IF NOT EXISTS versions (
+  id INTEGER PRIMARY KEY,
+  label TEXT NOT NULL,
+  date TEXT NOT NULL,
+  live INTEGER NOT NULL,
+  data TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS inbox (
+  id TEXT PRIMARY KEY NOT NULL,
+  date TEXT NOT NULL,
+  personId TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  text TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_inbox_date ON inbox(date DESC);

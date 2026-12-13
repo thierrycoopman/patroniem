@@ -1,0 +1,20 @@
+// Copy to wrangler.jsonc and substitute your installation's binding values.
+{
+  "name": "patroniem-example",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "patroniem-example",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "patroniem-example-media",
+    },
+  ],
+}
