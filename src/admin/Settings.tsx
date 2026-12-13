@@ -190,24 +190,26 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
               items={site.highlights ?? []}
               change={(highlights) => update({ highlights })}
             />
-            <h3>{copy.home.collectionsHeading}</h3>
+            <h3 id="ad-home-collections">{copy.home.collectionsHeading}</h3>
             <p>{copy.home.collectionsIntro}</p>
-            {site.collections.map((c) => (
-              <label key={c.id} className="ad-check">
-                <input
-                  type="checkbox"
-                  checked={site.home.some((b) => b.collection === c.id)}
-                  onChange={(e) =>
-                    update({
-                      home: e.target.checked
-                        ? [...site.home, { type: 'collection', collection: c.id }]
-                        : site.home.filter((b) => b.collection !== c.id),
-                    })
-                  }
-                />
-                {c.title}
-              </label>
-            ))}
+            <div role="group" aria-labelledby="ad-home-collections" className="ad-group">
+              {site.collections.map((c) => (
+                <label key={c.id} className="ad-check">
+                  <input
+                    type="checkbox"
+                    checked={site.home.some((b) => b.collection === c.id)}
+                    onChange={(e) =>
+                      update({
+                        home: e.target.checked
+                          ? [...site.home, { type: 'collection', collection: c.id }]
+                          : site.home.filter((b) => b.collection !== c.id),
+                      })
+                    }
+                  />
+                  {c.title}
+                </label>
+              ))}
+            </div>
           </>
         )}
         {section === 'branches' && (
@@ -564,13 +566,14 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
             ))}
           </div>
         </details>
-        {error && <p role="alert">{error}</p>}
         <div className="ad-actions ad-sticky">
+          {error && <p role="alert">{error}</p>}
           <button className="btn primary" disabled={busy} onClick={() => void check(true)}>
             {busy ? t.common.busy : t.common.saveDraft}
           </button>
           <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer" title={copy.previewTitle}>
             <Eye size={18} /> {t.common.preview}
+            <span className="sr-only"> {t.common.newTab}</span>
           </a>
           <small>{copy.previewHint}</small>
         </div>

@@ -1,5 +1,5 @@
 import { Appearance } from './ui/Appearance'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   BrowserRouter,
@@ -92,11 +92,42 @@ function App() {
   useEffect(() => {
     refresh()
   }, [admin])
+  const main = useRef<HTMLElement>(null)
+  const arrived = useRef(false)
+  const [announcement, setAnnouncement] = useState('')
   useEffect(() => {
     setMenu(false)
     if (!location.hash && navigation !== 'POP') window.scrollTo(0, 0)
-    document.title = t.site.shell.documentTitle(tree?.site.title || t.site.shell.defaultTitle)
-  }, [pathname, tree?.site.title])
+    // After the first page, start each new page at its content: a keyboard user continues from there and a
+    // screen reader hears the page name instead of silence.
+    if (arrived.current && !location.hash) main.current?.focus({ preventScroll: true })
+  }, [pathname])
+  useEffect(() => {
+    const content = main.current
+    if (!content) return
+    const site = t.site.shell.documentTitle(tree?.site.title || t.site.shell.defaultTitle)
+    let announced = false
+    // Every page names itself in its heading; the tab title and the announcement follow that heading.
+    const name = () => {
+      const found = (admin && content.querySelector('h2')) || content.querySelector('h1')
+      const heading =
+        (pathname !== '/' && (found?.getAttribute('data-title') || found?.textContent?.trim())) || ''
+      document.title = heading ? t.common.pageTitle(heading, site) : site
+      if (announced || !tree || (pathname !== '/' && !heading)) return
+      announced = true
+      if (arrived.current) setAnnouncement(t.common.pageOpened(heading || site))
+      arrived.current = true
+    }
+    const watcher = new MutationObserver(name)
+    watcher.observe(content, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ['data-title'],
+    })
+    name()
+    return () => watcher.disconnect()
+  }, [pathname, tree?.site.title, admin])
   const routes: Record<string, [string, string]> = {
     home: ['/', t.common.home],
     branches: ['/takken', t.common.branches],
@@ -120,17 +151,29 @@ function App() {
           })}
         </div>
       )}
-      <header className="mast">
+      <header
+        className="mast"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !menu) return
+          setMenu(false)
+          event.currentTarget.querySelector<HTMLElement>('.burger')?.focus()
+        }}
+      >
         <div className="wrap">
           <Link to="/" className="wordmark">
             <TreeDeciduous strokeWidth={1.6} size={36} />
             {tree?.site.brand || tree?.site.title || t.common.home}
           </Link>
-          <button className="burger btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <button
+            className="burger btn"
+            aria-expanded={menu}
+            aria-controls="hoofdmenu"
+            onClick={() => setMenu(!menu)}
+          >
             {menu ? <X /> : <Menu />}
             {t.site.shell.menu}
           </button>
-          <nav aria-label={t.site.shell.mainNavigation} className={menu ? 'open' : ''}>
+          <nav id="hoofdmenu" aria-label={t.site.shell.mainNavigation} className={menu ? 'open' : ''}>
             {nav.map(
               (key) =>
                 routes[key] && (
@@ -147,7 +190,10 @@ function App() {
           <Appearance onTheme={setTheme} />
         </div>
       </header>
-      <main className="wrap" id="inhoud">
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
+      <main className="wrap" id="inhoud" tabIndex={-1} ref={main}>
         <Suspense fallback={<p role="status">{t.common.waiting}</p>}>
           {error ? (
             <section className="entry card">

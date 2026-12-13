@@ -28,11 +28,17 @@
 .admin h3 {
   font-size: 1.55rem;
 }
-.admin :is(h4, strong, legend) {
+.admin :is(h4, .ad-sub, strong, legend) {
   font-weight: 650;
 }
-.admin h4 {
+.admin :is(h4, .ad-sub) {
   font-size: 1rem;
+  font-family: inherit;
+  letter-spacing: 0;
+}
+.admin .ad-required {
+  font-weight: 400;
+  color: var(--muted);
 }
 .admin small {
   display: block;
@@ -60,7 +66,7 @@
   background: white;
   padding: 10px 13px;
   border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--muted) 55%, white);
+  border: 1px solid var(--edge);
   min-height: 47px;
   width: 100%;
   min-width: 0;
@@ -510,6 +516,9 @@
   border-radius: 12px;
   padding: 16px;
 }
+.admin .writer {
+  border-color: var(--edge);
+}
 .admin .writer .ad-tools {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -646,8 +655,39 @@
 .admin .ad-advanced {
   margin-top: 0;
 }
-.admin {
-  scroll-padding-bottom: 110px;
+/* Keep the field that has keyboard focus above the save bar. */
+html:has(.ad-sticky) {
+  scroll-padding-block: 110px 190px;
+}
+.admin .ad-sticky [role='alert'] {
+  flex-basis: 100%;
+  margin: 0;
+}
+.admin :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: #892b15;
+  border-width: 2px;
+}
+/* On a phone or a zoomed screen the save bar must leave room for the form. */
+@media (max-width: 650px) {
+  .admin .ad-sticky {
+    padding-block: 10px;
+    gap: 8px;
+  }
+  .admin .ad-sticky > .btn {
+    flex: 1 1 0;
+    padding-inline: 10px;
+  }
+  .admin .ad-sticky > small {
+    display: none;
+  }
+}
+@media (max-height: 640px), (max-width: 360px) {
+  .admin .ad-sticky {
+    position: static;
+  }
+  html:has(.ad-sticky) {
+    scroll-padding-block: 0;
+  }
 }
 .admin .ad-steps {
   width: 100%;
@@ -766,4 +806,10 @@
 .admin .ad-grid:has(> .ad-task),
 .admin .ad-grid:has(> .ad-theme) {
   align-items: stretch;
+}
+
+.admin .ad-group {
+  display: grid;
+  gap: 12px;
+  width: 100%;
 }

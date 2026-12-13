@@ -69,6 +69,8 @@ export const family = {
   tabs: {
     label: 'Over deze persoon',
     household: 'Gezin',
+    // Browser tab title of a person's sub-page: 'Levensloop · Marie de Wilde'.
+    pageTitle: (parts: string[]) => parts.join(' · '),
     timeline: 'Levensloop',
     kinship: 'Verwantschap',
   },
@@ -86,7 +88,7 @@ export const family = {
     toggleParentsLabel: (open: boolean, name: string) =>
       open ? 'Verberg ouders van ' + name : 'Toon ouders van ' + name,
     recenterTitle: (name: string) => 'Teken de stamboom opnieuw vanaf ' + name,
-    recenterLabel: (name: string) => 'Maak ' + name + ' het vertrekpunt',
+    recenterLabel: (name: string) => 'Hier beginnen: maak ' + name + ' het vertrekpunt',
     recenter: 'Hier beginnen',
     // Headings per generation in the list view, starting with the chosen person.
     ancestorGenerations: ['Vertrekpunt', 'Ouders', 'Grootouders', 'Overgrootouders'],
@@ -97,7 +99,7 @@ export const family = {
     pedigree: 'Kwartierstaat',
     fan: 'Waaier',
     zoomOut: 'Uitzoomen',
-    resetZoom: 'Oorspronkelijke grootte',
+    resetZoom: (percent: string) => percent + ', terug naar de oorspronkelijke grootte',
     zoomIn: 'Inzoomen',
     fit: 'Alles in beeld',
     asChart: 'Als schema',

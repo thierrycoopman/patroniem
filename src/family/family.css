@@ -39,10 +39,6 @@
 .pf-family :is(a, button) {
   text-underline-offset: 0.2em;
 }
-.pf-family :is(a, button):focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 3px;
-}
 .pf-family svg {
   flex: none;
 }
@@ -316,8 +312,9 @@
   padding: clamp(1rem, 4vw, 2rem);
   margin-block: 1rem;
 }
-.pf-transcription h3 {
+.pf-transcription :is(h2, h3) {
   margin-top: 0;
+  font-size: 1.35rem;
 }
 .pf-transcription p {
   white-space: pre-wrap;
@@ -472,8 +469,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 0.75rem;
 }
-.pf-generation h3 {
+.pf-generation h2 {
   margin-block: 1.8rem 1rem;
+  font-size: 1.35rem;
 }
 .pf-kin-search {
   display: flex;

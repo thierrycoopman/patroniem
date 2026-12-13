@@ -48,7 +48,8 @@ function SourceLink({ source, person, event }: { source: Source; person: Person;
   )
 }
 
-function Evidence({ source, graph }: { source: Source; graph: Graph }) {
+function Evidence({ source, graph, top }: { source: Source; graph: Graph; top?: boolean }) {
+  const Heading = top ? 'h2' : 'h3'
   const [enlarged, setEnlarged] = useState(false)
   const [imageError, setImageError] = useState(false)
   return (
@@ -94,7 +95,7 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
       {imageError && <p>{t.family.source.imageUnavailable}</p>}
       {source.text && (
         <div className="pf-transcription">
-          <h3>{t.family.source.transcription}</h3>
+          <Heading>{t.family.source.transcription}</Heading>
           <small>{t.family.source.transcriptionHint}</small>
           <p>{source.text}</p>
         </div>
@@ -161,7 +162,7 @@ function SourcePage({
           </span>
         )}
       </div>
-      <Evidence source={source} graph={graph} />
+      <Evidence source={source} graph={graph} top />
     </article>
   )
 }
@@ -239,7 +240,10 @@ function Timeline({ person, graph }: PersonView) {
       </section>
       {selected && (
         <aside className="pf-source-pane pf-wide pf-screen" aria-label={t.family.timeline.openDocument}>
-          <h2>{selected.title}</h2>
+          {/* Focus moves here when a document opens, so a keyboard or screen-reader user lands on it. */}
+          <h2 key={selected.id} tabIndex={-1} ref={(heading) => heading?.focus({ preventScroll: true })}>
+            {selected.title}
+          </h2>
           <Link className="pf-action" to={sourcePath(selected, person, open)}>
             {t.family.timeline.openOnOwnPage} <ArrowRight size={17} />
           </Link>
@@ -444,6 +448,17 @@ export default function Family({ tree, workspace }: { tree: Tree; workspace?: Gr
   ]
   const active = sections.find((s) => s.path === pathname.replace(/\/$/, ''))
   if (!active) return <NotFound />
+  const chart = { kwartierstaat: t.family.tree.pedigree, waaier: t.family.tree.fan }[
+    params.get('weergave') ?? ''
+  ]
+  const direction = params.get('richting') === 'nakomelingen' && t.family.tree.descendants
+  const pageTitle = t.family.tabs.pageTitle(
+    [
+      active.path === familyTree(person) && (chart || direction),
+      active !== sections[0] && active.label,
+      fullName(person),
+    ].filter((part): part is string => !!part),
+  )
   const back = from ? (pathname.startsWith('/stamboom/') ? familyTree(from) : profile(from)) : '/zoeken'
   return (
     <article className="pf-family" key={id}>
@@ -457,7 +472,7 @@ export default function Family({ tree, workspace }: { tree: Tree; workspace?: Gr
       <header className="pf-heading">
         <Portrait person={person} />
         <div>
-          <h1>{fullName(person)}</h1>
+          <h1 data-title={pageTitle}>{fullName(person)}</h1>
           {tree.site.branches
             ?.filter((b) => person.branches?.includes(b.id))
             .map((b) => (

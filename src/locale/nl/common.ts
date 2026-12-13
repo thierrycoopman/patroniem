@@ -1,6 +1,12 @@
 // Shared Dutch vocabulary. Use one word for one idea across the visitor site, the
 // private administration and the guide. See "Voice and vocabulary" in docs/design/experience.md.
 export const common = {
+  // Read aloud after a link that opens another tab.
+  newTab: '(opent in een nieuw tabblad)',
+  required: '(verplicht)',
+  // Announced to screen readers after moving to another page.
+  pageOpened: (title: string) => 'Pagina geopend: ' + title,
+  pageTitle: (page: string, site: string) => page + ' · ' + site,
   home: 'Start',
   branches: 'Familietakken',
   statistics: 'Statistieken',

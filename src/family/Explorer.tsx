@@ -206,7 +206,11 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
                 >
                   <Minus size={18} />
                 </button>
-                <button className="pf-action" onClick={() => setZoom(1)} aria-label={t.family.tree.resetZoom}>
+                <button
+                  className="pf-action"
+                  onClick={() => setZoom(1)}
+                  aria-label={t.family.tree.resetZoom(Math.round(zoom * 100) + '%')}
+                >
                   {Math.round(zoom * 100)}%
                 </button>
                 <button
@@ -279,7 +283,7 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
           <div className={isList ? '' : 'pf-print-only'}>
             {byGeneration.map((generation, index) => (
               <section key={index} className="pf-generation">
-                <h3>{generations[index] ?? t.family.tree.generation(index + 1)}</h3>
+                <h2>{generations[index] ?? t.family.tree.generation(index + 1)}</h2>
                 <div>
                   {generation.map((node) => (
                     <div key={node.key}>
@@ -338,7 +342,9 @@ export function Kinship({ person, graph }: ExplorerProps) {
     if (tokens.every((token) => name.includes(token))) suggestions.push(candidate)
     if (suggestions.length > shown) break
   }
+  const chosen = useRef(false)
   function choose(candidate: Person) {
+    chosen.current = true
     const updated = new URLSearchParams(params)
     updated.set('met', candidate.id)
     setParams(updated)
@@ -388,7 +394,17 @@ export function Kinship({ person, graph }: ExplorerProps) {
       ) : (
         <>
           <div className="pf-toolbar">
-            <p>{t.family.kinship.route(fullName(person), fullName(target), path.length - 1)}</p>
+            {/* The chosen name disappears with the search list, so focus moves to the answer. */}
+            <p
+              tabIndex={-1}
+              ref={(answer) => {
+                if (!answer || !chosen.current) return
+                chosen.current = false
+                answer.focus({ preventScroll: true })
+              }}
+            >
+              {t.family.kinship.route(fullName(person), fullName(target), path.length - 1)}
+            </p>
             <button className="pf-action pf-screen" onClick={reset}>
               {t.family.kinship.chooseOther}
             </button>

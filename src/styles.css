@@ -5,6 +5,8 @@
   --green: #175440;
   --paper: #faf9f5;
   --line: #dcded5;
+  /* Boundary of a field or button: at least 3:1 against the page and against white. */
+  --edge: #7a8780;
   --muted: #58665f;
   --serif: 'Source Serif 4 Variable', Georgia, serif;
   font:
@@ -20,6 +22,7 @@
   --green: #204d9e;
   --paper: #f9fbff;
   --line: #d4ddea;
+  --edge: #75849f;
   --muted: #465671;
   --serif: 'DM Sans Variable', Arial, sans-serif;
 }
@@ -65,9 +68,23 @@ a {
 a:hover {
   text-decoration-thickness: 2px;
 }
+/* Two-tone focus ring: the coloured line shows on light surfaces, the white gap on dark ones. */
 :focus-visible {
-  outline: 3px solid #cb8627;
-  outline-offset: 4px;
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 svg {
   vertical-align: middle;
@@ -87,6 +104,8 @@ h3 {
 }
 h1 {
   font-size: clamp(2rem, 4vw, 3rem);
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 h2 {
   font-size: clamp(1.6rem, 2.4vw, 2.1rem);
@@ -201,7 +220,7 @@ footer button,
   font-weight: 600;
   line-height: 1.35;
   background: white;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 9px;
   text-decoration: none;
   color: var(--green);
@@ -275,7 +294,7 @@ footer button,
   display: flex;
   align-items: center;
   gap: 13px;
-  border: 1px solid #c8cfc6;
+  border: 1px solid var(--edge);
   border-radius: 13px;
   background: white;
   padding: 7px 7px 7px 19px;
@@ -480,7 +499,7 @@ footer button,
   max-width: 480px;
   margin-top: 6px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 8px;
   background: white;
 }
@@ -557,6 +576,10 @@ footer span,
 footer button,
 .back {
   gap: 9px;
+}
+footer button {
+  min-height: 44px;
+  padding-inline: 10px;
 }
 @media (max-width: 1110px) {
   .mast .wrap {
@@ -1025,5 +1048,29 @@ fieldset.criteria {
   }
   .resultlist .compare {
     margin-left: 68px;
+  }
+}
+
+/* Windows High Contrast replaces background colours, so a selected item needs a mark that survives. */
+@media (forced-colors: active) {
+  .mast nav a.active,
+  .admin .ad-nav a.active,
+  .admin .ad-tabs [aria-pressed='true'],
+  .pf-switch [aria-pressed='true'],
+  .pf-tabs [aria-current],
+  .wk nav [aria-pressed='true'],
+  .wk nav [aria-current] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .pf-tabs a:not([aria-current]) {
+    border-bottom-color: Canvas;
+  }
+  .btn,
+  input,
+  select,
+  textarea {
+    border: 1px solid ButtonText;
   }
 }

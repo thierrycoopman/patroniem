@@ -34,20 +34,35 @@ type FieldProps = {
   hint?: string
   placeholder?: string
   list?: string
+  invalid?: boolean
 }
-export function Field({ label, value, onChange, required, rows, hint, placeholder, list }: FieldProps) {
+export function Field({
+  label,
+  value,
+  onChange,
+  required,
+  rows,
+  hint,
+  placeholder,
+  list,
+  invalid,
+}: FieldProps) {
   const id = useId()
   const shared = {
     id,
     value: value ?? '',
     required,
     placeholder,
+    'aria-invalid': invalid || undefined,
     'aria-describedby': hint ? id + '-hint' : undefined,
     onChange: (event: { target: { value: string } }) => onChange(event.target.value),
   }
   return (
     <div className="ad-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        {label}
+        {required && <span className="ad-required"> {t.common.required}</span>}
+      </label>
       {hint && <small id={id + '-hint'}>{hint}</small>}
       {rows ? <textarea rows={rows} {...shared} /> : <input list={list} {...shared} />}
     </div>
@@ -104,7 +119,7 @@ export function PeoplePicker({
     : []
   return (
     <div className="ad-picker">
-      <h4>{title}</h4>
+      <h3 className="ad-sub">{title}</h3>
       {hint && <small>{hint}</small>}
       {selected.map((id) => {
         const person = people.find((p) => p.id === id)
@@ -157,13 +172,17 @@ export function FormActions({
   busy,
   cancel,
   label = t.common.saveDraft,
+  error,
 }: {
   busy: boolean
   cancel: () => void
   label?: string
+  error?: string
 }) {
+  // The message sits in the save bar, which is always on screen, so it is seen where the button was pressed.
   return (
     <div className="ad-actions ad-sticky">
+      {error && <p role="alert">{error}</p>}
       <button className="btn primary" type="submit" disabled={busy}>
         {busy ? t.common.busy : label}
       </button>

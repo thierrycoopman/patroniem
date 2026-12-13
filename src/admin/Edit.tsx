@@ -2,7 +2,7 @@ import { articleFile, readArticle } from './articleFile'
 import { downloadText } from './config'
 import { Files, Related } from './Editorial'
 import { Picture } from './Picture'
-import { lazy, useEffect, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { LockKeyhole, Plus, Trash2 } from 'lucide-react'
 import { t } from '../locale/index.ts'
 import type { Person, Source, Story, Tree } from '../model'
@@ -76,8 +76,16 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
   const patchEvent = (index: number, change: Partial<Person['events'][number]>) => {
     patch({ events: person.events.map((event, i) => (i === index ? { ...event, ...change } : event)) })
   }
+  const form = useRef<HTMLFormElement>(null)
+  const nameless = !person.first.trim() && !person.last.trim()
+  const unnamed = nameless && error === t.admin.person.nameRequired
   async function submit() {
-    if (!person.first.trim() && !person.last.trim()) return setError(t.admin.person.nameRequired)
+    if (nameless) {
+      setError(t.admin.person.nameRequired)
+      // Take the reader to the field that needs attention.
+      requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus())
+      return
+    }
     if (person.status === 'living' && person.death) return setError(t.admin.person.livingWithDeath)
     if (person.partners.some((id) => children.includes(id) || person.parents.includes(id)))
       return setError(t.admin.person.partnerIsRelative)
@@ -100,6 +108,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
 
   return (
     <form
+      ref={form}
       className="ad-form"
       onSubmit={(event) => {
         event.preventDefault()
@@ -112,9 +121,15 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         <Field
           label={t.admin.person.firstNames}
           value={person.first}
+          invalid={unnamed}
           onChange={(first) => patch({ first })}
         />
-        <Field label={t.admin.person.lastName} value={person.last} onChange={(last) => patch({ last })} />
+        <Field
+          label={t.admin.person.lastName}
+          value={person.last}
+          invalid={unnamed}
+          onChange={(last) => patch({ last })}
+        />
         <label className="ad-field">
           {t.admin.person.sex}
           <select value={person.sex} onChange={(e) => patch({ sex: e.target.value as Person['sex'] })}>
@@ -322,9 +337,9 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           </p>
         )}
       </fieldset>
-      {error && <p role="alert">{error}</p>}
       <FormActions
         busy={busy}
+        error={error}
         cancel={() => {
           if (!dirty || confirm(t.common.discard)) cancel()
         }}

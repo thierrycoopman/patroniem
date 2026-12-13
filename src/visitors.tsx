@@ -238,7 +238,7 @@ function Results({ people, tree }: Props & { people: Person[] }) {
   return (
     <>
       <div className="section-title">
-        <h2>{t.site.results.people(people.length)}</h2>
+        <h2 aria-live="polite">{t.site.results.people(people.length)}</h2>
         {people.length > 1 && <small>{t.site.results.compareHint}</small>}
       </div>
       {chosen.length > 0 && (

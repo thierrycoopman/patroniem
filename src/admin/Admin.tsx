@@ -137,6 +137,7 @@ function Dashboard({ state }: Section) {
         ) : (
           <a className="btn" href="/" target="_blank" rel="noreferrer">
             <Eye size={18} /> {t.admin.shell.viewWebsite}
+            <span className="sr-only"> {t.common.newTab}</span>
           </a>
         )}
       </div>
@@ -329,6 +330,7 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
           </span>
           <a className="btn" href="/" target="_blank" rel="noreferrer">
             <Eye size={18} /> {t.admin.shell.viewWebsite}
+            <span className="sr-only"> {t.common.newTab}</span>
           </a>
         </div>
       </>
@@ -343,6 +345,7 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
           <p>{t.admin.publish.previewText(summary)}</p>
           <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">
             <Eye size={18} /> {t.common.preview}
+            <span className="sr-only"> {t.common.newTab}</span>
           </a>
         </li>
         <li>
@@ -365,10 +368,15 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
             <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />{' '}
             {t.admin.publish.confirmCheck}
           </label>
-          <button className="btn primary" onClick={activate} disabled={!checked || busy || !summary}>
+          <button
+            className="btn primary"
+            onClick={activate}
+            disabled={!checked || busy || !summary}
+            aria-describedby={checked ? undefined : 'ad-check-first'}
+          >
             <Send size={17} /> {busy ? t.common.busy : t.admin.publish.publishNow}
           </button>
-          {!checked && <small>{t.admin.publish.checkFirst}</small>}
+          {!checked && <small id="ad-check-first">{t.admin.publish.checkFirst}</small>}
         </li>
       </ol>
     </>
@@ -447,6 +455,7 @@ export default function Admin({
         >
           <BookOpenCheck size={18} />
           {t.admin.shell.helpForScreen}
+          <span className="sr-only"> {t.common.newTab}</span>
         </Link>
         <Link to="/beheer/publiceren" className="ad-status">
           {pending ? <Clock3 size={18} /> : <Check size={18} />}
@@ -498,6 +507,7 @@ export default function Admin({
                 rel="noopener noreferrer"
               >
                 {t.admin.shell.openArchive}
+                <span className="sr-only"> {t.common.newTab}</span>
               </a>
             </div>
           )}
@@ -542,6 +552,7 @@ export default function Admin({
                       rel="noopener noreferrer"
                     >
                       {t.admin.workshop.open}
+                      <span className="sr-only"> {t.common.newTab}</span>
                     </a>
                     <a className="btn" href="/api/werkplaats?download=1" download="Patroniem-werkplaats.html">
                       {t.admin.workshop.download}
