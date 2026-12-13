@@ -72,6 +72,12 @@ function Fan({ rows, generations, origin }: { rows: Ancestor[]; generations: num
           const characters = Array.from(label)
           const short = characters.length > limit ? characters.slice(0, limit - 1).join('') + '…' : label
           const dates = lifespan(person)
+          const shownDates = dates.length <= limit + 2 ? dates : ''
+          const position = formatNumber(number)
+          const visibleName = [position, short, shownDates].filter(Boolean).join(' ')
+          const accessibleName = [visibleName, short !== label && label, !shownDates && dates]
+            .filter(Boolean)
+            .join(' · ')
           const clip = scope + '-wedge-' + number
           return (
             <Link
@@ -80,7 +86,7 @@ function Fan({ rows, generations, origin }: { rows: Ancestor[]; generations: num
               onFocus={() => setSelected(number)}
               onMouseEnter={() => setSelected(number)}
               className={'pf-wedge pf-ring-' + generation + (number === focus.number ? ' pf-active' : '')}
-              aria-label={formatNumber(number) + '. ' + [label, dates].filter(Boolean).join(' · ')}
+              aria-label={accessibleName}
             >
               <title>{[formatNumber(number), label, dates].filter(Boolean).join(' · ')}</title>
               <path d={arc} />
@@ -95,13 +101,13 @@ function Fan({ rows, generations, origin }: { rows: Ancestor[]; generations: num
                   textAnchor="middle"
                 >
                   <tspan x="0" dy={outerRing ? '-12' : '-17'}>
-                    {formatNumber(number)}
-                  </tspan>
+                    {position}
+                  </tspan>{' '}
                   <tspan x="0" dy={outerRing ? '18' : '22'} fontWeight="600">
                     {short}
-                  </tspan>
+                  </tspan>{' '}
                   <tspan x="0" dy={outerRing ? '16' : '20'}>
-                    {dates.length <= limit + 2 ? dates : ''}
+                    {shownDates}
                   </tspan>
                 </text>
               </g>

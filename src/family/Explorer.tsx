@@ -38,6 +38,7 @@ export function BranchExplorer({
     () => settings.mobile === 'list' && window.matchMedia('(max-width: 700px)').matches,
   )
   const [zoom, setZoom] = useState(1)
+  const zoomPercent = formatNumber(Math.round(zoom * 100)) + '%'
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [limits, setLimits] = useState<Record<string, number>>({})
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -288,9 +289,9 @@ export function BranchExplorer({
                   type="button"
                   className="pf-action"
                   onClick={() => changeZoom(1)}
-                  aria-label={charts.resetZoom}
+                  aria-label={zoomPercent + ' · ' + charts.resetZoom}
                 >
-                  {formatNumber(Math.round(zoom * 100))}%
+                  {zoomPercent}
                 </button>
                 <button
                   type="button"

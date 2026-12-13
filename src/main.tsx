@@ -1,4 +1,5 @@
-import { Appearance, readThemePreference } from './ui/Appearance'
+import { Appearance } from './ui/Appearance'
+import { readThemePreference } from './ui/preferences'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { usePageTitle } from './ui/PageTitle'
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useRef, useState } from 'react'

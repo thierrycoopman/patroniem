@@ -5,6 +5,10 @@ import textFont from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-norm
 import './styles.css'
 import { workshop } from './locales/nl/workshop'
 import Workshop from './workshop/Workshop'
+import { readSizePreference, readThemePreference } from './ui/preferences'
+
+document.documentElement.dataset.theme = readThemePreference() || 'linde'
+document.documentElement.dataset.textSize = readSizePreference()
 createRoot(document.getElementById('root')!).render(
   <div className="shell">
     <style>{`

@@ -2,33 +2,9 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { ALargeSmall, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { visitor } from '../locales/nl/visitor'
-import type { Theme } from '../model'
+import { readSizePreference, type PreferredTheme, type TextSize } from './preferences'
 
-type Size = 'normal' | 'large' | 'extra-large'
-type PreferredTheme = Theme | ''
-
-export function readThemePreference(): PreferredTheme {
-  try {
-    const value = localStorage.getItem('thema')
-    if (value === 'linde' || value === 'inkt') return value
-  } catch {
-    // A blocked browser preference store leaves the site setting in effect.
-  }
-  return ''
-}
-
-function readSizePreference(): Size {
-  try {
-    const value = localStorage.getItem('lettergrootte')
-    if (value === 'large' || value === '20') return 'large'
-    if (value === 'extra-large' || value === '23') return 'extra-large'
-  } catch {
-    // Use the default size when browser preferences are unavailable.
-  }
-  return 'normal'
-}
-
-const sizes: ReadonlyArray<[Size, string]> = [
+const sizes: ReadonlyArray<[TextSize, string]> = [
   ['normal', visitor.normalSize],
   ['large', visitor.largeSize],
   ['extra-large', visitor.extraLargeSize],

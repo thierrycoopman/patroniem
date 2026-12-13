@@ -1,6 +1,14 @@
 # Patroniem experience specification
 
-Design proposal for the visitor site and private workshop. All examples are fictional. Use the same family in the prototype, browser tests and usability sessions so a design change can be evaluated against the same tasks.
+All examples are fictional. Use the same family in browser tests and usability sessions so design changes can be evaluated against the same tasks.
+
+## Current preview
+
+Visitors can search by name, period, place and immediate family, compare two results, and follow profiles, household links and source records. Ancestor and descendant diagrams share a list mode. The explorer also provides a pedigree, fan chart and a bounded relationship path. The current public tree loads once and uses indexed search and relationships in the browser.
+
+The administration site includes a Dutch guide, guarded editing, a saved-draft preview, publication history and explicit withdrawal. Editors can prepare drafts and tighten visibility. Administrators publish, restore versions and backups, and access the optional private archive. The offline workshop includes inspection, comparison, merge and split, branch extraction, conversion and a short undo history. Its Research view can follow timeline anchors and print.
+
+The remaining sections describe the target workflows and acceptance exercises. Durable import queues, a side-by-side evidence reader, competing assertions, and the participant studies below are design work for later releases. [Roadmap](../roadmap.md)
 
 ## What stays in view
 
@@ -54,7 +62,7 @@ Lead with **Verder werken** when there is a saved task. Otherwise ask **Wat wilt
 | Familietak opslaan             | A separate file of selected relatives and supporting records             | “Wie wilt u meenemen?”                  |
 | Bestand omzetten               | A new file with a format and loss report                                 | “Met welk programma wilt u dit openen?” |
 
-Editors can prepare changes and request review. Only authorised administrators may download private exports, change publication restrictions or publish. Explain these limits at the start of the task. Keep diagnostic codes, raw tags and record numbers under **Technische details**. Give each issue a plain-language explanation, affected record and next action.
+Editors can prepare changes, withdraw content and request review. Administrators approve disclosures, restore drafts, export the private archive and publish. Explain these limits at the start of the task. Keep diagnostic codes, raw tags and record numbers under **Technische details**. Give each issue a plain-language explanation, affected record and next action.
 
 ### One decision at a time
 
@@ -86,9 +94,9 @@ For merging, first compare parents, partners, children, places, events and sourc
 
 Generate constraints and defaults from the versioned schema. Let the presentation layer define groups, examples, field order and previews. Display schema errors beside fields and in a linked summary. On a failed manual import, retain the previous working configuration. Offer the exact YAML path and line to advanced users. Preview desktop and phone layouts with public-safe data. Show a short change summary before activation and allow rollback by revision. A site setting cannot override record privacy.
 
-## Component contracts
+## Target component contracts
 
-Build on shadcn primitives with semantic tokens. Keep the family-specific behaviours in reusable components. The examples below define design boundaries for implementation.
+Use accessible primitives and semantic tokens. Keep the family-specific behaviours in reusable components. The examples below define design boundaries for implementation.
 
 | Component      | Receives                                                                  | Emits and guarantees                                                                        |
 | -------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -104,7 +112,7 @@ Use native headings, lists, forms and tables for their intended meanings. Reserv
 
 ## Acceptance before visual sign-off
 
-- Start with 18–20 px body text, readable line lengths, tabular numerals for years and at least 44 × 44 CSS px action targets. Give dates and surnames enough contrast to scan. Use a restrained serif for names, a humanist sans for controls and a single emphasis colour for the selected lineage. Avoid a separate bordered card around every fact.
+- Use the preview’s 18 px base size at a 16 px browser default, with readable line lengths, tabular numerals for years and at least 44 × 44 CSS px action targets. Give dates and surnames enough contrast to scan. Use a restrained serif for names, a humanist sans for controls and a single emphasis colour for the selected lineage. Avoid a separate bordered card around every fact.
 - Target WCAG 2.2 AA. Test at 320 CSS px, 200% zoom, 400% browser zoom on a 1280 px viewport, increased text spacing, reduced motion and forced colours. Ensure focus remains visible beneath sticky controls. Provide full keyboard, VoiceOver and NVDA journeys. Announce stage changes and saved decisions without announcing every parsed record. [WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [W3C guidance for older users](https://www.w3.org/WAI/older-users/)
 - Test a long surname, two namesakes, missing dates, a disputed birthplace, a repeated ancestor, a witness, a restricted child, three partnerships, 18 children and a deep branch. Check that the diagram, list, public search, print and preview disclose the same permitted facts. Repeat with long translated labels.
 - Observe at least five older Dutch-speaking visitors. Four of five should independently find the intended Marie, trace her maternal branch, cite the source and return to the original search result. Record misclicks, lost context, requests for help and the words participants use.

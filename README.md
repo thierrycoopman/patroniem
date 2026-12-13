@@ -33,6 +33,8 @@ npm run build
 npm start
 ```
 
+The local Node adapter is for preview. Cloudflare Pages with Access is the supported production deployment. [Hosting runbook](docs/architecture/hosting.md)
+
 Open [the family website](http://127.0.0.1:4173/) or go straight to [an interactive tree](http://127.0.0.1:4173/stamboom/marie). The sample family is fictional and the period illustrations are AI-generated.
 
 The current interface and [administrator guide](http://127.0.0.1:4173/beheer/handleiding) are in Dutch. Open [Beheer](http://127.0.0.1:4173/beheer) and choose **Lokaal beheer openen** to try the editor. **Uitleg bij dit scherm** opens instructions for the task at hand.
@@ -57,6 +59,8 @@ For command-line usage, run `npm run gedcom -- --help`. See the [format referenc
 | **Mediabibliotheek** | Organise photographs, scans and PDFs into collections. Check captions, rights and details about living people on every page.                                         |
 | **Reservekopie**     | Download a private, unencrypted archive of the saved draft. Store it securely and keep independent backups of the database and original files.                       |
 
+Editors prepare drafts and can tighten privacy restrictions. Administrators publish and restore revisions. Approving material updates the draft, and **Meteen offline halen** removes an existing publication and its affected media immediately. [Publication and configuration](docs/architecture/configuration.md#publication-and-withdrawal)
+
 The editor uses the same [configuration model](docs/architecture/configuration.md) as the [example site](examples/site/site.yaml) and [import profile](examples/site/import.yaml). See the [site schema](schemas/site.v1.schema.json) for supported settings.
 
 ## Development
@@ -72,14 +76,24 @@ Use `npm run dev` for live editing. The local server stores its database in `.lo
 | [Cloudflare adapter](functions/api)              | Pages Functions, D1 and R2                                                                |
 | [Schemas](schemas) and [examples](examples/site) | Portable configuration and article formats                                                |
 
-Run the following checks before submitting changes. The example validator requires [uv](https://docs.astral.sh/uv/).
+From a clean checkout, install dependencies and Chromium, then run the checks. The example validator requires [uv](https://docs.astral.sh/uv/).
 
 ```sh
+npm ci
+npx playwright install chromium
+npm run format:check
+npm run lint
 npm run check
 npm test
 npm run build
 uv run scripts/check-examples.py
+npm run test:e2e
+node scripts/bench-50k.ts
+npm audit --audit-level=high
+git diff --check
 ```
+
+Playwright uses the built site and fictional data. CI installs Chromium with its system dependencies. The release rehearsal repeats the browser suite with `npm run test:e2e -- --repeat-each=2`.
 
 The [roadmap](docs/roadmap.md) distinguishes planned work from the current preview. Design notes cover the [visitor and editor experience](docs/design/experience.md), [themes](docs/design/themes.md) and [GEDCOM architecture](docs/architecture/gedcom.md).
 

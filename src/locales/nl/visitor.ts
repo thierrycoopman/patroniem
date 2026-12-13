@@ -151,6 +151,8 @@ export const family = {
   sourceCount: (count: number) => `${formatNumber(count)} ${plural(count, 'bron', 'bronnen')}`,
 }
 
+const recenter = 'Start hier'
+
 export const charts = {
   start: 'Vertrekpunt',
   parents: 'Ouders',
@@ -166,8 +168,8 @@ export const charts = {
   repeated: 'Ook in deze tak',
   toggle: (open: boolean, relatives: string, name: string) =>
     `${open ? 'Verberg' : 'Toon'} ${relatives.toLocaleLowerCase('nl')} van ${name}`,
-  recenter: 'Start hier',
-  recenterLabel: (name: string) => `Maak ${name} het vertrekpunt`,
+  recenter,
+  recenterLabel: (name: string) => recenter + ' bij ' + name,
   ancestors: 'Voorouders',
   descendants: 'Nakomelingen',
   pedigree: 'Kwartierstaat',

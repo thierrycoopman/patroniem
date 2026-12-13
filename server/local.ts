@@ -231,7 +231,7 @@ async function writeResponse(response: Response, req: IncomingMessage, res: Serv
   await pipeline(Readable.fromWeb(response.body as NodeReadableStream<Uint8Array>), res)
 }
 
-export async function createLocalHandler() {
+export async function createLocalHandler(fixtures: { archive?: Pick<Sql, 'first' | 'all'> } = {}) {
   const test = process.env.PATRONIEM_TEST === '1'
   if (!test) mkdirSync('.local', { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(test ? ':memory:' : '.local/preview.sqlite')
@@ -269,6 +269,7 @@ export async function createLocalHandler() {
                   store,
                   storage,
                   inbox,
+                  archive: test ? fixtures.archive : undefined,
                   workshop: async () => readFileSync('build/werkplaats.html', 'utf8'),
                 })
               : staticFile(request, root)
