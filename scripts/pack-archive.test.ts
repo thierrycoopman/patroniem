@@ -31,6 +31,16 @@ function temporary(t: TestContext) {
   return directory
 }
 
+function readPrivateArchive(path: string) {
+  const descriptor = openSync(path, 'r')
+  try {
+    assert.equal(fstatSync(descriptor).mode & 0o077, 0)
+    return readFileSync(descriptor, 'utf8')
+  } finally {
+    closeSync(descriptor)
+  }
+}
+
 test('packages exact fictional bytes into D1-sized parts and can retry a partial import', (t) => {
   const directory = temporary(t)
   const input = join(directory, 'example.ged')
@@ -44,14 +54,7 @@ test('packages exact fictional bytes into D1-sized parts and can retry a partial
   writeFileSync(input, original)
   const result = invocation(input, output)
   assert.equal(result.status, 0, result.stderr)
-  const descriptor = openSync(output, 'r')
-  let sql: string
-  try {
-    assert.equal(fstatSync(descriptor).mode & 0o077, 0)
-    sql = readFileSync(descriptor, 'utf8')
-  } finally {
-    closeSync(descriptor)
-  }
+  const sql = readPrivateArchive(output)
   assert.ok(sql.trimEnd().split('\n').at(-1)?.startsWith('INSERT INTO archive_manifest'))
   assert.ok(sql.split('\n').every((line) => Buffer.byteLength(line) <= 100_000))
   assert.ok(!result.stdout.includes(digest))
@@ -88,7 +91,7 @@ test('packages exact fictional bytes into D1-sized parts and can retry a partial
   assert.equal(db.prepare('SELECT created FROM archive_manifest').get()?.created, '2020-01-01T00:00:00.000Z')
   assert.deepEqual(db.prepare('SELECT part, payload FROM archive_chunks ORDER BY part').all(), parts)
   assert.equal(invocation(input, output).status, 1)
-  assert.equal(readFileSync(output, 'utf8'), sql)
+  assert.equal(readPrivateArchive(output), sql)
   assert.deepEqual(readFileSync(input), original)
 })
 
