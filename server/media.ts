@@ -1,9 +1,14 @@
-import type { Store } from './api.ts'
-import { project } from './publication.ts'
+import { serverText } from './nl.ts'
+import { sha256Hex } from '../src/shared/hash.ts'
+import { safeMediaKey } from '../src/shared/urls.ts'
+import { errorResponse, methodNotAllowed, privateHeaders, readBody, reply } from './http.ts'
 
 export interface MediaStore {
   get(key: string): Promise<Uint8Array | ReadableStream | null>
-  put(key: string, bytes: Uint8Array): Promise<void>
+  put(key: string, bytes: Uint8Array<ArrayBuffer>): Promise<void>
+}
+interface PublicMedia {
+  isPublicMedia(key: string): Promise<boolean>
 }
 const formats = {
   jpg: 'image/jpeg',
@@ -11,67 +16,87 @@ const formats = {
   webp: 'image/webp',
   pdf: 'application/pdf',
 }
+
 export function extension(bytes: Uint8Array) {
-  const head = String.fromCharCode(...bytes.slice(0, 12))
-  if (head.startsWith('%PDF-')) return 'pdf'
-  if (head.startsWith('\xff\xd8\xff')) return 'jpg'
-  if (head.startsWith('\x89PNG\r\n\x1a\n')) return 'png'
-  if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') return 'webp'
+  const head = String.fromCharCode(...bytes.subarray(0, 16))
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (bytes.length >= 16 && /^%PDF-(?:1\.[0-7]|2\.0)[\r\n]/.test(head)) {
+    const tail = String.fromCharCode(...bytes.subarray(-1024))
+    if (/%%EOF[\t\n\f\r ]*$/.test(tail)) return 'pdf'
+  }
+  if (
+    bytes.length >= 12 &&
+    head.startsWith('\xff\xd8\xff') &&
+    bytes[3] >= 0xc0 &&
+    bytes[3] <= 0xfe &&
+    data.getUint16(4) >= 2 &&
+    data.getUint16(4) + 6 <= bytes.length &&
+    data.getUint16(bytes.length - 2) === 0xffd9
+  )
+    return 'jpg'
+  if (
+    bytes.length >= 45 &&
+    head.startsWith('\x89PNG\r\n\x1a\n\0\0\0\rIHDR') &&
+    data.getUint32(16) > 0 &&
+    data.getUint32(20) > 0 &&
+    data.getUint32(bytes.length - 12) === 0 &&
+    data.getUint32(bytes.length - 8) === 0x49454e44
+  )
+    return 'png'
+  if (bytes.length >= 22 && head.startsWith('RIFF') && /^WEBPVP8[ LX]/.test(head.slice(8))) {
+    const chunk = data.getUint32(16, true)
+    const minChunk = head[15] === 'L' ? 5 : 10
+    if (
+      data.getUint32(4, true) === bytes.length - 8 &&
+      chunk >= minChunk &&
+      20 + chunk + (chunk % 2) <= bytes.length
+    )
+      return 'webp'
+  }
 }
-export async function media(request: Request, store: Store, admin: boolean, storage?: MediaStore) {
-  const headers = new Headers({
-    'Cache-Control': 'private, no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'none'; sandbox",
-    'Cross-Origin-Resource-Policy': 'same-origin',
-  })
-  const fail = (status = 404, message = 'Bestand niet beschikbaar.') =>
-    new Response(message, { status, headers })
-  const key = new URL(request.url).pathname.slice('/api/media/'.length)
-  if (!storage) return fail(503, 'De mediabibliotheek is nog niet aangesloten.')
-  if (request.method === 'POST' && !key) {
-    if (!admin) return fail(401)
-    const limit = 25 * 1024 * 1024
-    if (!request.body || Number(request.headers.get('content-length')) > limit)
-      return fail(413, 'Kies een bestand tot 25 MB.')
-    const reader = request.body.getReader()
-    const chunks: Uint8Array[] = []
-    let size = 0
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      size += value.length
-      if (size > limit) {
-        await reader.cancel()
-        return fail(413, 'Kies een bestand tot 25 MB.')
-      }
-      chunks.push(value)
-    }
-    const bytes = new Uint8Array(size)
-    let offset = 0
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset)
-      offset += chunk.length
+
+export async function media(
+  request: Request,
+  store: PublicMedia,
+  authenticated: boolean,
+  storage?: MediaStore,
+) {
+  const path = new URL(request.url).pathname
+  const upload = path === '/api/media/' || path === '/api/media'
+  const headers = {
+    ...privateHeaders,
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
+  }
+  const fail = (status = 404, message = serverText.unavailableMedia) => reply(status, message, headers)
+  if (upload ? request.method !== 'POST' : request.method !== 'GET' && request.method !== 'HEAD')
+    return methodNotAllowed(upload ? ['POST'] : ['GET', 'HEAD'])
+  if (upload && !authenticated) return fail(401)
+  const key = upload ? undefined : safeMediaKey(path)
+  if (!upload && !key) return fail()
+  if (!storage) return fail(503, serverText.noMediaBinding)
+  if (!key) {
+    let bytes: Uint8Array<ArrayBuffer>
+    try {
+      bytes = await readBody(request, 25 * 1024 * 1024)
+    } catch (error) {
+      return errorResponse(error)
     }
     const ext = extension(bytes)
-    if (!ext) return fail(415, 'Kies een JPG-, PNG-, WebP- of PDF-bestand.')
-    const digest = await crypto.subtle.digest('SHA-256', bytes)
-    const id = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('') + '.' + ext
+    if (!ext) return fail(415, serverText.mediaFormat)
+    const id = (await sha256Hex(bytes)) + '.' + ext
     await storage.put(id, bytes)
     return Response.json({ id }, { headers })
   }
-  if (request.method !== 'GET' || !/^[a-f0-9]{64}\.(jpg|webp|png|pdf)$/.test(key)) return fail()
-  if (!admin) {
-    const last = await store.read()
-    if (!last) return fail()
-    const live = last.live === last.id ? last : await store.read(last.live)
-    if (!live || !project(live.data, last.data).sources.some((s) => s.files?.some((f) => f.view === key)))
-      return fail()
-  }
+  if (!authenticated && !(await store.isPublicMedia(key))) return fail()
   const bytes = await storage.get(key)
   if (!bytes) return fail()
-  const ext = key.split('.')[1] as keyof typeof formats
-  headers.set('Content-Type', formats[ext])
-  if (ext === 'pdf') headers.set('Content-Disposition', 'attachment; filename="document.pdf"')
-  return new Response(bytes as BodyInit, { headers })
+  const ext = key.slice(key.lastIndexOf('.') + 1) as keyof typeof formats
+  const responseHeaders = new Headers(headers)
+  responseHeaders.set('Content-Type', formats[ext])
+  if (ext === 'pdf') responseHeaders.set('Content-Disposition', 'attachment; filename="document.pdf"')
+  if (request.method === 'HEAD') {
+    if (bytes instanceof ReadableStream) await bytes.cancel()
+    return new Response(null, { headers: responseHeaders })
+  }
+  return new Response(bytes as BodyInit, { headers: responseHeaders })
 }

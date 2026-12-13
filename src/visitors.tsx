@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { indexTree } from './family/graph'
+import { indexTree, type Graph } from './family/graph'
 import { BranchExplorer } from './family/Explorer'
 import './family/family.css'
 import { blocks } from './blocks'
@@ -190,7 +190,17 @@ function Results({ people, tree }: Props & { people: Person[] }) {
     Math.max(1, Math.floor(Number(params.get('pagina')) || 1)),
   )
   const [picked, setPicked] = useState<string[]>([])
-  const chosen = tree.people.filter((p) => picked.includes(p.id))
+  const byId = useMemo(() => new Map(tree.people.map((p) => [p.id, p])), [tree.people])
+  const chosen = picked.flatMap((id) => {
+    const person = byId.get(id)
+    return person ? [person] : []
+  })
+  const names = (ids: string[]) =>
+    ids
+      .map((id) => byId.get(id))
+      .filter((p) => p !== undefined)
+      .map(fullName)
+      .join(', ')
   function go(to: number) {
     params.set('pagina', String(to))
     setParams(params)
@@ -221,8 +231,8 @@ function Results({ people, tree }: Props & { people: Person[] }) {
               <p>
                 {p.death} · {p.deathPlace}
               </p>
-              <p>Ouders: {related(tree.people, p.parents) || 'onbekend'}</p>
-              <p>Partner: {related(tree.people, p.partners) || 'onbekend'}</p>
+              <p>Ouders: {names(p.parents) || 'onbekend'}</p>
+              <p>Partner: {names(p.partners) || 'onbekend'}</p>
               <button className="btn" onClick={() => setPicked(picked.filter((id) => id !== p.id))}>
                 Verwijderen
               </button>
@@ -240,9 +250,7 @@ function Results({ people, tree }: Props & { people: Person[] }) {
                 <small>{lifespan(p)}</small>
               </div>
               <span>{p.birthPlace}</span>
-              <span>
-                {p.partners.length ? 'Partner van ' + related(tree.people, p.partners) : p.occupation}
-              </span>
+              <span>{p.partners.length ? 'Partner van ' + names(p.partners) : p.occupation}</span>
             </Link>
             <input
               type="checkbox"
@@ -270,7 +278,7 @@ function Results({ people, tree }: Props & { people: Person[] }) {
     </>
   )
 }
-export function Search({ tree }: Props) {
+export function Search({ tree, workspace }: Props & { workspace?: Graph }) {
   const [params] = useSearchParams()
   const query = searchText(params.get('q') || '')
   const period = query.match(/\b(\d{4})(?:\s*[-–]\s*(\d{4}))?\b/)
@@ -281,24 +289,31 @@ export function Search({ tree }: Props) {
   const near = Number(params.get('jaar'))
   const relative = searchText(params.get('familie') || '')
   const place = searchText(params.get('plaats') || '')
-  const byId = new Map(tree.people.map((p) => [p.id, fullName(p)]))
-  const results = tree.people.filter((p) => {
-    const location = searchText(
-      p.birthPlace + ' ' + p.deathPlace + ' ' + p.events.map((e) => e.place).join(' '),
-    )
-    const text = searchText([p.id, fullName(p), ...(p.aliases || []), location].join(' '))
-    const first = Number(year(p.birth)),
-      last = Number(year(p.death))
-    return (
-      words.every((w) => text.includes(w)) &&
-      location.includes(place) &&
-      (!near || Math.abs(first - near) <= 5) &&
-      (!period ||
-        ((first || last) <= Number(period[2] || period[1]) && (last || first) >= Number(period[1]))) &&
-      (!relative ||
-        searchText([...p.partners, ...p.parents].map((id) => byId.get(id)).join(' ')).includes(relative))
-    )
-  })
+  const graph = useMemo(() => workspace ?? indexTree(tree), [tree, workspace])
+  const results: Person[] = []
+  for (const {
+    person,
+    text,
+    places,
+    relatives,
+    birthYear: first,
+    deathYear: last,
+  } of graph.searchIndex.values()) {
+    if (!words.every((word) => text.includes(word)) || !places.includes(place)) continue
+    if (near && (first === undefined || Math.abs(first - near) > 5)) continue
+    if (period) {
+      const start = first ?? last
+      const end = last ?? first
+      if (
+        start === undefined ||
+        end === undefined ||
+        start > Number(period[2] || period[1]) ||
+        end < Number(period[1])
+      )
+        continue
+    }
+    if (!relative || relatives.includes(relative)) results.push(person)
+  }
   return (
     <section className="directory">
       <h1>Personen zoeken</h1>

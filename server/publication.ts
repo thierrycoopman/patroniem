@@ -1,95 +1,285 @@
-import type { Tree, Person } from '../src/model.ts'
+import { personTypes } from '../src/blocks.ts'
+import type { Block, Person, Site, Source, Story, Tree } from '../src/model.ts'
+import { isValidMediaKey, safeImageUrl, safeMediaKey } from '../src/shared/urls.ts'
 
-function visible(person: Person) {
-  return person.status === 'deceased' && person.private === false
+const visible = (person: Person) =>
+  person.status === 'deceased' && person.private === false && person.withdrawn !== true
+const mediaUrl = (key: string) => '/api/media/' + key
+
+function recordsById<T extends { id: string }>(records: T[]) {
+  return new Map(records.map((record) => [record.id, record]))
 }
 
-// A restriction in the current draft applies even while an older version is live.
+function sourceImages(source: Source) {
+  return [
+    safeImageUrl(source.image),
+    ...(source.files ?? []).flatMap(({ view, original }) => [
+      isValidMediaKey(view) ? mediaUrl(view) : undefined,
+      isValidMediaKey(original) ? mediaUrl(original) : undefined,
+    ]),
+  ]
+}
+
+function survivingPages(pages: Site['pages'], allowed: (block: Block) => boolean) {
+  const links = new Map<string, string[]>()
+  const keep = new Set<string>()
+  const pending: string[] = []
+  for (const { id, blocks } of pages) {
+    if (blocks.some((block) => block.type !== 'page' && allowed(block))) pending.push(id)
+    for (const block of blocks) {
+      if (block.type !== 'page') continue
+      const parents = links.get(block.ref)
+      if (parents) parents.push(id)
+      else links.set(block.ref, [id])
+    }
+  }
+  for (let cursor = 0; cursor < pending.length; cursor++) {
+    const id = pending[cursor]
+    if (keep.has(id)) continue
+    keep.add(id)
+    for (const parent of links.get(id) ?? []) pending.push(parent)
+  }
+  return keep
+}
+
+const generalBlocks = new Set([
+  'text',
+  'quote',
+  'branches',
+  'statistics',
+  'latest',
+  'search',
+  'places',
+  'names',
+])
+const navigation = new Set([
+  'home',
+  'branches',
+  'people',
+  'places',
+  'page',
+  'collections',
+  'search',
+  'statistics',
+])
+
+// The live revision supplies content. The draft can withdraw permission to display it.
 export function project(tree: Tree, current: Tree = tree): Tree {
-  const permitted = new Set(current.people.filter(visible).map((p) => p.id))
-  const people = tree.people.filter((p) => visible(p) && permitted.has(p.id))
-  const ids = new Set(people.map((p) => p.id))
-  const approvedSources = new Set(
-    current.sources
-      .filter((s) => s.approved && s.participants.every((x) => ids.has(x.personId)))
-      .map((s) => s.id),
-  )
-  const sources = tree.sources.filter(
-    (s) => s.approved && approvedSources.has(s.id) && s.participants.every((x) => ids.has(x.personId)),
-  )
-  const currentSources = new Map(current.sources.map((s) => [s.id, s]))
-  const publicSources = sources.map((s) => {
-    const files = s.files
-      ?.filter((f) => currentSources.get(s.id)?.files?.some((v) => v.view === f.view))
-      .map(({ view, caption }) => ({ view, caption }))
-    const cover = files?.find((f) => f.view.endsWith('.webp'))
-    return { ...s, files, image: cover ? '/api/media/' + cover.view : s.image }
+  const currentPeople = recordsById(current.people)
+  const people = tree.people.filter((entry) => {
+    const draft = currentPeople.get(entry.id)
+    return visible(entry) && draft !== undefined && visible(draft)
   })
-  const sourceIds = new Set(sources.map((s) => s.id))
-  const approvedStories = new Set(
-    current.stories.filter((s) => s.approved && s.people.every((id) => ids.has(id))).map((s) => s.id),
-  )
-  const stories = tree.stories.filter(
-    (s) => s.approved && approvedStories.has(s.id) && s.people.every((id) => ids.has(id)),
-  )
-  const storyIds = new Set(stories.map((s) => s.id))
-  function allowed(block: { type: string; ref: string }) {
-    if (block.type === 'story') return storyIds.has(block.ref)
-    if (block.type === 'source') return sourceIds.has(block.ref)
-    if (['person', 'family', 'tree', 'timeline', 'kinship'].includes(block.type)) return ids.has(block.ref)
-    return [
-      'collection',
-      'text',
-      'quote',
-      'branches',
-      'statistics',
-      'latest',
-      'search',
-      'places',
-      'names',
-      'branch',
-      'page',
-    ].includes(block.type)
+  const ids = new Set(people.map(({ id }) => id))
+  const blockedSources = new Set<string>()
+  const blockedImages = new Set<string>()
+  const hideImage = (image: string | undefined) => {
+    if (image) blockedImages.add(image)
   }
-  const site = {
-    ...tree.site,
-    highlights: tree.site.highlights?.filter(allowed),
-    branches: tree.site.branches?.map(({ root, ...branch }) => ({
-      ...branch,
-      root: root && ids.has(root) ? root : undefined,
-    })),
-    pages: tree.site.pages.map((page) => ({
-      ...page,
-      blocks: page.blocks.filter(allowed),
-    })),
+  for (const group of [tree.people, current.people]) {
+    for (const person of group) {
+      if (ids.has(person.id)) continue
+      hideImage(safeImageUrl(person.photo))
+      for (const event of person.events) if (event.sourceId) blockedSources.add(event.sourceId)
+    }
   }
+  for (const person of people) {
+    const draft = currentPeople.get(person.id)!
+    if (person.photo !== draft.photo) hideImage(safeImageUrl(person.photo))
+  }
+
+  const currentSources = recordsById(current.sources)
+  const sourceRestricted = (source: Source) =>
+    source.withdrawn === true ||
+    blockedSources.has(source.id) ||
+    !source.participants.every(({ personId }) => ids.has(personId))
+  for (const source of current.sources) {
+    if (sourceRestricted(source)) sourceImages(source).forEach(hideImage)
+  }
+  for (const source of tree.sources) {
+    const draft = currentSources.get(source.id)
+    if (!draft || sourceRestricted(source) || sourceRestricted(draft)) {
+      blockedSources.add(source.id)
+      sourceImages(source).forEach(hideImage)
+      continue
+    }
+
+    const views = new Set(draft.files?.map(({ view }) => view))
+    if (source.image !== draft.image) hideImage(safeImageUrl(source.image))
+    for (const { view } of source.files ?? [])
+      if (isValidMediaKey(view) && !views.has(view)) hideImage(mediaUrl(view))
+  }
+  // An original can double as its own published view, such as a PDF.
+  for (const group of [tree.sources, current.sources]) {
+    for (const source of group) {
+      for (const { original, view } of source.files ?? [])
+        if (original !== view && isValidMediaKey(original)) hideImage(mediaUrl(original))
+    }
+  }
+
+  const currentStories = recordsById(current.stories)
+  const storyRestricted = (story: Story) =>
+    story.withdrawn === true || !story.people.every((id) => ids.has(id))
+  for (const story of current.stories) if (storyRestricted(story)) hideImage(safeImageUrl(story.image))
+  const stories = tree.stories.filter((story) => {
+    const draft = currentStories.get(story.id)
+    const restricted = !draft || storyRestricted(story) || storyRestricted(draft)
+    if (restricted || story.image !== draft.image) hideImage(safeImageUrl(story.image))
+    return !restricted && story.approved
+  })
+
+  function allowedImage(image: string | undefined) {
+    const url = safeImageUrl(image)
+    return url && !blockedImages.has(url) ? url : undefined
+  }
+
+  const branchMembers = new Set(people.flatMap(({ branches }) => branches ?? []))
+  const branches = tree.site.branches
+    ?.filter(({ id }) => branchMembers.has(id))
+    .map((branch) => ({
+      id: branch.id,
+      title: branch.title,
+      place: branch.place,
+      description: branch.description,
+      root: branch.root && ids.has(branch.root) ? branch.root : undefined,
+    }))
+  const branchIds = new Set(branches?.map(({ id }) => id))
+  const collections = tree.site.collections.map(({ id, title, layout }) => ({ id, title, layout }))
+  const collectionIds = new Set(collections.map(({ id }) => id))
+  const sources = tree.sources
+    .filter((source) => source.approved && !blockedSources.has(source.id))
+    .map((source): Source => {
+      const currentViews = new Set(currentSources.get(source.id)?.files?.map(({ view }) => view))
+      const files = source.files
+        ?.filter(
+          ({ view }) => isValidMediaKey(view) && currentViews.has(view) && !blockedImages.has(mediaUrl(view)),
+        )
+        .map(({ view, caption }) => ({ view, caption }))
+      const cover = files?.find(({ view }) => !view.endsWith('.pdf'))
+      return {
+        id: source.id,
+        title: source.title,
+        date: source.date,
+        place: source.place,
+        citation: source.citation,
+        text: source.text,
+        participants: source.participants.map(({ personId, role }) => ({ personId, role })),
+        approved: true,
+        collectionId:
+          source.collectionId && collectionIds.has(source.collectionId) ? source.collectionId : undefined,
+        files,
+        image: cover ? mediaUrl(cover.view) : source.files?.length ? undefined : allowedImage(source.image),
+      }
+    })
+  const sourceIds = new Set(sources.map(({ id }) => id))
+  const storyIds = new Set(stories.map(({ id }) => id))
+  const blockTargets = new Map<string, Set<string>>([
+    ['story', storyIds],
+    ['source', sourceIds],
+    ['collection', collectionIds],
+    ['branch', branchIds],
+    ...personTypes.map((type) => [type, ids] as const),
+  ])
+  const nonPageAllowed = ({ type, ref }: Block) => blockTargets.get(type)?.has(ref) ?? generalBlocks.has(type)
+  const pageIds = survivingPages(tree.site.pages, nonPageAllowed)
+  const keepBlocks = (blocks: Block[]) =>
+    blocks
+      .filter((block) => (block.type === 'page' ? pageIds.has(block.ref) : nonPageAllowed(block)))
+      .map(({ type, ref }) => ({ type, ref }))
+
+  const site = tree.site
+  const showPortraits = site.charts.showPortraits === true && current.site.charts.showPortraits === true
   return {
-    site,
-    sources: publicSources,
-    stories: stories.map((s) => ({
-      ...s,
-      relatedSources: s.relatedSources?.filter((id) => sourceIds.has(id)),
-      branches: s.branches?.filter((id) => site.branches?.some((b) => b.id === id)),
+    site: {
+      version: site.version,
+      title: site.title,
+      brand: site.brand,
+      introduction: site.introduction,
+      theme: site.theme,
+      language: site.language,
+      navigation: site.navigation.filter((item) =>
+        item.startsWith('page:') ? pageIds.has(item.slice(5)) : navigation.has(item),
+      ),
+      home: site.home.flatMap<Site['home'][number]>((widget) => {
+        if (widget.type === 'search') return [{ type: widget.type, heading: widget.heading }]
+        return collectionIds.has(widget.collection)
+          ? [{ type: widget.type, collection: widget.collection }]
+          : []
+      }),
+      charts: {
+        initialGenerations: site.charts.initialGenerations,
+        mobile: site.charts.mobile,
+        showPortraits,
+      },
+      collections,
+      branches,
+      highlights: site.highlights && keepBlocks(site.highlights),
+      pages: site.pages
+        .filter(({ id }) => pageIds.has(id))
+        .map((page) => ({
+          id: page.id,
+          title: page.title,
+          introduction: page.introduction,
+          blocks: keepBlocks(page.blocks),
+        })),
+    },
+    sources,
+    stories: stories.map((story) => ({
+      id: story.id,
+      title: story.title,
+      text: story.text,
+      format: story.format,
+      date: story.date,
+      category: story.category,
+      approved: true,
+      image: allowedImage(story.image),
+      people: story.people.slice(),
+      relatedSources: story.relatedSources?.filter((id) => sourceIds.has(id)),
+      branches: story.branches?.filter((id) => branchIds.has(id)),
     })),
-    people: people.map((p) => ({
-      id: p.id,
-      first: p.first,
-      last: p.last,
-      birth: p.birth,
-      death: p.death,
-      sex: p.sex,
-      birthPlace: p.birthPlace,
-      deathPlace: p.deathPlace,
-      aliases: p.aliases,
-      occupation: p.occupation,
-      bio: p.bio,
-      status: p.status,
+    people: people.map((person) => ({
+      id: person.id,
+      first: person.first,
+      last: person.last,
+      birth: person.birth,
+      death: person.death,
+      sex: person.sex,
+      birthPlace: person.birthPlace,
+      deathPlace: person.deathPlace,
+      aliases: person.aliases?.slice(),
+      occupation: person.occupation,
+      bio: person.bio,
+      status: person.status,
       private: false,
-      photo: site.charts.showPortraits ? p.photo : undefined,
-      partners: p.partners.filter((id) => ids.has(id)),
-      branches: p.branches?.filter((id) => site.branches?.some((b) => b.id === id)),
-      parents: p.parents.filter((id) => ids.has(id)),
-      events: p.events.filter((e) => !e.sourceId || sourceIds.has(e.sourceId)),
+      photo: showPortraits ? allowedImage(person.photo) : undefined,
+      partners: person.partners.filter((id) => ids.has(id)),
+      branches: person.branches?.filter((id) => branchIds.has(id)),
+      parents: person.parents.filter((id) => ids.has(id)),
+      events: person.events
+        .filter((event) => !event.sourceId || sourceIds.has(event.sourceId))
+        .map(({ type, date, place, sourceId, description }) => ({
+          type,
+          date,
+          place,
+          sourceId,
+          description,
+        })),
     })),
   }
+}
+
+export function publicMediaKeys(projected: Tree): Set<string> {
+  const keys = new Set<string>()
+  for (const url of [
+    ...projected.people.map(({ photo }) => photo),
+    ...projected.stories.map(({ image }) => image),
+    ...projected.sources.map(({ image }) => image),
+  ]) {
+    const key = safeMediaKey(url)
+    if (key) keys.add(key)
+  }
+  for (const source of projected.sources) {
+    for (const { view } of source.files ?? []) if (isValidMediaKey(view)) keys.add(view)
+  }
+  return keys
 }

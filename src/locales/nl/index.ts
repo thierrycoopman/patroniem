@@ -36,3 +36,9 @@ export const validationText = {
   yamlKey: 'Gebruik tekst voor iedere sleutel.',
   finiteNumber: 'Gebruik een eindig getal.',
 }
+
+export const withdrawalText = {
+  status: 'Offline gehaald',
+  action: 'Meteen offline halen',
+  confirm: 'Dit onderdeel meteen offline halen? De gegevens blijven beschikbaar in beheer.',
+}

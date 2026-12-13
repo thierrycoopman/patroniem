@@ -13,7 +13,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { Person, Source, Tree } from '../model'
-import { fullName, indexTree, lifespan, year, type Graph } from './graph'
+import { fullName, indexTree, lifespan, timelineOrder, type Graph } from './graph'
 import { familyTree, kinship, PageActions, PeopleList, PersonLink, Portrait, profile } from './common'
 import { BranchExplorer, Kinship } from './Explorer'
 import './family.css'
@@ -176,7 +176,7 @@ function Timeline({ person, graph }: PersonView) {
   ) {
     entries.push({ event: { type: 'Overlijden', date: person.death, place: person.deathPlace }, index: -2 })
   }
-  entries.sort((a, b) => Number(year(a.event.date) ?? Infinity) - Number(year(b.event.date) ?? Infinity))
+  entries.sort(timelineOrder)
   const selectedId = open !== undefined ? person.events[open]?.sourceId : undefined
   const selected = selectedId ? graph.sources.get(selectedId) : undefined
   useEffect(() => {

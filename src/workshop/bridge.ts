@@ -1,5 +1,17 @@
 import type { Person, Source } from '../model.ts'
-import { all, content, first, isPointer, parse, type Dataset, type Field } from './codec.ts'
+import {
+  all,
+  content,
+  first,
+  GedcomError,
+  isPointer,
+  parse,
+  restricted,
+  type Dataset,
+  type Field,
+} from './codec.ts'
+
+export { restricted } from './codec.ts'
 
 const events: Record<string, string> = {
   BIRT: 'Geboorte',
@@ -16,6 +28,11 @@ const events: Record<string, string> = {
   EMIG: 'Emigratie',
   IMMI: 'Immigratie',
   ADOP: 'Adoptie',
+  CENS: 'Volkstelling',
+  FACT: 'Feit',
+  WILL: 'Testament',
+  PROB: 'Afwikkeling van nalatenschap',
+  ENGA: 'Verloving',
   EVEN: 'Gebeurtenis',
 }
 const words: Record<string, string> = {
@@ -43,89 +60,183 @@ const words: Record<string, string> = {
 }
 
 export function formatDate(date: string) {
-  return date.replace(/\b[A-Z]+\b/g, (word) => words[word] ?? word)
+  let notes = 0
+  return date.replace(/[()]|\b[A-Z]+\b/g, (token) => {
+    if (token === '(') notes++
+    else if (token === ')') notes = Math.max(0, notes - 1)
+    else if (!notes) return words[token] ?? token
+    return token
+  })
 }
 
-export function readTree(text: string | Dataset): { people: Person[]; sources: Source[] } {
-  const tree = typeof text === 'string' ? parse(text) : text
+const displayId = (record: Field) => (record.id ? record.id.slice(1, -1) : 'regel-' + record.line)
+const recordKey = (record: Field) => record.id || displayId(record)
+const familyRole = (field: Field) => field.tag === 'HUSB' || field.tag === 'WIFE' || field.tag === 'CHIL'
+
+function sourceRestrictions(records: Field[], hiddenFamilies: Set<Field>) {
+  const sources = new Set<string>()
+  function scan(item: Field, inherited: boolean) {
+    const hidden = inherited || restricted(item)
+    if (hidden && item.tag === 'SOUR' && isPointer(item.value)) sources.add(item.value)
+    for (const child of item.children) scan(child, hidden)
+  }
+  for (const record of records) scan(record, hiddenFamilies.has(record))
+  return sources
+}
+
+function visiblePayload(item: Field): Field {
+  const continuations = item.children
+    .filter((child) => (child.tag === 'CONC' || child.tag === 'CONT') && !restricted(child))
+    .map(visiblePayload)
+  return { ...item, children: continuations }
+}
+
+export function readTree(input: string | Dataset): { people: Person[]; sources: Source[] } {
+  const tree = typeof input === 'string' ? parse(input) : input
   if (tree.blocked)
-    throw new Error(tree.issues.find((issue) => issue.blocking)?.message ?? 'Ongeldig bestand.')
+    throw new Error(
+      tree.issues.find((issue) => issue.blocking)?.message ?? new GedcomError('blocked-dataset').message,
+    )
   const lookup = new Map<string, Person>()
   const references = new Map<string, Source>()
-  const id = (record: Field) => (record.id ? record.id.slice(1, -1) : 'regel-' + record.line)
-  const restricted = (record: Field) =>
-    record.children.some(
-      (item) => ['_PRIVATE', 'RESN', '_LIVING', '_LIV'].includes(item.tag) && item.value !== 'N',
+  function roleVisible(family: Field, item: Field) {
+    const member = tree.byId.get(item.value)
+    const reciprocal = item.tag === 'CHIL' ? 'FAMC' : 'FAMS'
+    return (
+      member?.tag === 'INDI' &&
+      !restricted(member) &&
+      !restricted(item) &&
+      !member.children.some((link) => link.tag === reciprocal && link.value === family.id && restricted(link))
     )
-  const get = (record: Field | undefined, tag: string) => content(first(record, tag), tree.version)
+  }
+  const hiddenFamilies = new Set(
+    tree.families.filter((family) =>
+      family.children.some((item) => familyRole(item) && !roleVisible(family, item)),
+    ),
+  )
+  const withheld = sourceRestrictions(tree.records, hiddenFamilies)
+  const getText = (item: Field | undefined) =>
+    item && !restricted(item) ? content(visiblePayload(item), tree.version) : ''
+  const get = (record: Field | undefined, tag: string) =>
+    !restricted(record) ? getText(first(record, tag)) : ''
   const date = (record: Field | undefined) => formatDate(get(record, 'DATE'))
+  function notes(record: Field) {
+    const result = []
+    for (const item of record.children) {
+      if (item.tag !== 'NOTE' && item.tag !== 'SNOTE') continue
+      if (restricted(item) || item.value === '@VOID@') continue
+      if (isPointer(item.value)) {
+        const target = tree.byId.get(item.value)
+        if (target?.tag === 'SNOTE' || target?.tag === 'NOTE') result.push(getText(target))
+      } else result.push(getText(item))
+    }
+    return result.filter(Boolean)
+  }
 
   for (const record of tree.records) {
-    if (record.tag !== 'SOUR') continue
-    references.set(record.id || id(record), {
-      id: id(record),
-      title: get(record, 'TITL') || 'Bron ' + id(record),
+    if (record.tag !== 'SOUR' || restricted(record) || withheld.has(record.id)) continue
+    references.set(recordKey(record), {
+      id: displayId(record),
+      title: get(record, 'TITL') || 'Bron ' + displayId(record),
       date: '',
       place: '',
       citation: [get(record, 'AUTH'), get(record, 'PUBL')].filter(Boolean).join(', '),
-      text: get(record, 'TEXT'),
+      text: [get(record, 'TEXT'), ...notes(record)].filter(Boolean).join('\n'),
       participants: [],
       approved: false,
     })
   }
-  function attach(person: Person, record: Field) {
-    for (const item of record.children) {
-      if (!Object.hasOwn(events, item.tag)) continue
-      const type = get(item, 'TYPE') || events[item.tag]
-      const place = get(item, 'PLAC')
-      const citations = all(item, 'SOUR')
-      let sourceId: string | undefined
-      for (const citation of citations) {
-        const key = isPointer(citation.value) ? citation.value : 'bron-' + citation.line
-        let source = references.get(key)
-        if (!source && !isPointer(key)) {
-          source = {
-            id: key,
-            title: content(citation, tree.version) || type,
-            date: date(item),
-            place,
-            citation: get(citation, 'PAGE'),
-            text: get(citation, 'TEXT'),
-            participants: [],
-            approved: false,
-          }
-          references.set(key, source)
+
+  function cite(citation: Field, person: Person, item: Field, type: string, place: string) {
+    if (restricted(citation) || citation.value === '@VOID@') return undefined
+    const pointer = isPointer(citation.value)
+    const original = pointer ? references.get(citation.value) : undefined
+    if (pointer && !original) return undefined
+    const data = first(citation, 'DATA')
+    const page = get(citation, 'PAGE')
+    const quality = get(citation, 'QUAY')
+    const detail = [get(citation, 'TEXT'), get(data, 'TEXT'), ...notes(citation)].filter(Boolean).join('\n')
+    const key = 'bron-regel-' + citation.line
+    let linked = original
+    if (!original || page || quality || detail) {
+      linked = references.get(key)
+      if (!linked) {
+        linked = {
+          id: key,
+          title: original?.title ?? (getText(citation) || type),
+          date: date(item),
+          place,
+          citation: [original?.citation, page, quality && 'Bronkwaliteit ' + quality]
+            .filter(Boolean)
+            .join(' · '),
+          text: [original?.text, detail].filter(Boolean).join('\n'),
+          participants: [],
+          approved: false,
         }
-        if (!source) continue
-        source.participants.push({ personId: person.id, role: type })
-        sourceId ??= source.id
+        references.set(key, linked)
       }
-      const description = [item.value !== 'Y' ? content(item, tree.version) : '', get(item, 'NOTE')]
-        .filter(Boolean)
-        .join(' · ')
+    }
+    for (const source of new Set([original, linked])) {
+      if (
+        source &&
+        !source.participants.some(({ personId, role }) => personId === person.id && role === type)
+      )
+        source.participants.push({ personId: person.id, role: type })
+    }
+    return linked?.id
+  }
+
+  function attach(person: Person, record: Field, family?: Person[]) {
+    if (restricted(record)) return
+    const familyVisible =
+      !family || (family.length >= 2 && family.every((member) => member.status === 'deceased'))
+    for (const item of record.children) {
+      if (!Object.hasOwn(events, item.tag) || restricted(item)) continue
+      const type = (familyVisible ? get(item, 'TYPE') : '') || events[item.tag]
+      const place = get(item, 'PLAC')
+      let sourceId: string | undefined
+      for (const citation of all(item, 'SOUR')) {
+        const linked = cite(citation, person, item, type, place)
+        sourceId ??= linked
+      }
+      const spouses =
+        familyVisible && ['MARR', 'DIV'].includes(item.tag)
+          ? (family
+              ?.filter((member) => member !== person)
+              .map((member) => [member.first, member.last].filter(Boolean).join(' ')) ?? [])
+          : []
+      const description = familyVisible
+        ? [...spouses, item.value !== 'Y' ? getText(item) : '', ...notes(item)].filter(Boolean).join(' · ')
+        : ''
       person.events.push({ type, date: date(item), place, sourceId, description })
     }
   }
 
   for (const record of tree.people) {
-    const name = first(record, 'NAME')
-    const [given, surname] = content(name, tree.version).split('/')
-    const birth = first(record, 'BIRT')
-    const death = first(record, 'DEAT')
+    const hidden = restricted(record)
+    const name = hidden ? undefined : all(record, 'NAME').find((item) => !restricted(item))
+    const [given, surname, suffix] = getText(name).split('/')
+    const givenName = first(name, 'GIVN')
+    const baseSurname = first(name, 'SURN')
+    const surnamePrefix = first(name, 'SPFX')
+    const nameSuffix = first(name, 'NSFX')
+    const birth = hidden ? undefined : first(record, 'BIRT')
+    const death = hidden ? undefined : first(record, 'DEAT')
     const living = record.children.some(
-      (item) => ['_LIVING', '_LIV'].includes(item.tag) && item.value !== 'N',
+      (item) => ['_LIVING', '_LIV'].includes(item.tag) && item.value.trim().toUpperCase() !== 'N',
     )
     const deceased =
-      death &&
-      death.value !== 'N' &&
-      !restricted(record) &&
-      !restricted(death) &&
-      (date(death) || death.value === 'Y')
-    const sex = get(record, 'SEX')
+      death && !restricted(death) && death.value !== 'N' && (date(death) || death.value === 'Y')
+    const sex = hidden ? '' : get(record, 'SEX')
+    const prefix = getText(surnamePrefix)
+    const last =
+      getText(baseSurname) || (restricted(baseSurname) || restricted(surnamePrefix) ? '' : surname?.trim())
+    const title = getText(nameSuffix) || (restricted(nameSuffix) ? '' : suffix?.trim())
+    const parts = [prefix && last !== prefix && !last?.startsWith(prefix + ' ') ? prefix : '', last, title]
     const person: Person = {
-      id: id(record),
-      first: get(name, 'GIVN') || given.trim(),
-      last: get(name, 'SURN') || surname?.trim() || '',
+      id: displayId(record),
+      first: getText(givenName) || (restricted(givenName) ? '' : given.trim()),
+      last: parts.filter(Boolean).join(' '),
       sex: sex === 'M' || sex === 'F' ? sex : 'U',
       birth: date(birth),
       death: date(death),
@@ -135,36 +246,55 @@ export function readTree(text: string | Dataset): { people: Person[]; sources: S
       partners: [],
       private: true,
       status: living ? 'living' : deceased ? 'deceased' : 'unknown',
-      occupation: get(record, 'OCCU'),
-      aliases: [
-        ...all(record, 'NAME').slice(1),
-        ...all(record, 'ALIA').filter((child) => !isPointer(child.value)),
-      ].map((child) => content(child, tree.version).replaceAll('/', '')),
+      occupation: hidden ? '' : get(record, 'OCCU'),
+      aliases: hidden
+        ? []
+        : [
+            ...all(record, 'NAME').filter((item) => item !== name),
+            ...all(record, 'ALIA').filter((child) => !isPointer(child.value) && child.value !== '@VOID@'),
+          ]
+            .filter((item) => !item.children.some((part) => restricted(part)))
+            .map((child) => getText(child).replaceAll('/', ''))
+            .filter(Boolean),
       events: [],
     }
     attach(person, record)
-    lookup.set(record.id || person.id, person)
+    lookup.set(recordKey(record), person)
+  }
+
+  // Resolve family-level restrictions before materializing any descriptions or relationships.
+  for (const family of tree.families) {
+    if (!restricted(family)) continue
+    for (const item of family.children.filter(familyRole)) {
+      const member = lookup.get(item.value)
+      if (member?.status === 'deceased') member.status = 'unknown'
+    }
   }
 
   for (const family of tree.families) {
-    const adults = family.children
-      .filter((item) => item.tag === 'HUSB' || item.tag === 'WIFE')
-      .map((item) => lookup.get(item.value))
-      .filter((person): person is Person => !!person)
+    if (restricted(family)) continue
+    const adultRoles = family.children.filter((item) => item.tag === 'HUSB' || item.tag === 'WIFE')
+    const adults = [
+      ...new Set(
+        adultRoles
+          .filter((item) => roleVisible(family, item))
+          .map((item) => lookup.get(item.value))
+          .filter((person): person is Person => !!person),
+      ),
+    ]
     for (const person of adults) {
-      if (restricted(family) && person.status === 'deceased') person.status = 'unknown'
       person.partners = [
         ...new Set([
           ...person.partners,
           ...adults.filter((other) => other !== person).map((other) => other.id),
         ]),
       ]
-      attach(person, family)
+      if (!hiddenFamilies.has(family)) attach(person, family, adults)
     }
     for (const item of all(family, 'CHIL')) {
+      if (!roleVisible(family, item)) continue
       const child = lookup.get(item.value)
       if (!child) continue
-      if (restricted(family) && child.status === 'deceased') child.status = 'unknown'
       child.parents = [
         ...new Set([...child.parents, ...adults.filter((other) => other !== child).map((other) => other.id)]),
       ]
@@ -173,10 +303,9 @@ export function readTree(text: string | Dataset): { people: Person[]; sources: S
   const people = [...lookup.values()]
   const sources = [...references.values()]
   if (
-    new Set(people.map((person) => person.id)).size !== people.length ||
-    new Set(sources.map((source) => source.id)).size !== sources.length
-  ) {
-    throw new Error('Controleer de persoons- en bronnummers. Sommige nummers zijn dubbel.')
-  }
+    new Set(people.map(({ id }) => id)).size !== people.length ||
+    new Set(sources.map(({ id }) => id)).size !== sources.length
+  )
+    throw new GedcomError('duplicate-display-id')
   return { people, sources }
 }

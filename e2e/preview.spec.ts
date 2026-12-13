@@ -138,6 +138,19 @@ test('guide, editing, privacy review, page design, publication and backup', asyn
   expect(Object.keys(files).some((path) => path.startsWith('media/'))).toBeTruthy()
   await main.locator('input[type=file]').setInputFiles(path)
   page.once('dialog', (dialog) => dialog.accept())
+  const restoring = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/import-backup',
+  )
   await main.getByText('Kopie nakijken en terugzetten').click()
+  expect((await restoring).ok()).toBe(true)
   await expect(main.getByText(/Teruggezet als concept/)).toBeVisible()
+  const title = 'Een feest in de tuin'
+  const publicStories = async (): Promise<{ id: string; title: string }[]> =>
+    (await (await page.request.get('/api/tree')).json()).stories
+  const story = (await publicStories()).find((item) => item.title === title)
+  expect(story).toBeDefined()
+  await page.goto('/beheer/verhalen/' + encodeURIComponent(story!.id))
+  page.once('dialog', (dialog) => dialog.accept())
+  await main.getByRole('button', { name: 'Meteen offline halen' }).click()
+  await expect.poll(async () => (await publicStories()).some((item) => item.title === title)).toBe(false)
 })

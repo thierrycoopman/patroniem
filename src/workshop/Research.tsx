@@ -34,7 +34,7 @@ function Browse({ tree }: { tree: Tree }) {
         </Link>
       </div>
       <Routes>
-        <Route path="/zoeken" element={<Search tree={tree} />} />
+        <Route path="/zoeken" element={<Search tree={tree} workspace={graph} />} />
         {['/familienamen', '/familienaam/:name', '/plaatsen', '/plaats/:name'].map((path) => (
           <Route key={path} path={path} element={<IndexView tree={tree} />} />
         ))}

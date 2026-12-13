@@ -1,160 +1,324 @@
-import { media } from './media.ts'
-import { writeFileSync } from 'node:fs'
-import { corrections, createInbox, type InboxStore } from './corrections.ts'
+import { serverText } from './nl.ts'
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { rename, rm, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { randomBytes } from 'node:crypto'
+import { extname, resolve, sep } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync, readFileSync, existsSync } from 'node:fs'
-import { resolve, extname } from 'node:path'
-import { api, type Store, type Revision } from './api.ts'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
+import { isValidMediaKey } from '../src/shared/urls.ts'
+import type { Actor } from './api.ts'
 import { demo } from './demo.ts'
+import { errorResponse, methodNotAllowed, reply } from './http.ts'
+import type { MediaStore } from './media.ts'
+import { route } from './router.ts'
+import { sqlInbox, sqlStore, type Sql, type Statement } from './sql.ts'
 
-mkdirSync('.local/media', { recursive: true })
-mkdirSync('.local', { recursive: true })
-const db = new DatabaseSync(process.env.PATRONIEM_TEST === '1' ? ':memory:' : '.local/preview.sqlite')
-db.exec(
-  'CREATE TABLE IF NOT EXISTS versions(id INTEGER PRIMARY KEY, label TEXT, date TEXT, live INTEGER, data TEXT)',
-)
-db.exec(createInbox)
-const inbox: InboxStore = {
-  async add(item) {
-    db.prepare('INSERT INTO inbox VALUES (?,?,?,?,?)').run(
-      item.id,
-      item.date,
-      item.personId,
-      item.kind,
-      item.text,
-    )
-  },
-  async remove(id) {
-    db.prepare('DELETE FROM inbox WHERE id=?').run(id)
-  },
-  async list() {
-    return db.prepare('SELECT * FROM inbox ORDER BY date DESC').all() as unknown as Awaited<
-      ReturnType<InboxStore['list']>
-    >
-  },
-}
-const store: Store = {
-  async read(id) {
-    const row =
-      id === undefined
-        ? db.prepare('SELECT * FROM versions ORDER BY id DESC LIMIT 1').get()
-        : db.prepare('SELECT * FROM versions WHERE id=?').get(id)
-    return row ? ({ ...row, data: JSON.parse(String(row.data)) } as Revision) : undefined
-  },
-  async history() {
-    return db
-      .prepare('SELECT id,label,date FROM versions ORDER BY id DESC LIMIT 100')
-      .all() as unknown as Awaited<ReturnType<Store['history']>>
-  },
-  async insert(row) {
-    const result = db
-      .prepare('INSERT OR IGNORE INTO versions VALUES(?,?,?,?,?)')
-      .run(row.id, row.label, row.date, row.live, JSON.stringify(row.data))
-    return result.changes === 1
-  },
-}
-if (!(await store.read()))
-  await store.insert({
-    id: 1,
-    label: 'Voorbeeldfamilie',
-    live: 1,
-    date: new Date().toISOString(),
-    data: demo(),
-  })
-const token = randomBytes(32).toString('hex')
-const cookie = 'patroniem=' + token
-export async function handle(req: IncomingMessage, res: ServerResponse) {
-  try {
-    const host = req.headers.host || ''
-    const origin = 'http://' + host
-    if (
-      !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ||
-      (req.method !== 'GET' && req.headers.origin !== origin)
-    ) {
-      res.writeHead(403).end()
-      return
-    }
-    const url = new URL(req.url!, origin)
-    if (url.pathname === '/api/session') {
-      const loggedIn = req.headers.cookie?.split('; ').includes(cookie) ?? false
-      const login = req.method === 'POST'
-      if (login) res.setHeader('Set-Cookie', cookie + '; HttpOnly; SameSite=Strict; Path=/')
-      if (req.method === 'DELETE' && req.headers.origin === origin)
-        res.setHeader('Set-Cookie', 'patroniem=; Path=/; Max-Age=0')
-      res
-        .writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-        .end(JSON.stringify({ local: true, authenticated: login || loggedIn }))
-      return
-    }
-    if (url.pathname === '/api/werkplaats') {
-      if (!req.headers.cookie?.split('; ').includes(cookie)) {
-        res.writeHead(401).end('Aanmelden vereist.')
-        return
+function sqlite(db: DatabaseSync): Sql {
+  return {
+    async all<T>({ text, parameters }: Statement) {
+      return db.prepare(text).all(...parameters) as T[]
+    },
+    async first<T>({ text, parameters }: Statement) {
+      return db.prepare(text).get(...parameters) as T | undefined
+    },
+    async run({ text, parameters }) {
+      return Number(db.prepare(text).run(...parameters).changes)
+    },
+    async batch(statements) {
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const results = statements.map(({ text, parameters }) =>
+          Number(db.prepare(text).run(...parameters).changes),
+        )
+        db.exec('COMMIT')
+        return results
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
       }
-      if (url.searchParams.has('download'))
-        res.setHeader('Content-Disposition', 'attachment; filename="Patroniem-werkplaats.html"')
-      res
-        .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' })
-        .end(readFileSync('build/werkplaats.html'))
-      return
-    }
-    if (url.pathname.startsWith('/api/')) {
-      const parts: Buffer[] = []
-      let size = 0
-      for await (const part of req) {
-        size += part.length
-        if (size > 128 * 1024 * 1024) {
-          res.writeHead(413).end('Bestand te groot.')
-          return
-        }
-        parts.push(part)
-      }
-      const request = new Request(url, {
-        method: req.method,
-        headers: { 'Content-Type': req.headers['content-type'] || '' },
-        body: parts.length ? Buffer.concat(parts) : undefined,
-      })
-      const auth = req.headers.cookie?.split('; ').includes(cookie) ?? false
-      const result = url.pathname.startsWith('/api/media/')
-        ? await media(request, store, auth, {
-            async get(key) {
-              return existsSync('.local/media/' + key) ? readFileSync('.local/media/' + key) : null
-            },
-            async put(key, bytes) {
-              writeFileSync('.local/media/' + key, bytes)
-            },
-          })
-        : url.pathname === '/api/corrections'
-          ? await corrections(request, auth, inbox)
-          : await api(request, store, auth)
-      res
-        .writeHead(result.status, Object.fromEntries(result.headers))
-        .end(Buffer.from(await result.arrayBuffer()))
-      return
-    }
-    const path = resolve('dist', '.' + url.pathname)
-    const mime: Record<string, string> = {
-      '.css': 'text/css',
-      '.js': 'text/javascript',
-      '.webp': 'image/webp',
-      '.woff2': 'font/woff2',
-      '.svg': 'image/svg+xml',
-      '.html': 'text/html',
-    }
-    const file =
-      path.startsWith(resolve('dist') + '/') && mime[extname(path)] && existsSync(path)
-        ? path
-        : 'dist/index.html'
-    res
-      .writeHead(200, { 'Content-Type': mime[extname(file)], 'Referrer-Policy': 'same-origin' })
-      .end(readFileSync(file))
-  } catch {
-    res.writeHead(400).end('De aanvraag kon niet worden verwerkt. Controleer uw gegevens.')
+    },
   }
 }
-if (import.meta.main)
-  createServer(handle).listen(Number(process.env.PORT || 4173), '127.0.0.1', () =>
-    console.log('Patroniem · http://127.0.0.1:' + (process.env.PORT || 4173)),
+
+function migrate(db: DatabaseSync) {
+  function migration(name: string) {
+    return readFileSync(new URL('../migrations/' + name + '.sql', import.meta.url), 'utf8')
+  }
+  db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE')
+  try {
+    db.exec(migration('0001_initial'))
+    db.exec(migration('0002_archive'))
+    const actorMigration = migration('0003_public_media_and_actor')
+    const hasActor = db
+      .prepare('PRAGMA table_info(versions)')
+      .all()
+      .some(({ name }) => name === 'actor')
+    db.exec(hasActor ? actorMigration.slice(actorMigration.indexOf(';') + 1) : actorMigration)
+    db.exec(migration('0004_public_media_state'))
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+function localMedia(directory: string, test: boolean): MediaStore {
+  if (test) {
+    const files = new Map<string, Uint8Array>()
+    return {
+      async get(key) {
+        return files.get(key) ?? null
+      },
+      async put(key, bytes) {
+        files.set(key, bytes)
+      },
+    }
+  }
+  mkdirSync(directory, { recursive: true, mode: 0o700 })
+  return {
+    async get(key) {
+      if (!isValidMediaKey(key)) return null
+      const file = resolve(directory, key)
+      if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return null
+      return Readable.toWeb(createReadStream(file)) as ReadableStream
+    },
+    async put(key, bytes) {
+      if (!isValidMediaKey(key)) throw new Error('Invalid media key')
+      const temp = resolve(directory, '.' + randomUUID())
+      try {
+        await writeFile(temp, bytes, { flag: 'wx', mode: 0o600 })
+        await rename(temp, resolve(directory, key))
+      } finally {
+        await rm(temp, { force: true })
+      }
+    },
+  }
+}
+
+const localActor: Actor = { email: 'preview@patroniem.invalid', role: 'admin' }
+const cookieOptions = '; HttpOnly; SameSite=Strict; Path=/; Max-Age='
+const sessionAge = 8 * 60 * 60
+
+function localSessions() {
+  const sessions = new Map<string, { secret: Buffer; expires: number }>()
+  function lookup(request: Request) {
+    const value = request.headers
+      .get('Cookie')
+      ?.split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith('patroniem='))
+      ?.slice('patroniem='.length)
+    const match = value?.match(/^([a-f0-9]{32})\.([a-f0-9]{64})$/)
+    if (!match) return
+    const [, id, secret] = match
+    const stored = sessions.get(id)
+    if (stored && stored.expires > Date.now() && timingSafeEqual(stored.secret, Buffer.from(secret, 'hex')))
+      return id
+  }
+  return {
+    authenticate(request: Request) {
+      if (lookup(request)) return localActor
+    },
+    change(request: Request, action: 'POST' | 'DELETE') {
+      const current = lookup(request)
+      if (current) sessions.delete(current)
+      if (action === 'DELETE') return { cookie: 'patroniem=' + cookieOptions + '0' }
+      const now = Date.now()
+      for (const [id, { expires }] of sessions) if (expires <= now) sessions.delete(id)
+      if (sessions.size >= 128) sessions.delete(sessions.keys().next().value!)
+      const id = randomBytes(16).toString('hex')
+      const secret = randomBytes(32)
+      sessions.set(id, { secret, expires: now + sessionAge * 1000 })
+      return {
+        cookie: 'patroniem=' + id + '.' + secret.toString('hex') + cookieOptions + sessionAge,
+        actor: localActor,
+      }
+    },
+  }
+}
+
+const types = new Map([
+  ['.css', 'text/css'],
+  ['.js', 'text/javascript'],
+  ['.html', 'text/html; charset=utf-8'],
+  ['.webp', 'image/webp'],
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.woff2', 'font/woff2'],
+  ['.svg', 'image/svg+xml'],
+  ['.ico', 'image/x-icon'],
+])
+
+function staticFile(request: Request, root: string): Response {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed(['GET', 'HEAD'])
+  const path = resolve(root, '.' + new URL(request.url).pathname)
+  const type = types.get(extname(path))
+  const asset = path.startsWith(root + sep) && type && statSync(path, { throwIfNoEntry: false })?.isFile()
+  const file = asset ? path : resolve(root, 'index.html')
+  const stat = statSync(file, { throwIfNoEntry: false })
+  if (!stat?.isFile()) return reply(503, serverText.unavailableWebsite)
+  const headers = {
+    'Content-Type': (asset && type) || 'text/html; charset=utf-8',
+    'Content-Length': String(stat.size),
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+  }
+  return new Response(
+    request.method === 'HEAD' ? null : (Readable.toWeb(createReadStream(file)) as ReadableStream),
+    { headers },
   )
+}
+
+const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
+
+function webRequest(req: IncomingMessage) {
+  const host = req.headers.host ?? ''
+  const target = req.url ?? ''
+  if (
+    !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host) ||
+    !loopback.has(req.socket.remoteAddress ?? '') ||
+    req.headers['x-forwarded-for'] !== undefined ||
+    !target.startsWith('/') ||
+    target.startsWith('//') ||
+    target.includes('\\')
+  )
+    return
+  const headers = new Headers()
+  for (const [name, value] of Object.entries(req.headers)) {
+    if (typeof value === 'string') headers.set(name, value)
+    else for (const part of value ?? []) headers.append(name, part)
+  }
+  const method = req.method ?? 'GET'
+  const origin = 'http://' + host
+  const url = new URL(target, origin)
+  if (url.origin !== new URL(origin).origin) return
+  const hasBody =
+    method !== 'GET' &&
+    method !== 'HEAD' &&
+    ((headers.has('Content-Length') && headers.get('Content-Length') !== '0') ||
+      headers.has('Transfer-Encoding'))
+  // Preserve the request socket long enough to return the bounded reader's error.
+  const iterator = hasBody ? req.iterator({ destroyOnReturn: false }) : undefined
+  const body =
+    iterator &&
+    new ReadableStream<Uint8Array>(
+      {
+        async pull(controller) {
+          const result = await iterator.next()
+          if (result.done) controller.close()
+          else controller.enqueue(result.value)
+        },
+        async cancel() {
+          await iterator.return?.()
+        },
+      },
+      { highWaterMark: 0 },
+    )
+  return new Request(url, { method, headers, body, duplex: 'half' } as RequestInit)
+}
+
+async function writeResponse(response: Response, req: IncomingMessage, res: ServerResponse) {
+  res.statusCode = response.status
+  response.headers.forEach((value, name) => res.setHeader(name, value))
+  if (response.status >= 400 && !req.complete) res.setHeader('Connection', 'close')
+  if (req.method === 'HEAD' || !response.body) {
+    res.end()
+    return
+  }
+  await pipeline(Readable.fromWeb(response.body as NodeReadableStream<Uint8Array>), res)
+}
+
+export async function createLocalHandler() {
+  const test = process.env.PATRONIEM_TEST === '1'
+  if (!test) mkdirSync('.local', { recursive: true, mode: 0o700 })
+  const db = new DatabaseSync(test ? ':memory:' : '.local/preview.sqlite')
+  try {
+    migrate(db)
+    const sql = sqlite(db)
+    const storage = localMedia(resolve('.local/media'), test)
+    const store = sqlStore(sql)
+    const inbox = sqlInbox(sql)
+    const sessions = localSessions()
+    const root = resolve('dist')
+    if (!(await store.read()))
+      await store.insert({
+        id: 1,
+        live: 1,
+        label: serverText.demoLabel,
+        date: new Date().toISOString(),
+        data: demo(),
+      })
+
+    return Object.assign(
+      async (req: IncomingMessage, res: ServerResponse) => {
+        try {
+          const request = webRequest(req)
+          if (!request) {
+            await writeResponse(reply(403, serverText.noAccess), req, res)
+            return
+          }
+          const path = new URL(request.url).pathname
+          const response =
+            path.startsWith('/api/') || path === '/api'
+              ? await route(request, {
+                  authenticate: sessions.authenticate,
+                  session: { local: true, change: (action) => sessions.change(request, action) },
+                  store,
+                  storage,
+                  inbox,
+                  workshop: async () => readFileSync('build/werkplaats.html', 'utf8'),
+                })
+              : staticFile(request, root)
+          await writeResponse(response, req, res)
+        } catch (error) {
+          if (!res.headersSent && !res.destroyed) await writeResponse(errorResponse(error), req, res)
+          else if (!res.destroyed) res.destroy()
+        }
+      },
+      { close: () => db.close() },
+    )
+  } catch (error) {
+    db.close()
+    throw error
+  }
+}
+
+// Vite imports the middleware without opening the database at build time.
+let preview: ReturnType<typeof createLocalHandler> | undefined
+export async function handle(req: IncomingMessage, res: ServerResponse) {
+  try {
+    await (
+      await (preview ??= createLocalHandler())
+    )(req, res)
+  } catch (error) {
+    preview = undefined
+    await writeResponse(errorResponse(error), req, res)
+  }
+}
+
+async function main() {
+  const local = await createLocalHandler()
+  const port = Number(process.env.PORT ?? 4173)
+  const server = createServer(local)
+  const stop = () => {
+    process.off('SIGINT', stop)
+    process.off('SIGTERM', stop)
+    server.close(() => local.close())
+  }
+  process.on('SIGINT', stop)
+  process.on('SIGTERM', stop)
+  server.listen(port, '127.0.0.1', () => console.log('Patroniem · http://127.0.0.1:' + port))
+}
+
+// Node 24.2 can report false for import.meta.main on a TypeScript entry point.
+if (import.meta.main || (process.argv[1] && resolve(process.argv[1]) === import.meta.filename)) {
+  try {
+    await main()
+  } catch {
+    console.error(serverText.localUnavailable)
+    process.exitCode = 1
+  }
+}

@@ -8,6 +8,7 @@ import { lazy, useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Person, Source, Story, Tree } from '../model'
 import { ancestryCycle } from '../shared/validate'
+import { withdrawalText } from '../locales/nl/index.ts'
 import { Field, FormActions, individualName, PeoplePicker, showable, uniqueId, type Save } from './fields'
 
 const Writer = lazy(() => import('./Writer'))
@@ -40,6 +41,30 @@ function newPerson(): Person {
 function updateLink(ids: string[], id: string, linked: boolean) {
   if (ids.includes(id) === linked) return ids
   return linked ? [...ids, id] : ids.filter((value) => value !== id)
+}
+
+function Withdrawal({
+  withdrawn,
+  busy,
+  onWithdraw,
+}: {
+  withdrawn?: boolean
+  busy: boolean
+  onWithdraw: () => Promise<void>
+}) {
+  if (withdrawn) return <p role="status">{withdrawalText.status}</p>
+  return (
+    <button
+      type="button"
+      className="btn"
+      disabled={busy}
+      onClick={() => {
+        if (window.confirm(withdrawalText.confirm)) void onWithdraw()
+      }}
+    >
+      {withdrawalText.action}
+    </button>
+  )
 }
 
 export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps & { current?: Person }) {
@@ -220,13 +245,26 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         <label className="ad-check">
           <input
             type="checkbox"
-            disabled={person.status !== 'deceased'}
+            disabled={person.status !== 'deceased' || person.withdrawn}
             checked={showable(person)}
             onChange={(e) => patch({ private: !e.target.checked })}
           />
           Overlijden en gegevens gecontroleerd, tonen bij de volgende publicatie
         </label>
         <small>Levende personen en personen met een onbekende levensstatus blijven privé.</small>
+        {current && (
+          <Withdrawal
+            withdrawn={person.withdrawn}
+            busy={busy}
+            onWithdraw={async () => {
+              const people = tree.people.map((item) =>
+                item.id === current.id ? { ...item, withdrawn: true } : item,
+              )
+              if (await save({ ...tree, people }, withdrawalText.status))
+                setPerson((previous) => ({ ...previous, withdrawn: true }))
+            }}
+          />
+        )}
       </fieldset>
       {error && <p role="alert">{error}</p>}
       <FormActions busy={busy} cancel={cancel} />
@@ -315,7 +353,7 @@ export function ContentEditor({
             type="button"
             className="btn"
             onClick={() => {
-              setRecord(JSON.parse(recovery))
+              setRecord({ ...JSON.parse(recovery), withdrawn: current?.withdrawn })
               setDirty(true)
               setRecovery(null)
             }}
@@ -460,12 +498,36 @@ export function ContentEditor({
         <label className="ad-check">
           <input
             type="checkbox"
-            disabled={restricted}
-            checked={record.approved && !restricted}
+            disabled={restricted || record.withdrawn}
+            checked={record.approved && !restricted && !record.withdrawn}
             onChange={(e) => setRecord({ ...record, approved: e.target.checked })}
           />
           Tekst, afbeeldingen en rechten gecontroleerd voor publicatie
         </label>
+        {current && (
+          <Withdrawal
+            withdrawn={record.withdrawn}
+            busy={busy}
+            onWithdraw={async () => {
+              const updated =
+                'participants' in current
+                  ? {
+                      ...tree,
+                      sources: tree.sources.map((item) =>
+                        item.id === current.id ? { ...item, withdrawn: true } : item,
+                      ),
+                    }
+                  : {
+                      ...tree,
+                      stories: tree.stories.map((item) =>
+                        item.id === current.id ? { ...item, withdrawn: true } : item,
+                      ),
+                    }
+              if (await save(updated, withdrawalText.status))
+                setRecord((previous) => ({ ...previous, withdrawn: true }))
+            }}
+          />
+        )}
       </fieldset>
       <small>{status}</small>
       <FormActions

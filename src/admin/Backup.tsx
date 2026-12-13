@@ -153,9 +153,9 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
       <p role="status">{status}</p>
       <h3>Een eerder concept terugzetten</h3>
       <p>
-        Gebruik alleen een ongewijzigde kopie van deze familie. Dit vervangt het hele concept. Bronnen en
-        verhalen worden opnieuw privé, ook als ze al online stonden. De eerdere versies blijven in
-        Geschiedenis.
+        Gebruik alleen een ongewijzigde kopie van deze familie. Dit vervangt het hele concept. Controleer de
+        teruggezette bronnen en verhalen in het concept. De gepubliceerde versie blijft actief. De eerdere
+        versies staan in Geschiedenis.
       </p>
       <input
         type="file"

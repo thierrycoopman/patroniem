@@ -23,6 +23,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import * as api from '../adminApi'
+import { nl } from '../nl'
 import { ContentEditor, PersonEditor } from './Edit'
 import { findPeople, individualName, lifetime, SearchBox, showable, type Save } from './fields'
 import { Settings } from './Settings'
@@ -188,7 +189,7 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
       ? findPeople(state.draft.people, query)
       : state.draft[kind].filter((item) => item.title.toLowerCase().includes(query.toLowerCase()))
   const rows = filtered.filter((item) => {
-    const visible = 'first' in item ? showable(item) : item.approved
+    const visible = 'first' in item ? showable(item) : item.approved && !item.withdrawn
     return filter === 'all' || (filter === 'public' ? visible : !visible)
   })
   function change(name: string, value: string) {
@@ -226,7 +227,7 @@ function Records({ kind, state, busy, save }: Section & { kind: Category }) {
       </p>
       {rows.slice(0, limit).map((item) => {
         const isPerson = 'first' in item
-        const visible = isPerson ? showable(item) : item.approved
+        const visible = isPerson ? showable(item) : item.approved && !item.withdrawn
         return (
           <Link className="ad-record" key={item.id} to={base + '/' + encodeURIComponent(item.id) + search}>
             <span>
@@ -303,13 +304,21 @@ function Publication({ state, busy, activate }: Section & { activate: () => void
             .map((item) => (
               <p key={item.id}>{item.label}</p>
             ))}
-          <label className="ad-check">
-            <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />{' '}
-            Ik heb de wijzigingen en de privacy van betrokkenen gecontroleerd.
-          </label>
-          <button className="btn primary" onClick={activate} disabled={!checked || busy || !summary}>
-            <Send size={17} /> Nu publiceren
-          </button>
+          {state.role === 'admin' && (
+            <>
+              <label className="ad-check">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(event) => setChecked(event.target.checked)}
+                />{' '}
+                Ik heb de wijzigingen en de privacy van betrokkenen gecontroleerd.
+              </label>
+              <button className="btn primary" onClick={activate} disabled={!checked || busy || !summary}>
+                <Send size={17} /> Nu publiceren
+              </button>
+            </>
+          )}
         </>
       )}
     </>
@@ -361,6 +370,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
     save: (tree, label) => action(() => api.save(tree, state.revision, label), 'Opgeslagen als concept.'),
   }
   const pending = state.publishedRevision !== state.revision
+  const administrator = state.role === 'admin'
   return (
     <div className="admin">
       <div className="ad-top">
@@ -387,22 +397,24 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
       </div>
       <div className="ad-layout">
         <nav aria-label="Beheer" className="ad-nav">
-          {sections.map(({ path, label, icon: Icon }) => (
-            <Fragment key={path}>
-              {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
-              <NavLink
-                end={!path}
-                to={path ? '/beheer/' + path : '/beheer'}
-                onClick={() => {
-                  setMessage('')
-                  setError('')
-                }}
-              >
-                <Icon size={20} />
-                {label}
-              </NavLink>
-            </Fragment>
-          ))}
+          {sections
+            .filter(({ path }) => administrator || !['reservekopie', 'meldingen'].includes(path))
+            .map(({ path, label, icon: Icon }) => (
+              <Fragment key={path}>
+                {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
+                <NavLink
+                  end={!path}
+                  to={path ? '/beheer/' + path : '/beheer'}
+                  onClick={() => {
+                    setMessage('')
+                    setError('')
+                  }}
+                >
+                  <Icon size={20} />
+                  {label}
+                </NavLink>
+              </Fragment>
+            ))}
         </nav>
         <div className="ad-main">
           {error && <p role="alert">{error}</p>}
@@ -429,7 +441,19 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
             <Route path="media" element={<MediaLibrary tree={state.draft} />} />
             <Route
               path="reservekopie"
-              element={<Backup tree={state.draft} save={props.save} archive={!!archive} />}
+              element={
+                administrator ? (
+                  <Backup
+                    tree={state.draft}
+                    save={(tree, label) =>
+                      action(() => api.importBackup(tree, state.revision, label), 'Opgeslagen als concept.')
+                    }
+                    archive={!!archive}
+                  />
+                ) : (
+                  <p role="alert">{nl.missing}</p>
+                )
+              }
             />
             <Route index element={<Dashboard {...props} />} />
             {(['people', 'sources', 'stories'] as const).map((kind) => (
@@ -465,7 +489,12 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                 </>
               }
             />
-            <Route path="meldingen" element={<Inbox people={state.draft.people} />} />
+            <Route
+              path="meldingen"
+              element={
+                administrator ? <Inbox people={state.draft.people} /> : <p role="alert">{nl.missing}</p>
+              }
+            />
             <Route
               path="geschiedenis"
               element={
@@ -483,7 +512,7 @@ export default function Admin({ onPublish, archive }: { onPublish: () => void; a
                           {dateText(item.date)} · versie {item.id}
                         </small>
                       </span>
-                      {item.id !== state.revision && (
+                      {administrator && item.id !== state.revision && (
                         <button
                           className="btn"
                           disabled={busy}

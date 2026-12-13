@@ -1,33 +1,52 @@
+import { serverText } from './nl.ts'
 import type { Correction } from '../src/model.ts'
-export const createInbox =
-  'CREATE TABLE IF NOT EXISTS inbox(id TEXT PRIMARY KEY,date TEXT,personId TEXT,kind TEXT,text TEXT)'
+import type { Actor } from './api.ts'
+import { audit, errorResponse, methodNotAllowed, privateHeaders, readObject, reply } from './http.ts'
+
 export interface InboxStore {
-  add(item: Correction): Promise<void>
-  remove(id: string): Promise<void>
+  add(item: Correction): Promise<boolean>
+  remove(id: string): Promise<boolean>
   list(): Promise<Correction[]>
 }
-export async function corrections(request: Request, authenticated: boolean, store: InboxStore) {
-  const headers = { 'Cache-Control': 'private, no-store' }
-  if (request.method === 'POST') {
-    const { personId, text, kind } = (await request.json()) as Correction
-    if (
-      typeof personId !== 'string' ||
-      !personId ||
-      personId.length > 200 ||
-      typeof text !== 'string' ||
-      text.trim().length < 5 ||
-      text.length > 1500 ||
-      !['Verbetering', 'Verwijdering'].includes(kind)
-    ) {
-      return new Response('Controleer de melding.', { status: 400, headers })
+
+export async function corrections(request: Request, actor: Actor | undefined, store: InboxStore) {
+  if (!['GET', 'HEAD', 'POST', 'DELETE'].includes(request.method))
+    return methodNotAllowed(['GET', 'HEAD', 'POST', 'DELETE'])
+  if (request.method !== 'POST') {
+    if (!actor) return reply(401, serverText.signIn)
+    if (actor.role !== 'admin') return reply(403, serverText.adminCorrections)
+  }
+  try {
+    if (request.method === 'HEAD')
+      return reply(200, null, { ...privateHeaders, 'Content-Type': 'application/json' })
+    if (request.method === 'POST') {
+      const body = await readObject(request, 8 * 1024)
+      const personId = typeof body.personId === 'string' ? body.personId.trim() : ''
+      const text = typeof body.text === 'string' ? body.text.trim() : ''
+      const kind = body.kind
+      if (
+        !personId ||
+        personId.length > 150 ||
+        !/^[A-Za-z0-9_@:.-]+$/.test(personId) ||
+        text.length < 5 ||
+        text.length > 1500 ||
+        (kind !== 'Verbetering' && kind !== 'Verwijdering')
+      )
+        return reply(400, serverText.invalidCorrection)
+      if (
+        !(await store.add({ id: crypto.randomUUID(), date: new Date().toISOString(), personId, kind, text }))
+      )
+        return reply(429, serverText.inboxFull)
+      return reply(201, null)
     }
-    await store.add({ id: crypto.randomUUID(), date: new Date().toISOString(), personId, kind, text })
-    return new Response(null, { status: 201, headers })
+    if (request.method === 'DELETE') {
+      const { id } = await readObject(request, 8 * 1024)
+      if (typeof id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))
+        return reply(400, serverText.invalidCorrectionId)
+      if (await store.remove(id)) audit('correction-delete')
+    }
+    return Response.json(await store.list(), { headers: privateHeaders })
+  } catch (error) {
+    return errorResponse(error)
   }
-  if (!authenticated) return new Response('Aanmelden vereist.', { status: 401, headers })
-  if (request.method === 'DELETE') {
-    const { id } = (await request.json()) as Correction
-    await store.remove(id)
-  }
-  return Response.json(await store.list(), { headers })
 }

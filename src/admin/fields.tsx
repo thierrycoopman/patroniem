@@ -7,7 +7,8 @@ export type Save = (tree: Tree, label: string) => Promise<boolean>
 export const individualName = (person: Person) =>
   [person.first, person.last].filter(Boolean).join(' ') || 'Naam onbekend'
 export const lifetime = (person: Person) => [person.birth || '?', person.death || '?'].join(' – ')
-export const showable = (person: Person) => person.status === 'deceased' && !person.private
+export const showable = (person: Person) =>
+  person.status === 'deceased' && !person.private && !person.withdrawn
 export const uniqueId = () => 'p-' + crypto.randomUUID()
 export const simplify = (value: string) =>
   value.toLocaleLowerCase('nl').normalize('NFD').replace(/\p{M}/gu, '')
