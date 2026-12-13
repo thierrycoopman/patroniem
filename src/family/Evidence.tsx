@@ -39,7 +39,6 @@ export function Evidence({
   focus?: Person
   headingLevel?: 2 | 3 | 4
 }) {
-  const [params] = useSearchParams()
   const [enlarged, setEnlarged] = useState(false)
   const [failedUrl, setFailedUrl] = useState<string>()
   const image = safeImageUrl(source.image)
@@ -107,12 +106,7 @@ export function Evidence({
           })}
         </section>
       )}
-      <SourceDiscoveries
-        key={source.id}
-        source={source}
-        graph={graph}
-        focus={focus ?? graph.people.get(params.get('van') ?? '')}
-      />
+      <SourceDiscoveries key={source.id} source={source} graph={graph} focus={focus} />
     </>
   )
 }
@@ -164,7 +158,7 @@ export function SourcePage({
         )}
       </div>
       <div className="pf-source-body">
-        <Evidence source={source} graph={graph} headingLevel={embedded ? 3 : 2} />
+        <Evidence source={source} graph={graph} focus={from} headingLevel={embedded ? 3 : 2} />
       </div>
     </article>
   )

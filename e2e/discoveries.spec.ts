@@ -73,5 +73,15 @@ test('discoveries reflow with a long surname, extra-large text and both themes',
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze()
     expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
+
+    await page.emulateMedia({ media: 'print' })
+    await expect(page.locator('.pf-discovery:visible')).toHaveCount(0)
+    if (route === '/bron/huwelijk') {
+      await expect(page.locator('.pf-citation')).toBeVisible()
+      await expect(page.locator('.pf-mentioned')).toBeVisible()
+    } else {
+      await expect(page.locator('.pf-event-date').first()).toBeVisible()
+    }
+    await page.emulateMedia({ media: 'screen' })
   }
 })
