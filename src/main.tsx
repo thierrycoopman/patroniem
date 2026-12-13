@@ -16,7 +16,8 @@ import '@fontsource-variable/source-serif-4/index.css'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
 import { getPublic, preview } from './adminApi'
-import { nl } from './nl'
+import { t } from './locale/index.ts'
+import { rich } from './locale/rich.tsx'
 import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from './visitors'
 import type { Tree } from './model'
 
@@ -33,34 +34,28 @@ function Access({ onPublish }: { onPublish: () => void }) {
       if (!response.ok) throw Error()
       setSession(await response.json())
     } catch {
-      setError('Het beheer is nu niet bereikbaar. Probeer het over enkele minuten opnieuw.')
+      setError(t.site.access.unavailable)
     }
   }
   useEffect(() => {
     void check()
   }, [])
   if (error) return <p role="alert">{error}</p>
-  if (!session) return <p>{nl.waiting}</p>
+  if (!session) return <p>{t.common.waiting}</p>
   if (!session.authenticated)
     return (
       <section className="entry card">
         <Settings2 />
-        <h1>Beheer van deze website</h1>
+        <h1>{t.site.access.title}</h1>
         {session.local ? (
           <>
-            <p>
-              Dit is een proefversie op uw eigen computer. U kunt vrij oefenen: personen aanpassen, een
-              verhaal schrijven en publiceren. Niemand anders ziet wat u hier doet.
-            </p>
+            <p>{t.site.access.localIntro}</p>
             <button className="btn primary" onClick={() => check('POST')}>
-              Lokaal beheer openen
+              {t.site.access.openLocal}
             </button>
           </>
         ) : (
-          <p>
-            Dit deel is alleen voor de beheerders van de familiegeschiedenis. Bent u beheerder en lukt het
-            aanmelden niet? Neem dan contact op met de persoon die de website heeft opgezet.
-          </p>
+          <p>{t.site.access.adminsOnly}</p>
         )}
       </section>
     )
@@ -100,40 +95,42 @@ function App() {
   useEffect(() => {
     setMenu(false)
     if (!location.hash && navigation !== 'POP') window.scrollTo(0, 0)
-    document.title = (tree?.site.title || 'Familiegeschiedenis') + ' · Patroniem'
+    document.title = t.site.shell.documentTitle(tree?.site.title || t.site.shell.defaultTitle)
   }, [pathname, tree?.site.title])
   const routes: Record<string, [string, string]> = {
-    home: ['/', nl.home],
-    branches: ['/takken', nl.branches],
-    search: ['/zoeken', nl.search],
-    statistics: ['/statistieken', nl.statistics],
-    people: ['/familienamen', nl.people],
-    places: ['/plaatsen', nl.places],
-    collections: ['/collecties', nl.collections],
+    home: ['/', t.common.home],
+    branches: ['/takken', t.common.branches],
+    search: ['/zoeken', t.common.search],
+    statistics: ['/statistieken', t.common.statistics],
+    people: ['/familienamen', t.common.people],
+    places: ['/plaatsen', t.common.places],
+    collections: ['/collecties', t.common.collections],
   }
   for (const page of tree?.site.pages || []) routes['page:' + page.id] = ['/pagina/' + page.id, page.title]
   const nav = tree?.site.navigation || ['home']
   return (
     <div data-theme={(!draft && theme) || tree?.site.theme || 'linde'} className="shell">
       <a className="skip" href="#inhoud">
-        Naar de inhoud
+        {t.site.shell.skipToContent}
       </a>
       {draft && (
         <div className="preview">
-          Dit is een voorbeeld. Zo ziet de website eruit nadat u publiceert. ·{' '}
-          <a href="/beheer/publiceren">Terug naar het beheer</a>
+          {rich(t.site.shell.previewNotice, {
+            link: <a href="/beheer/publiceren">{t.site.shell.previewBack}</a>,
+          })}
         </div>
       )}
       <header className="mast">
         <div className="wrap">
           <Link to="/" className="wordmark">
             <TreeDeciduous strokeWidth={1.6} size={36} />
-            {tree?.site.brand || tree?.site.title || nl.home}
+            {tree?.site.brand || tree?.site.title || t.common.home}
           </Link>
           <button className="burger btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            {menu ? <X /> : <Menu />}Menu
+            {menu ? <X /> : <Menu />}
+            {t.site.shell.menu}
           </button>
-          <nav aria-label="Hoofdnavigatie" className={menu ? 'open' : ''}>
+          <nav aria-label={t.site.shell.mainNavigation} className={menu ? 'open' : ''}>
             {nav.map(
               (key) =>
                 routes[key] && (
@@ -144,21 +141,21 @@ function App() {
             )}
             <NavLink className="tool" to="/beheer">
               <Settings2 size={18} />
-              {nl.admin}
+              {t.common.admin}
             </NavLink>
           </nav>
           <Appearance onTheme={setTheme} />
         </div>
       </header>
       <main className="wrap" id="inhoud">
-        <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+        <Suspense fallback={<p role="status">{t.common.waiting}</p>}>
           {error ? (
             <section className="entry card">
               <p role="alert">{error}</p>
-              <a href="/">{nl.back}</a>
+              <a href="/">{t.common.back}</a>
             </section>
           ) : !tree ? (
-            <p>{nl.waiting}</p>
+            <p>{t.common.waiting}</p>
           ) : (
             <Routes>
               <Route path="/" element={<Home tree={tree} />} />
@@ -187,10 +184,10 @@ function App() {
       <footer className="wrap">
         <span>
           <BookOpenText size={18} />
-          {tree?.site.title} · Gemaakt met Patroniem
+          {t.site.shell.madeWith(tree?.site.title || '')}
         </span>
         <button onClick={() => window.print()}>
-          <Printer size={16} /> {nl.print}
+          <Printer size={16} /> {t.common.print}
         </button>
       </footer>
     </div>

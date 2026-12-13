@@ -88,7 +88,7 @@ Generate constraints and defaults from the versioned schema. Let the presentatio
 
 ## Voice and vocabulary
 
-Write for a reader who has never opened a genealogy program, in words a seasoned researcher still finds exact. The shared terms live in `src/nl.ts`. The administration guide ends with the same glossary under **Woorden die u tegenkomt**.
+Write for a reader who has never opened a genealogy program, in words a seasoned researcher still finds exact. Every string a person reads lives in the locale catalogue: `src/locale/nl/` holds one file per area (`common` for the shared terms, then `site`, `family`, `admin`, `adminSite`, `guide`, `server`), and `src/workshop/nl.ts` holds the workshop's so that it stays a self-contained library. Components read them through `t` from `src/locale/index.ts`. Keep a sentence whole in the catalogue: use a function for a count or a name, and `rich()` from `src/locale/rich.tsx` to place a link inside it. Stored values, route names and file names are not copy and stay in the code. The administration guide ends with the same glossary under **Woorden die u tegenkomt**.
 
 - **Plain word first, the researcher's term beside it.** Write “stamboombestand (GEDCOM)” on first use, then “GEDCOM”. Explain a specialist view where it appears: the Kwartierstaat page says what the numbers mean and names the Kekulé numbering. Keep the precise term visible so an expert recognises it.
 - **One word for one idea.** Use the table below. Do not alternate synonyms for variety.

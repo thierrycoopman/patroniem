@@ -1,8 +1,9 @@
 import { content, field, first, isPointer, write, type Dataset, type Field } from './codec.ts'
+import { workshop } from './nl.ts'
 
 /** Write a working copy. Original bytes remain available separately for exact replay. */
 export function convert(tree: Dataset, target = tree.version) {
-  if (tree.blocked) throw new Error('Controleer de blokkerende meldingen voor u een kopie maakt.')
+  if (tree.blocked) throw new Error(workshop.errors.blockedCopy)
   const source7 = tree.version.startsWith('7')
   const target7 = target.startsWith('7')
   const changes = source7 !== target7

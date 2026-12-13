@@ -1,12 +1,12 @@
 import { useId, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import type { Person, Tree } from '../model'
-import { nl } from '../nl'
+import { t } from '../locale/index.ts'
 
 export type Save = (tree: Tree, label: string) => Promise<boolean>
 
 export const individualName = (person: Person) =>
-  [person.first, person.last].filter(Boolean).join(' ') || 'Naam onbekend'
+  [person.first, person.last].filter(Boolean).join(' ') || t.admin.nameUnknown
 export const lifetime = (person: Person) => [person.birth || '?', person.death || '?'].join(' – ')
 export const showable = (person: Person) => person.status === 'deceased' && !person.private
 export const uniqueId = () => 'p-' + crypto.randomUUID()
@@ -117,33 +117,24 @@ export function PeoplePicker({
             <button
               type="button"
               className="ad-link"
-              aria-label={name + ' weghalen'}
-              title="De persoon zelf blijft bestaan. Alleen deze koppeling verdwijnt."
+              aria-label={t.admin.picker.removeNamed(name)}
+              title={t.admin.picker.removeTitle}
               onClick={() => change(selected.filter((other) => other !== id))}
             >
-              <X size={17} /> Weghalen
+              <X size={17} /> {t.admin.picker.remove}
             </button>
           </div>
         )
       })}
       <SearchBox
-        label={
-          single && selected.length
-            ? 'Iemand anders kiezen: typ een naam of jaartal'
-            : 'Typ een naam of jaartal om iemand toe te voegen'
-        }
-        name={title + ': zoek op naam of jaartal'}
+        label={single && selected.length ? t.admin.picker.chooseOther : t.admin.picker.addSomeone}
+        name={t.admin.picker.searchName(title)}
         value={query}
         change={setQuery}
       />
       {query.trim() && (
         <div className="ad-suggestions">
-          {!options.length && (
-            <p>
-              Niemand gevonden. Controleer de schrijfwijze. Staat de persoon nog niet in de stamboom? Voeg die
-              dan eerst toe bij Personen.
-            </p>
-          )}
+          {!options.length && <p>{t.admin.picker.nobody}</p>}
           {options.map((p) => (
             <button
               key={p.id}
@@ -165,7 +156,7 @@ export function PeoplePicker({
 export function FormActions({
   busy,
   cancel,
-  label = nl.saveDraft,
+  label = t.common.saveDraft,
 }: {
   busy: boolean
   cancel: () => void
@@ -174,12 +165,12 @@ export function FormActions({
   return (
     <div className="ad-actions ad-sticky">
       <button className="btn primary" type="submit" disabled={busy}>
-        {busy ? nl.busy : label}
+        {busy ? t.common.busy : label}
       </button>
       <button className="btn" type="button" disabled={busy} onClick={cancel}>
-        {nl.cancel}
+        {t.common.cancel}
       </button>
-      <small>Bezoekers zien uw wijzigingen pas nadat u publiceert.</small>
+      <small>{t.admin.form.publishReminder}</small>
     </div>
   )
 }

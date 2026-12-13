@@ -1,5 +1,6 @@
 import { Suggestion } from '../Corrections'
-import { nl } from '../nl'
+import { t } from '../locale/index.ts'
+import { rich } from '../locale/rich.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import {
@@ -59,9 +60,9 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
             onClick={() => setEnlarged(!enlarged)}
             aria-pressed={enlarged}
           >
-            {enlarged ? 'Afbeelding verkleinen' : 'Afbeelding vergroten'}
+            {enlarged ? t.family.source.shrinkImage : t.family.source.enlargeImage}
           </button>
-          <div tabIndex={0} role="region" aria-label="Afbeelding van de bron">
+          <div tabIndex={0} role="region" aria-label={t.family.source.imageRegion}>
             <img
               src={source.image}
               className={enlarged ? 'pf-enlarged' : undefined}
@@ -74,7 +75,7 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
       {source.files?.map((file, i) =>
         file.view.endsWith('.pdf') ? (
           <a key={i} className="btn" href={'/api/media/' + file.view} download>
-            {file.caption || source.title} · downloaden als PDF
+            {t.family.source.downloadPdf(file.caption || source.title)}
           </a>
         ) : (
           <figure key={i}>
@@ -90,24 +91,24 @@ function Evidence({ source, graph }: { source: Source; graph: Graph }) {
           </figure>
         ),
       )}
-      {imageError && <p>De afbeelding kan nu niet worden getoond. Probeer het later opnieuw.</p>}
+      {imageError && <p>{t.family.source.imageUnavailable}</p>}
       {source.text && (
         <div className="pf-transcription">
-          <h3>Transcriptie</h3>
-          <small>De tekst van het document, overgetypt zodat hij makkelijker leest.</small>
+          <h3>{t.family.source.transcription}</h3>
+          <small>{t.family.source.transcriptionHint}</small>
           <p>{source.text}</p>
         </div>
       )}
       {source.citation && (
         <div className="pf-citation">
-          <h3>Bronvermelding</h3>
-          <small>Waar het oorspronkelijke document bewaard wordt.</small>
+          <h3>{t.family.source.citation}</h3>
+          <small>{t.family.source.citationHint}</small>
           <p>{source.citation}</p>
         </div>
       )}
       {source.participants.some((entry) => graph.people.has(entry.personId)) && (
         <section>
-          <h3>Wie komt in dit document voor?</h3>
+          <h3>{t.family.source.participants}</h3>
           {source.participants.map(({ personId, role }, i) => {
             const member = graph.people.get(personId)
             return member && <PersonLink key={i} person={member} role={role} />
@@ -140,8 +141,10 @@ function SourcePage({
         <Link to={back} className="pf-action">
           <ArrowLeft size={17} />
           {from
-            ? 'Terug naar ' + (isMatch ? event.type.toLowerCase() + ' van ' : '') + fullName(from)
-            : nl.findPeople}
+            ? isMatch
+              ? t.family.backToEvent(event.type.toLowerCase(), fullName(from))
+              : t.family.backTo(fullName(from))
+            : t.common.findPeople}
         </Link>
         <PageActions offline={offline} />
       </div>
@@ -171,13 +174,19 @@ function Timeline({ person, graph }: PersonView) {
     (person.birth || person.birthPlace) &&
     !entries.some(({ event }) => /^(geboorte|geboren|birt)$/i.test(event.type))
   ) {
-    entries.unshift({ event: { type: 'Geboorte', date: person.birth, place: person.birthPlace }, index: -1 })
+    entries.unshift({
+      event: { type: t.family.timeline.birth, date: person.birth, place: person.birthPlace },
+      index: -1,
+    })
   }
   if (
     (person.death || person.deathPlace) &&
     !entries.some(({ event }) => /^(overlijden|overleden|deat)$/i.test(event.type))
   ) {
-    entries.push({ event: { type: 'Overlijden', date: person.death, place: person.deathPlace }, index: -2 })
+    entries.push({
+      event: { type: t.family.timeline.death, date: person.death, place: person.deathPlace },
+      index: -2,
+    })
   }
   entries.sort((a, b) => Number(year(a.event.date) ?? Infinity) - Number(year(b.event.date) ?? Infinity))
   const selectedId = open !== undefined ? person.events[open]?.sourceId : undefined
@@ -191,19 +200,16 @@ function Timeline({ person, graph }: PersonView) {
   return (
     <div className={'pf-timeline' + (selected ? ' pf-with-source' : '')}>
       <section>
-        <h2>Levensloop</h2>
-        <p className="pf-hint">
-          Wat we over dit leven weten, in volgorde van tijd. Staat er een document bij een gebeurtenis, dan
-          kunt u het openen.
-        </p>
-        {!entries.length && <p>Van deze persoon zijn nog geen gebeurtenissen bekend.</p>}
+        <h2>{t.family.timeline.title}</h2>
+        <p className="pf-hint">{t.family.timeline.hint}</p>
+        {!entries.length && <p>{t.family.timeline.empty}</p>}
         <ol>
           {entries.map(({ index, event }) => {
             const source = event.sourceId ? graph.sources.get(event.sourceId) : undefined
             return (
               <li key={index} id={'feit-' + index} tabIndex={-1}>
                 <Link className="pf-event-date" to={profile(person) + '/levensloop#feit-' + index}>
-                  {event.date || 'Datum onbekend'}
+                  {event.date || t.family.timeline.dateUnknown}
                 </Link>
                 <h3>{event.type}</h3>
                 {event.place && <Place name={event.place} />}
@@ -216,7 +222,9 @@ function Timeline({ person, graph }: PersonView) {
                       onClick={() => setOpen(open === index ? undefined : index)}
                     >
                       <FileText size={17} />
-                      {open === index ? 'Document sluiten' : 'Bekijk ' + source.title}
+                      {open === index
+                        ? t.family.timeline.closeDocument
+                        : t.family.timeline.viewDocument(source.title)}
                     </button>
                     <Link className="pf-action pf-small" to={sourcePath(source, person, index)}>
                       <FileText size={17} />
@@ -230,10 +238,10 @@ function Timeline({ person, graph }: PersonView) {
         </ol>
       </section>
       {selected && (
-        <aside className="pf-source-pane pf-wide pf-screen" aria-label="Geopend document">
+        <aside className="pf-source-pane pf-wide pf-screen" aria-label={t.family.timeline.openDocument}>
           <h2>{selected.title}</h2>
           <Link className="pf-action" to={sourcePath(selected, person, open)}>
-            Openen op een eigen pagina <ArrowRight size={17} />
+            {t.family.timeline.openOnOwnPage} <ArrowRight size={17} />
           </Link>
           <Evidence key={selected.id} source={selected} graph={graph} />
         </aside>
@@ -256,64 +264,62 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
           <section>
             {parents.length > 0 && (
               <>
-                <h2>Ouders</h2>
+                <h2>{t.family.household.parents}</h2>
                 <PeopleList members={parents} from={person} />
               </>
             )}
             {siblings.length > 0 && (
               <>
-                <h2>Broers en zussen</h2>
+                <h2>{t.family.household.siblings}</h2>
                 <PeopleList members={siblings} from={person} />
               </>
             )}
           </section>
         )}
         <Link className="btn primary pf-screen" to={familyTree(person)}>
-          <GitFork size={18} /> {nl.viewTree}
+          <GitFork size={18} /> {t.common.viewTree}
         </Link>
       </div>
       <div>
         <section>
-          <h2>Over {person.first || fullName(person)}</h2>
+          <h2>{t.family.household.about(person.first || fullName(person))}</h2>
           {person.bio && <p className="pf-bio">{person.bio}</p>}
           <dl className="pf-facts">
             {(person.birth || person.birthPlace) && (
               <>
-                <dt>Geboren</dt>
+                <dt>{t.family.household.born}</dt>
                 <dd>
-                  {person.birth}
-                  {person.birthPlace && (
-                    <>
-                      {' '}
-                      in <Place name={person.birthPlace} />
-                    </>
-                  )}
+                  {person.birthPlace
+                    ? rich(t.family.household.dateInPlace, {
+                        date: person.birth,
+                        place: <Place name={person.birthPlace} />,
+                      })
+                    : person.birth}
                 </dd>
               </>
             )}
             {(person.death || person.deathPlace) && (
               <>
-                <dt>Overleden</dt>
+                <dt>{t.family.household.died}</dt>
                 <dd>
-                  {person.death}
-                  {person.deathPlace && (
-                    <>
-                      {' '}
-                      in <Place name={person.deathPlace} />
-                    </>
-                  )}
+                  {person.deathPlace
+                    ? rich(t.family.household.dateInPlace, {
+                        date: person.death,
+                        place: <Place name={person.deathPlace} />,
+                      })
+                    : person.death}
                 </dd>
               </>
             )}
             {person.occupation && (
               <>
-                <dt>Beroep</dt>
+                <dt>{t.family.household.occupation}</dt>
                 <dd>{person.occupation}</dd>
               </>
             )}
             {!!person.aliases?.length && (
               <>
-                <dt>Ook bekend als</dt>
+                <dt>{t.family.household.aliases}</dt>
                 <dd>{person.aliases.join(', ')}</dd>
               </>
             )}
@@ -326,29 +332,33 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
             person.deathPlace ||
             person.occupation ||
             person.aliases?.length
-          ) && <p>Over deze persoon is nog niet meer bekend.</p>}
+          ) && <p>{t.family.household.nothingKnown}</p>}
           <Link className="pf-action pf-screen" to={profile(person) + '/levensloop'}>
-            Hele levensloop bekijken <ArrowRight size={17} />
+            {t.family.household.wholeTimeline} <ArrowRight size={17} />
           </Link>
         </section>
         {families.map(({ adults, children }) => (
           <section key={JSON.stringify(adults.map((p) => p.id))} className="pf-partnership">
-            <h2>{adults.length ? 'Gezin met ' + adults.map(fullName).join(' en ') : 'Kinderen'}</h2>
+            <h2>
+              {adults.length
+                ? t.family.household.familyWith(adults.map(fullName))
+                : t.family.household.children}
+            </h2>
             {adults.map((adult) => (
               <PersonLink
                 key={adult.id}
                 person={adult}
                 from={person}
-                role={partners.includes(adult) ? 'Partner' : 'Andere ouder'}
+                role={partners.includes(adult) ? t.family.relation.partner : t.family.household.otherParent}
               />
             ))}
-            {adults.length > 0 && children.length > 0 && <h3>Kinderen</h3>}
+            {adults.length > 0 && children.length > 0 && <h3>{t.family.household.children}</h3>}
             <PeopleList members={children} from={person} />
           </section>
         ))}
         {!!stories.length && (
           <section>
-            <h2>Verhalen</h2>
+            <h2>{t.common.stories}</h2>
             {stories.map((story) => (
               <Link key={story.id} to={'/verhaal/' + encodeURIComponent(story.id)} className="pf-action">
                 <BookOpen size={18} />
@@ -359,8 +369,8 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
         )}
         {!!sources.length && (
           <section>
-            <h2>{nl.sources}</h2>
-            <p className="pf-hint">De akten, foto’s en documenten waarin deze persoon voorkomt.</p>
+            <h2>{t.common.sources}</h2>
+            <p className="pf-hint">{t.family.household.sourcesHint}</p>
             {sources.map((source) => (
               <SourceLink key={source.id} source={source} person={person} />
             ))}
@@ -374,10 +384,10 @@ function Household({ person, graph, tree }: PersonView & { tree: Tree }) {
 function NotFound() {
   return (
     <div className="pf-family pf-missing">
-      <h1>{nl.missing}</h1>
-      <p>{nl.missingWhy}</p>
+      <h1>{t.common.missing}</h1>
+      <p>{t.common.missingWhy}</p>
       <Link className="btn primary" to="/zoeken">
-        {nl.findPeople}
+        {t.common.findPeople}
       </Link>
     </div>
   )
@@ -403,31 +413,31 @@ export default function Family({ tree, workspace }: { tree: Tree; workspace?: Gr
   const sections = [
     {
       path: root,
-      label: 'Gezin',
+      label: t.family.tabs.household,
       icon: Users,
       view: <Household person={person} graph={graph} tree={tree} />,
     },
     {
       path: root + '/levensloop',
-      label: 'Levensloop',
+      label: t.family.tabs.timeline,
       icon: CalendarDays,
       view: <Timeline person={person} graph={graph} />,
     },
     {
       path: familyTree(person),
-      label: 'Stamboom',
+      label: t.common.tree,
       icon: GitFork,
       view: <BranchExplorer person={person} graph={graph} settings={tree.site.charts} />,
     },
     {
       path: kinship(person),
-      label: 'Verwantschap',
+      label: t.family.tabs.kinship,
       icon: Route,
       view: <Kinship person={person} graph={graph} />,
     },
     {
       path: root + '/bronnen',
-      label: 'Bronnen',
+      label: t.common.sources,
       icon: BookOpen,
       view: <Sources person={person} graph={graph} />,
     },
@@ -440,7 +450,7 @@ export default function Family({ tree, workspace }: { tree: Tree; workspace?: Gr
       <div className="pf-toolbar pf-screen">
         <Link to={back} className="pf-action">
           <ArrowLeft size={17} />
-          {from ? 'Terug naar ' + fullName(from) : nl.findPeople}
+          {from ? t.family.backTo(fullName(from)) : t.common.findPeople}
         </Link>
         <PageActions offline={!!workspace} />
       </div>
@@ -471,7 +481,7 @@ export default function Family({ tree, workspace }: { tree: Tree; workspace?: Gr
           </div>
         </div>
       </header>
-      <nav className="pf-tabs pf-screen" aria-label="Over deze persoon">
+      <nav className="pf-tabs pf-screen" aria-label={t.family.tabs.label}>
         {sections.map(({ path, label, icon: Icon }) => (
           <Link
             key={path}
@@ -493,11 +503,9 @@ function Sources({ person, graph }: PersonView) {
   const sources = graph.sourcesOf(person)
   return (
     <section className="pf-sources">
-      <h2>{nl.sources}</h2>
-      <p className="pf-hint">
-        Bronnen zijn de akten, foto’s en documenten waarop de gegevens over deze persoon steunen.
-      </p>
-      {!sources.length && <p>Bij deze persoon zijn nog geen bronnen gepubliceerd.</p>}
+      <h2>{t.common.sources}</h2>
+      <p className="pf-hint">{t.family.sources.hint}</p>
+      {!sources.length && <p>{t.family.sources.empty}</p>}
       {sources.map((source) => (
         <SourceLink source={source} person={person} key={source.id} />
       ))}

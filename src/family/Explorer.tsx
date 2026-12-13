@@ -5,6 +5,7 @@ import type { Person, Site } from '../model'
 import { fullName, lifespan, relation, searchText, type Graph } from './graph'
 import { familyTree, PersonLink, Portrait, profile } from './common'
 import { Pedigree } from './Pedigree'
+import { t } from '../locale/index.ts'
 
 interface ExplorerProps {
   person: Person
@@ -101,21 +102,20 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
         className="pf-action pf-screen"
         onClick={() => setLimits({ ...limits, [node.key]: node.branches.length + 6 })}
       >
-        Nog {Math.min(6, node.remaining)} tonen
+        {t.family.tree.showMore(Math.min(6, node.remaining))}
       </button>
     )
   }
   function renderPerson(node: Branch) {
     const p = node.person
     const title = fullName(p)
-    const relatives = descendants ? 'kinderen' : 'ouders'
     const recenterParams = new URLSearchParams({ van: start })
     if (descendants) recenterParams.set('richting', 'nakomelingen')
     return (
       <div id={node.key} className={'pf-node' + (node.parent ? '' : ' pf-focus-node')} tabIndex={-1}>
         {node.parent && (
           <span className="pf-path">
-            {relation(node.parent, p)} van {node.parent.first || fullName(node.parent)}
+            {t.family.relationOf(relation(node.parent, p), node.parent.first || fullName(node.parent))}
           </span>
         )}
         <Link to={profile(p) + '?van=' + encodeURIComponent(person.id)} className="pf-node-link">
@@ -127,7 +127,7 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
         </Link>
         {node.repeated && (
           <a className="pf-repeat" href={'#' + node.repeated}>
-            Ook in deze tak
+            {t.family.tree.alsoInBranch}
           </a>
         )}
         <div className="pf-node-tools pf-screen">
@@ -136,21 +136,25 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
               className="pf-action"
               aria-expanded={node.open}
               onClick={() => toggle(node)}
-              aria-label={(node.open ? 'Verberg ' : 'Toon ') + relatives + ' van ' + title}
+              aria-label={
+                descendants
+                  ? t.family.tree.toggleChildrenLabel(node.open, title)
+                  : t.family.tree.toggleParentsLabel(node.open, title)
+              }
             >
               {node.open ? <Minus size={16} /> : <Plus size={16} />}
-              {descendants ? 'Kinderen' : 'Ouders'}
+              {descendants ? t.family.tree.toggleChildren : t.family.tree.toggleParents}
             </button>
           )}
           {node.parent && (
             <Link
               className="pf-action"
               to={familyTree(p) + '?' + recenterParams}
-              title={'Teken de stamboom opnieuw vanaf ' + title}
-              aria-label={'Maak ' + title + ' het vertrekpunt'}
+              title={t.family.tree.recenterTitle(title)}
+              aria-label={t.family.tree.recenterLabel(title)}
             >
               <Crosshair size={17} />
-              Hier beginnen
+              {t.family.tree.recenter}
             </Link>
           )}
         </div>
@@ -170,30 +174,25 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
       </li>
     )
   }
-  const generations = [
-    'Vertrekpunt',
-    descendants ? 'Kinderen' : 'Ouders',
-    descendants ? 'Kleinkinderen' : 'Grootouders',
-    descendants ? 'Achterkleinkinderen' : 'Overgrootouders',
-  ]
+  const generations = descendants ? t.family.tree.descendantGenerations : t.family.tree.ancestorGenerations
   return (
     <section className="pf-explorer">
       <div className="pf-toolbar pf-screen">
         <div className="pf-switch">
           <button aria-pressed={!descendants && !pedigree} onClick={() => chooseDirection(false)}>
-            Voorouders
+            {t.family.tree.ancestors}
           </button>
           <button aria-pressed={descendants} onClick={() => chooseDirection(true)}>
-            Nakomelingen
+            {t.family.tree.descendants}
           </button>
           <button
             aria-pressed={pedigree && view === 'kwartierstaat'}
             onClick={() => showPedigree('kwartierstaat')}
           >
-            Kwartierstaat
+            {t.family.tree.pedigree}
           </button>
           <button aria-pressed={pedigree && view === 'waaier'} onClick={() => showPedigree('waaier')}>
-            Waaier
+            {t.family.tree.fan}
           </button>
         </div>
         {!pedigree && (
@@ -203,23 +202,23 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
                 <button
                   className="pf-action"
                   onClick={() => setZoom(Math.max(0.35, zoom - 0.1))}
-                  aria-label="Uitzoomen"
+                  aria-label={t.family.tree.zoomOut}
                 >
                   <Minus size={18} />
                 </button>
-                <button className="pf-action" onClick={() => setZoom(1)} aria-label="Oorspronkelijke grootte">
+                <button className="pf-action" onClick={() => setZoom(1)} aria-label={t.family.tree.resetZoom}>
                   {Math.round(zoom * 100)}%
                 </button>
                 <button
                   className="pf-action"
                   onClick={() => setZoom(Math.min(2, zoom + 0.1))}
-                  aria-label="Inzoomen"
+                  aria-label={t.family.tree.zoomIn}
                 >
                   <Plus size={18} />
                 </button>
                 <button className="pf-action" onClick={fit}>
                   <Maximize size={16} />
-                  Alles in beeld
+                  {t.family.tree.fit}
                 </button>
               </>
             )}
@@ -227,12 +226,12 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
               {isList ? (
                 <>
                   <GitFork size={18} />
-                  Als schema
+                  {t.family.tree.asChart}
                 </>
               ) : (
                 <>
                   <List size={18} />
-                  Als lijst
+                  {t.family.tree.asList}
                 </>
               )}
             </button>
@@ -242,9 +241,8 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
       {!pedigree && (
         <p className="pf-hint">
           {descendants
-            ? 'De kinderen, kleinkinderen en verdere nakomelingen van ' + fullName(person) + '.'
-            : 'De ouders, grootouders en verdere voorouders van ' + fullName(person) + '.'}{' '}
-          Kies een naam om die persoon te bekijken. Met + en − toont of verbergt u een generatie.
+            ? t.family.tree.descendantsHint(fullName(person))
+            : t.family.tree.ancestorsHint(fullName(person))}
         </p>
       )}
       {pedigree ? (
@@ -258,7 +256,9 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
         <>
           {!root.relativeCount && (
             <p role="status">
-              Van {fullName(person)} zijn op deze website geen {descendants ? 'kinderen' : 'ouders'} bekend.
+              {descendants
+                ? t.family.tree.noChildren(fullName(person))
+                : t.family.tree.noParents(fullName(person))}
             </p>
           )}
           {!isList && (
@@ -268,7 +268,7 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
                 ref={container}
                 tabIndex={0}
                 role="region"
-                aria-label="Stamboomschema. Schuif om meer te zien."
+                aria-label={t.family.tree.chartRegion}
               >
                 <div className="pf-diagram" ref={chart} style={{ zoom }}>
                   <ul>{draw(root)}</ul>
@@ -279,7 +279,7 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
           <div className={isList ? '' : 'pf-print-only'}>
             {byGeneration.map((generation, index) => (
               <section key={index} className="pf-generation">
-                <h3>{generations[index] ?? 'Generatie ' + (index + 1)}</h3>
+                <h3>{generations[index] ?? t.family.tree.generation(index + 1)}</h3>
                 <div>
                   {generation.map((node) => (
                     <div key={node.key}>
@@ -288,7 +288,8 @@ export function BranchExplorer({ person, graph, settings }: ExplorerProps & { se
                       ) : (
                         <p>
                           {node.parent &&
-                            relation(node.parent, node.person) + ' van ' + fullName(node.parent) + ' · '}
+                            t.family.relationOf(relation(node.parent, node.person), fullName(node.parent)) +
+                              ' · '}
                           {fullName(node.person)} {lifespan(node.person)}
                         </p>
                       )}
@@ -350,18 +351,16 @@ export function Kinship({ person, graph }: ExplorerProps) {
   )
   return (
     <section className="pf-kin">
-      <h2>Hoe zijn ze verwant?</h2>
+      <h2>{t.family.kinship.title}</h2>
       {!target || choosing ? (
         <>
-          <label htmlFor="pf-search">
-            Kies een tweede persoon. U ziet dan stap voor stap hoe die verwant is met {fullName(person)}.
-          </label>
+          <label htmlFor="pf-search">{t.family.kinship.choose(fullName(person))}</label>
           <div className="pf-kin-search">
             <Search size={20} />
             <input
               type="search"
               id="pf-search"
-              placeholder="Naam, plaats of jaar"
+              placeholder={t.family.kinship.searchPlaceholder}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value)
@@ -369,9 +368,7 @@ export function Kinship({ person, graph }: ExplorerProps) {
               }}
             />
           </div>
-          {!suggestions.length && (
-            <p role="status">Niemand gevonden. Probeer een andere schrijfwijze of alleen de familienaam.</p>
-          )}
+          {!suggestions.length && <p role="status">{t.family.kinship.noResults}</p>}
           {suggestions.slice(0, shown).map((p) => (
             <button key={p.id} className="pf-person-link" onClick={() => choose(p)}>
               <Portrait person={p} />
@@ -384,19 +381,16 @@ export function Kinship({ person, graph }: ExplorerProps) {
           ))}
           {suggestions.length > shown && (
             <button className="pf-action" onClick={() => setShown(shown + 8)}>
-              Meer personen tonen
+              {t.family.kinship.morePeople}
             </button>
           )}
         </>
       ) : (
         <>
           <div className="pf-toolbar">
-            <p>
-              Van {fullName(person)} naar {fullName(target)}
-              {path.length > 1 && ' in ' + (path.length - 1) + (path.length === 2 ? ' stap' : ' stappen')}
-            </p>
+            <p>{t.family.kinship.route(fullName(person), fullName(target), path.length - 1)}</p>
             <button className="pf-action pf-screen" onClick={reset}>
-              Iemand anders kiezen
+              {t.family.kinship.chooseOther}
             </button>
           </div>
           {path.length ? (
@@ -405,7 +399,7 @@ export function Kinship({ person, graph }: ExplorerProps) {
                 <li key={member.id}>
                   {index > 0 && (
                     <span>
-                      {relation(path[index - 1], member)} van {fullName(path[index - 1])}
+                      {t.family.relationOf(relation(path[index - 1], member), fullName(path[index - 1]))}
                     </span>
                   )}
                   <PersonLink person={member} from={person} />
@@ -413,14 +407,11 @@ export function Kinship({ person, graph }: ExplorerProps) {
               ))}
             </ol>
           ) : (
-            <p role="status">
-              Binnen {limit} stappen vonden we geen verband tussen deze twee personen. Dat betekent niet dat
-              ze geen familie zijn: misschien ontbreekt een schakel in de stamboom.
-            </p>
+            <p role="status">{t.family.kinship.noPath(limit)}</p>
           )}
           {evidence.length > 0 && (
             <section>
-              <h3>Documenten waarin ze samen voorkomen</h3>
+              <h3>{t.family.kinship.sharedDocuments}</h3>
               {evidence.map((source) => (
                 <Link
                   className="pf-action"
@@ -435,7 +426,7 @@ export function Kinship({ person, graph }: ExplorerProps) {
           )}
           {!path.length && limit < 16 && (
             <button className="btn" onClick={() => setLimit(16)}>
-              Verder zoeken (tot 16 stappen)
+              {t.family.kinship.searchFurther}
             </button>
           )}
         </>

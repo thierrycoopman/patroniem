@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { t } from '../locale/index.ts'
 
 export function Picture({
   value,
   change,
-  label = 'Afbeelding',
+  label = t.admin.picture.label,
   hint,
 }: {
   value?: string
@@ -14,7 +15,7 @@ export function Picture({
   const [message, setMessage] = useState('')
   async function select(file: File) {
     if (file.size > 12 * 1024 * 1024 || !['image/png', 'image/webp', 'image/jpeg'].includes(file.type)) {
-      setMessage('Dit bestand kan niet worden gebruikt. Kies een foto (JPG, PNG of WebP) tot 12 MB.')
+      setMessage(t.admin.picture.unusable)
       return
     }
     try {
@@ -28,13 +29,13 @@ export function Picture({
       change(canvas.toDataURL('image/webp', 0.84))
       setMessage('')
     } catch {
-      setMessage('Deze foto kan niet worden geopend. Probeer een ander bestand.')
+      setMessage(t.admin.picture.unreadable)
     }
   }
   return (
     <div className="ad-field">
       <label>
-        {value ? label + ' vervangen' : label}
+        {value ? t.admin.picture.replace(label) : label}
         {hint && <small>{hint}</small>}
         <input
           type="file"
@@ -49,9 +50,9 @@ export function Picture({
       {message && <p role="alert">{message}</p>}
       {value && (
         <>
-          <img src={value} alt={'Gekozen: ' + label.toLowerCase()} style={{ maxHeight: 180 }} />
+          <img src={value} alt={t.admin.picture.chosen(label)} style={{ maxHeight: 180 }} />
           <button type="button" className="ad-link" onClick={() => change()}>
-            Foto weghalen
+            {t.admin.picture.remove}
           </button>
         </>
       )}

@@ -1,21 +1,4 @@
-export const blocks = {
-  text: 'Tekst',
-  quote: 'Citaat',
-  story: 'Verhaal',
-  latest: 'Nieuwste verhalen',
-  source: 'Foto of document',
-  collection: 'Verzameling',
-  branches: 'Overzicht van alle familietakken',
-  branch: 'Eén familietak',
-  person: 'Persoon',
-  family: 'Gezin',
-  tree: 'Stamboom',
-  timeline: 'Levensloop',
-  kinship: 'Verwantschap',
-  search: 'Zoekvak',
-  names: 'Knop naar Familienamen',
-  places: 'Knop naar Plaatsen',
-  statistics: 'Knop naar Statistieken',
-  page: 'Andere pagina',
-}
+import { site } from './locale/nl/site.ts'
+
+export const blocks = site.blocks
 export const personTypes = ['person', 'family', 'tree', 'timeline', 'kinship']

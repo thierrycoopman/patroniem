@@ -39,46 +39,22 @@ import {
   type Field,
 } from './index.ts'
 import { example } from './example.ts'
+import { workshop } from './nl.ts'
 import './workshop.css'
 
 const tasks = {
-  browse: {
-    title: 'Stamboom bekijken',
-    icon: Users,
-    description: 'Blader door de personen en volg hun familiebanden.',
-  },
-  inspect: {
-    title: 'Controleren',
-    icon: FileCheck2,
-    description: 'Spoor fouten in het bestand op, zoals ontbrekende koppelingen.',
-  },
-  compare: {
-    title: 'Vergelijken',
-    icon: GitCompare,
-    description: 'Leg twee bestanden naast elkaar en voeg ze samen.',
-  },
-  branch: {
-    title: 'Tak opslaan',
-    icon: GitFork,
-    description: 'Bewaar één deel van de familie als apart bestand.',
-  },
-  merge: { title: 'Samenvoegen', icon: Merge, description: 'Maak van twee dubbele fiches weer één persoon.' },
-  split: {
-    title: 'Opsplitsen',
-    icon: Split,
-    description: 'Haal twee personen uit elkaar die op één fiche staan.',
-  },
-  export: {
-    title: 'Opslaan of omzetten',
-    icon: Download,
-    description: 'Download het bijgewerkte bestand, eventueel in een andere GEDCOM-versie.',
-  },
+  browse: { ...workshop.tasks.browse, icon: Users },
+  inspect: { ...workshop.tasks.inspect, icon: FileCheck2 },
+  compare: { ...workshop.tasks.compare, icon: GitCompare },
+  branch: { ...workshop.tasks.branch, icon: GitFork },
+  merge: { ...workshop.tasks.merge, icon: Merge },
+  split: { ...workshop.tasks.split, icon: Split },
+  export: { ...workshop.tasks.export, icon: Download },
 }
 type Task = keyof typeof tasks
 type Change = (build: () => Dataset, description: string) => void
 const number = new Intl.NumberFormat('nl-BE')
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : 'Dat is niet gelukt. Er is niets gewijzigd. Probeer het opnieuw.'
+const errorText = (error: unknown) => (error instanceof Error ? error.message : workshop.failed)
 const accept = '.ged,.gedcom,.gdz,.zip'
 
 function download(text: string, name: string) {
@@ -123,10 +99,7 @@ function ChooseFile({ onLoad, title }: { onLoad: (tree: Dataset, name: string) =
     >
       <FileUp size={36} strokeWidth={1.5} />
       <h2>{title}</h2>
-      <p>
-        Sleep een stamboombestand hierheen, of kies het op uw computer. Dat mag een .ged, .gedcom, .gdz of
-        .zip zijn, tot 64 MB.
-      </p>
+      <p>{workshop.file.dropHint}</p>
       <input
         ref={input}
         type="file"
@@ -139,7 +112,7 @@ function ChooseFile({ onLoad, title }: { onLoad: (tree: Dataset, name: string) =
         }}
       />
       <button className="btn primary" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? 'Even geduld, het bestand wordt gelezen…' : 'Bestand kiezen'}
+        {busy ? workshop.file.reading : workshop.file.choose}
       </button>
       {message && <p role="alert">{message}</p>}
     </div>
@@ -174,21 +147,21 @@ function People({
     <div className="wk-people">
       <input
         type="search"
-        aria-label="Personen doorzoeken"
-        placeholder="Zoek op naam, plaats, jaartal of nummer"
+        aria-label={workshop.people.searchLabel}
+        placeholder={workshop.people.searchPlaceholder}
         value={query}
         onChange={(event) => {
           setPage(0)
           setQuery(event.target.value)
         }}
       />
-      {!rows.length && <p role="status">Niemand gevonden. Probeer een andere schrijfwijze.</p>}
+      {!rows.length && <p role="status">{workshop.people.noResults}</p>}
       {rows.slice(current * 8, current * 8 + 8).map((person) => {
         const row = (
           <>
             <strong>{label(person, tree)}</strong>
             <span>{evidence(person, tree)}</span>
-            <small>{person.id || 'Regel ' + person.line}</small>
+            <small>{person.id || workshop.people.line(person.line)}</small>
           </>
         )
         return choose ? (
@@ -209,13 +182,11 @@ function People({
       {pages > 1 && (
         <div className="wk-actions">
           <button className="btn" disabled={!current} onClick={() => setPage(current - 1)}>
-            Vorige
+            {workshop.people.previous}
           </button>
-          <span>
-            {current + 1} van {number.format(pages)}
-          </span>
+          <span>{workshop.people.pageOf(current + 1, pages)}</span>
           <button className="btn" disabled={current + 1 === pages} onClick={() => setPage(current + 1)}>
-            Volgende
+            {workshop.people.next}
           </button>
         </div>
       )}
@@ -232,11 +203,11 @@ function PersonBox({ tree, person, clear }: { tree: Dataset; person: Field; clea
       </span>
       {clear && (
         <button className="btn" onClick={clear}>
-          Andere persoon kiezen
+          {workshop.people.chooseOther}
         </button>
       )}
       <details>
-        <summary>Alle gegevens tonen zoals ze in het bestand staan</summary>
+        <summary>{workshop.people.showRaw}</summary>
         <pre>{write([person])}</pre>
       </details>
     </div>
@@ -247,28 +218,27 @@ function Inspect({ tree, apply }: { tree: Dataset; apply: Change }) {
   const [fixed, setFixed] = useState<Dataset>()
   return (
     <>
-      <h2>Bestandscontrole</h2>
+      <h2>{workshop.inspect.heading}</h2>
       <p>
-        {number.format(tree.lines)} regels · {number.format(tree.families.length)} gezinnen ·{' '}
-        {number.format(tree.records.filter((item) => item.tag === 'SOUR').length)} bronnen
+        {workshop.inspect.summary(
+          tree.lines,
+          tree.families.length,
+          tree.records.filter((item) => item.tag === 'SOUR').length,
+        )}
       </p>
       <div className="wk-note">
         <strong>
-          {tree.issueCount
-            ? number.format(tree.issueCount) + (tree.issueCount === 1 ? ' aandachtspunt' : ' aandachtspunten')
-            : 'Dit bestand ziet er goed uit. We vonden geen problemen.'}
+          {tree.issueCount ? workshop.inspect.issues(tree.issueCount) : workshop.inspect.noIssues}
         </strong>
-        <p>
-          We keken na of het bestand correct is opgebouwd, of er geen nummers dubbel voorkomen en of alle
-          koppelingen tussen personen, gezinnen en bronnen kloppen.
-        </p>
+        <p>{workshop.inspect.whatWasChecked}</p>
         {!!tree.issues.length && (
           <details open>
-            <summary>Bekijk de meldingen (maximaal 200)</summary>
+            <summary>{workshop.inspect.showIssues}</summary>
             <ol>
               {tree.issues.map((issue, i) => (
                 <li key={i}>
-                  {issue.blocking && <b>Eerst op te lossen · </b>}Regel {issue.line} — {issue.message}
+                  {issue.blocking && <b>{workshop.inspect.blocking}</b>}
+                  {workshop.inspect.issue(issue.line, issue.message)}
                 </li>
               ))}
             </ol>
@@ -276,10 +246,7 @@ function Inspect({ tree, apply }: { tree: Dataset; apply: Change }) {
         )}
         {!!tree.extensions.size && (
           <details>
-            <summary>
-              Technische details: eigen velden van het programma dat dit bestand maakte (
-              {tree.extensions.size})
-            </summary>
+            <summary>{workshop.inspect.extensions(tree.extensions.size)}</summary>
             <p>
               {Array.from(tree.extensions, ([key, count]) => key + ' × ' + number.format(count)).join(' · ')}
             </p>
@@ -288,20 +255,17 @@ function Inspect({ tree, apply }: { tree: Dataset; apply: Change }) {
         {tree.canRepair &&
           (!fixed ? (
             <button className="btn" onClick={() => setFixed(repair(tree))}>
-              Ontbrekende gezinskoppelingen opsporen
+              {workshop.inspect.findMissingLinks}
             </button>
           ) : fixed.lines === tree.lines ? (
-            <p>Er ontbreekt niets. U hoeft niets aan te vullen.</p>
+            <p>{workshop.inspect.nothingMissing}</p>
           ) : (
-            <button
-              className="btn primary"
-              onClick={() => apply(() => fixed, 'Ontbrekende regels aangevuld')}
-            >
-              {fixed.lines - tree.lines} ontbrekende regels aanvullen
+            <button className="btn primary" onClick={() => apply(() => fixed, workshop.done.repaired)}>
+              {workshop.inspect.addMissingLines(fixed.lines - tree.lines)}
             </button>
           ))}
       </div>
-      <h3>Personen in dit bestand</h3>
+      <h3>{workshop.inspect.peopleHeading}</h3>
       <People tree={tree} />
     </>
   )
@@ -320,14 +284,8 @@ function MatchList({
   const [limit, setLimit] = useState(8)
   return (
     <>
-      <h3>
-        Mogelijke overeenkomsten ({matches.length}
-        {truncated ? '+' : ''})
-      </h3>
-      <p>
-        Deze personen hebben dezelfde unieke code, of dezelfde naam en geboortedatum. Dat is nog geen bewijs:
-        vergelijk ze één voor één.
-      </p>
+      <h3>{workshop.matches.heading(matches.length, truncated)}</h3>
+      <p>{workshop.matches.intro}</p>
       {matches.slice(0, limit).map(({ left, right, reason }, index) => (
         <div className="wk-match" key={index}>
           <strong>{reason}</strong>
@@ -337,19 +295,17 @@ function MatchList({
           </div>
           {choose && left.id && right.id && (
             <button className="btn" onClick={() => choose(left, right)}>
-              Vergelijken <ArrowRight size={16} />
+              {workshop.matches.compare} <ArrowRight size={16} />
             </button>
           )}
         </div>
       ))}
       {matches.length > limit && (
         <button className="btn" onClick={() => setLimit(limit + 8)}>
-          Meer tonen
+          {workshop.matches.showMore}
         </button>
       )}
-      {truncated && (
-        <p>Er zijn er nog meer. We tonen de eerste 500 paren, en hoogstens 20 personen per naam.</p>
-      )}
+      {truncated && <p>{workshop.matches.truncated}</p>}
     </>
   )
 }
@@ -361,7 +317,7 @@ function Compare({ tree, apply }: { tree: Dataset; apply: Change }) {
     return (
       <>
         <ChooseFile
-          title="Open een tweede bestand"
+          title={workshop.compare.openSecond}
           onLoad={(data, filename) => {
             setOther(data)
             setName(filename)
@@ -371,10 +327,10 @@ function Compare({ tree, apply }: { tree: Dataset; apply: Change }) {
           className="btn"
           onClick={() => {
             setOther(parse(example.replace('12 MAY 1874', '23 JUN 1878').replace('Lokeren', 'Gent')))
-            setName('Oude kopie.ged')
+            setName(workshop.compare.exampleName)
           }}
         >
-          Proberen met een voorbeeldbestand
+          {workshop.compare.tryExample}
         </button>
       </>
     )
@@ -382,24 +338,24 @@ function Compare({ tree, apply }: { tree: Dataset; apply: Change }) {
     <>
       <h2>{name}</h2>
       <p>
-        Tweede bestand · GEDCOM {other.version} · {other.people.length} personen · {other.families.length}{' '}
-        gezinnen · {other.issueCount} meldingen
+        {workshop.compare.summary(
+          other.version,
+          other.people.length,
+          other.families.length,
+          other.issueCount,
+        )}
       </p>
-      <p>
-        Als u combineert, komen de {other.people.length} personen uit het tweede bestand bij uw eerste
-        bestand. Ze krijgen nieuwe nummers. Wie in beide bestanden stond, staat er daarna twee keer in: los
-        dat op bij Samenvoegen.
-      </p>
+      <p>{workshop.compare.explanation(other.people.length)}</p>
       <div className="wk-actions">
         <button
           className="btn primary"
           disabled={other.blocked || tree.blocked}
-          onClick={() => apply(() => combine(tree, other), 'Bestanden gecombineerd')}
+          onClick={() => apply(() => combine(tree, other), workshop.done.combined)}
         >
-          Stambomen combineren
+          {workshop.compare.combine}
         </button>
         <button className="btn" onClick={() => setOther(undefined)}>
-          Een ander bestand kiezen
+          {workshop.compare.chooseOther}
         </button>
       </div>
       <MatchList tree={tree} other={other} />
@@ -413,13 +369,8 @@ function Identity({ tree, apply, split }: { tree: Dataset; apply: Change; split:
   if (!a)
     return (
       <>
-        <h2>{split ? 'Welke fiche bevat twee personen?' : 'Dubbele personen samenvoegen'}</h2>
-        {split && (
-          <p>
-            Soms zijn twee naamgenoten per vergissing één persoon geworden. Kies die persoon: daarna verdeelt
-            u de gegevens.
-          </p>
-        )}
+        <h2>{split ? workshop.split.heading : workshop.merge.heading}</h2>
+        {split && <p>{workshop.split.intro}</p>}
         {!split && (
           <MatchList
             tree={tree}
@@ -429,14 +380,14 @@ function Identity({ tree, apply, split }: { tree: Dataset; apply: Change; split:
             }}
           />
         )}
-        <h3>{split ? 'Kies de persoon' : 'Of kies zelf twee personen'}</h3>
+        <h3>{split ? workshop.split.choosePerson : workshop.merge.chooseTwo}</h3>
         <People tree={tree} choose={setA} />
       </>
     )
   if (split) return <SplitPerson tree={tree} person={a} apply={apply} reset={() => setA(undefined)} />
   return (
     <>
-      <h2>{b ? 'Is dit dezelfde persoon?' : 'Kies de tweede persoon'}</h2>
+      <h2>{b ? workshop.merge.samePerson : workshop.merge.chooseSecond}</h2>
       <div className="wk-pair">
         <PersonBox
           tree={tree}
@@ -450,18 +401,13 @@ function Identity({ tree, apply, split }: { tree: Dataset; apply: Change; split:
       </div>
       {b ? (
         <>
-          <p>
-            Vergelijk de ouders, partners, datums en plaatsen. Voegt u samen, dan blijft één persoon over met
-            de gegevens van beide. Alles wat naar {label(b, tree)} ({b.id}) verwees, verwijst daarna naar{' '}
-            {label(a, tree)} ({a.id}). Feiten kunnen dan dubbel voorkomen: kijk dat nadien na. Vergist u zich?
-            Kies dan bovenaan Ongedaan maken.
-          </p>
+          <p>{workshop.merge.explanation(label(b, tree), b.id, label(a, tree), a.id)}</p>
           <div className="wk-actions">
             <button
               className="btn primary"
-              onClick={() => apply(() => mergePeople(tree, a.id, b.id), 'Personen samengevoegd')}
+              onClick={() => apply(() => mergePeople(tree, a.id, b.id), workshop.done.merged)}
             >
-              Ja, dit is dezelfde persoon: samenvoegen
+              {workshop.merge.confirm}
             </button>
             <button
               className="btn"
@@ -470,7 +416,7 @@ function Identity({ tree, apply, split }: { tree: Dataset; apply: Change; split:
                 setB(undefined)
               }}
             >
-              Nee, dit zijn twee personen
+              {workshop.merge.decline}
             </button>
           </div>
         </>
@@ -496,22 +442,18 @@ function SplitPerson({
   const [chosen, setChosen] = useState(new Set<number>())
   return (
     <>
-      <h2>Gegevens verdelen</h2>
+      <h2>{workshop.split.divideHeading}</h2>
       <PersonBox tree={tree} person={person} clear={reset} />
       <label>
-        Naam van de tweede persoon
+        {workshop.split.secondName}
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Marie /De Wilde/"
+          placeholder={workshop.split.secondNamePlaceholder}
         />
-        <small>Zet de familienaam tussen schuine strepen. Zo noteert GEDCOM een naam.</small>
+        <small>{workshop.split.secondNameHint}</small>
       </label>
-      <p>
-        Vink aan wat bij de tweede persoon hoort. Wat u niet aanvinkt, blijft bij de eerste. Koppelingen met
-        een gezin verhuizen mee. Is de eerste persoon als privé of levend gemerkt, dan geldt dat ook voor de
-        tweede.
-      </p>
+      <p>{workshop.split.explanation}</p>
       {person.children.map((item, index) => {
         const locked =
           ['_LIVING', '_LIV', '_PRIVATE', 'RESN'].includes(item.tag) || item === first(person, 'NAME')
@@ -535,13 +477,11 @@ function SplitPerson({
       <button
         disabled={!name.trim() || !chosen.size}
         className="btn primary"
-        onClick={() => apply(() => splitPerson(tree, person.id, name, chosen), 'Persoon opgesplitst')}
+        onClick={() => apply(() => splitPerson(tree, person.id, name, chosen), workshop.done.split)}
       >
-        Opsplitsen in twee personen
+        {workshop.split.submit}
       </button>
-      {(!name.trim() || !chosen.size) && (
-        <small>Vul eerst een naam in en vink minstens één gegeven aan.</small>
-      )}
+      {(!name.trim() || !chosen.size) && <small>{workshop.split.incomplete}</small>}
     </>
   )
 }
@@ -552,10 +492,7 @@ function PrivateCopy({ children }: { children: ReactNode }) {
     <div className="wk-note">
       <label className="wk-check">
         <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
-        <span>
-          Ik begrijp dat dit bestand gegevens over levende personen en privénotities kan bevatten. Ik gebruik
-          het voor eigen onderzoek en deel het niet zomaar. Foto’s en scans zitten er niet in.
-        </span>
+        <span>{workshop.privateCopy}</span>
       </label>
       {checked && <div className="wk-actions">{children}</div>}
     </div>
@@ -574,7 +511,7 @@ function Branch({ tree }: { tree: Dataset }) {
   if (!start)
     return (
       <>
-        <h2>Bij wie begint de tak?</h2>
+        <h2>{workshop.branch.chooseStart}</h2>
         <People tree={tree} choose={setStart} />
       </>
     )
@@ -585,23 +522,23 @@ function Branch({ tree }: { tree: Dataset }) {
   }
   return (
     <>
-      <h2>Familietak opslaan</h2>
+      <h2>{workshop.branch.heading}</h2>
       <PersonBox tree={tree} person={start} clear={() => setStart(undefined)} />
       <div className="wk-pair">
         <label>
-          Richting
+          {workshop.branch.direction}
           <select value={direction} onChange={(event) => setDirection(event.target.value as Direction)}>
-            <option value="ancestors">Voorouders</option>
-            <option value="descendants">Nakomelingen</option>
-            <option value="connected">Iedereen die verwant is</option>
+            <option value="ancestors">{workshop.branch.ancestors}</option>
+            <option value="descendants">{workshop.branch.descendants}</option>
+            <option value="connected">{workshop.branch.connected}</option>
           </select>
         </label>
         <label>
-          Hoeveel generaties ver?
+          {workshop.branch.depth}
           <select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, Infinity].map((n) => (
               <option value={n} key={n}>
-                {isFinite(n) ? n : 'Onbeperkt'}
+                {isFinite(n) ? n : workshop.branch.unlimited}
               </option>
             ))}
           </select>
@@ -609,25 +546,21 @@ function Branch({ tree }: { tree: Dataset }) {
       </div>
       <label className="wk-check">
         <input type="checkbox" checked={partners} onChange={(event) => setPartners(event.target.checked)} />
-        Ook de partners meenemen
+        {workshop.branch.includePartners}
       </label>
-      <h3>{number.format(only.size)} personen in deze tak</h3>
-      <p>
-        U maakt een kopie: uw eerste bestand blijft volledig. Koppelingen naar personen buiten deze tak vallen
-        in de kopie weg. Bronnen die bij beide delen horen, gaan mee. Personen zonder nummer in het bestand
-        kunnen we niet meenemen.
-      </p>
+      <h3>{workshop.branch.size(only.size)}</h3>
+      <p>{workshop.branch.explanation}</p>
       <PrivateCopy key={[start.id, direction, depth, partners].join('/')}>
         <button className="btn primary" onClick={() => copy(only, 'familietak.ged')}>
           <Download size={18} />
-          Deze tak downloaden
+          {workshop.branch.download}
         </button>
         {remaining.length > 0 && (
           <button
             className="btn"
             onClick={() => copy(new Set(remaining.map((person) => person.id)), 'overige-personen.ged')}
           >
-            De overige {remaining.length} personen downloaden
+            {workshop.branch.downloadOthers(remaining.length)}
           </button>
         )}
       </PrivateCopy>
@@ -641,13 +574,10 @@ function Export({ tree }: { tree: Dataset }) {
   const [result, setResult] = useState<ReturnType<typeof convert>>()
   return (
     <>
-      <h2>Opslaan of omzetten</h2>
-      <p>
-        Hier downloadt u het bestand met al uw wijzigingen. Het komt in uw map Downloads. U kunt het daarna
-        openen in uw stamboomprogramma of inlezen in Patroniem.
-      </p>
+      <h2>{workshop.export.heading}</h2>
+      <p>{workshop.export.intro}</p>
       <label>
-        In welke versie van GEDCOM?
+        {workshop.export.version}
         <select
           value={target}
           onChange={(event) => {
@@ -655,27 +585,22 @@ function Export({ tree }: { tree: Dataset }) {
             setResult(undefined)
           }}
         >
-          <option value="7.0">GEDCOM 7.0 · de nieuwste versie</option>
-          <option value="5.5.1">GEDCOM 5.5.1 · werkt met bijna elk programma</option>
+          <option value="7.0">{workshop.export.version7}</option>
+          <option value="5.5.1">{workshop.export.version551}</option>
         </select>
       </label>
-      <p>
-        Twijfelt u? Kies de versie waarin het bestand al stond: die is vooraf gekozen. Kiest u een andere
-        versie, dan passen we de kop van het bestand, lange tekstregels en gedeelde notities aan. Kijk het
-        resultaat na in uw stamboomprogramma en bewaar altijd ook het oorspronkelijke bestand.
-      </p>
+      <p>{workshop.export.versionHint}</p>
       <button className="btn" onClick={() => setResult(convert(tree, target))}>
-        Bestand klaarmaken
+        {workshop.export.prepare}
       </button>
       {result && (
         <>
-          <h3>
-            GEDCOM {target} · {number.format(tree.people.length)} personen
-          </h3>
+          <h3>{workshop.versionAndPeople(target, tree.people.length)}</h3>
           {result.warnings.size > 0 && (
             <p>
-              Deze velden bestaan niet in elke GEDCOM-versie. Kijk ze na in uw stamboomprogramma:{' '}
-              {Array.from(result.warnings, ([tag, count]) => tag + ' (' + count + ')').join(', ')}.
+              {workshop.export.warnings(
+                Array.from(result.warnings, ([tag, count]) => tag + ' (' + count + ')').join(', '),
+              )}
             </p>
           )}
           <PrivateCopy>
@@ -684,7 +609,7 @@ function Export({ tree }: { tree: Dataset }) {
               onClick={() => download(result.text, 'patroniem-' + target + '.ged')}
             >
               <Download size={18} />
-              Bestand downloaden
+              {workshop.export.download}
             </button>
           </PrivateCopy>
         </>
@@ -708,19 +633,14 @@ export default function Workshop() {
     if (!source) return
     loadArchive(source)
       .then((data) => {
-        load(data, 'Privéarchief')
+        load(data, workshop.archive.name)
         show('browse')
       })
       .catch(() => setArchiveError(true))
       .finally(() => setLoading(false))
   }, [])
-  if (loading) return <p role="status">Even geduld, het privéarchief wordt geopend…</p>
-  if (archiveError)
-    return (
-      <p role="alert">
-        Het privéarchief is niet goed aangekomen. Sluit dit tabblad en open het archief opnieuw vanuit Beheer.
-      </p>
-    )
+  if (loading) return <p role="status">{workshop.archive.opening}</p>
+  if (archiveError) return <p role="alert">{workshop.archive.damaged}</p>
   function show(next: Task) {
     setTask(next)
     setMessage('')
@@ -745,33 +665,29 @@ export default function Workshop() {
     setTree(next)
     setRevision(revision + 1)
     show('inspect')
-    setMessage(
-      description +
-        '. Vergeet niet uw bijgewerkte bestand te downloaden via ‘Opslaan of omzetten’. Vergist u zich? Kies Ongedaan maken.',
-    )
+    setMessage(workshop.applied(description))
   }
   function undo() {
     setTree(previous.at(-1))
     setPrevious(previous.slice(0, -1))
     setRevision(revision + 1)
     show('inspect')
-    setMessage('Laatste wijziging ongedaan gemaakt.')
+    setMessage(workshop.undone)
   }
   return (
     <section className="wk">
-      <h1>GEDCOM-werkplaats</h1>
+      <h1>{workshop.title}</h1>
       <p className="wk-lead">
         <LockKeyhole size={18} />
-        Een veilige oefenruimte voor stamboombestanden. Uw bestand blijft op deze computer en wordt nergens
-        naartoe gestuurd. Wijzigingen bewaart u zelf: download het bestand voor u deze pagina sluit.
+        {workshop.lead}
       </p>
       {!tree ? (
         <div className="wk-start">
           <div>
-            <ChooseFile title="Open uw stamboom" onLoad={load} />
-            <button className="btn" onClick={() => load(parse(example), 'Familie Lindendael.ged')}>
+            <ChooseFile title={workshop.start.openTree} onLoad={load} />
+            <button className="btn" onClick={() => load(parse(example), workshop.start.exampleName)}>
               <FilePlus2 size={18} />
-              Probeer een voorbeeldbestand
+              {workshop.start.tryExample}
             </button>
           </div>
           <div className="wk-tasks">
@@ -791,27 +707,19 @@ export default function Workshop() {
           <div className="wk-bar">
             <div>
               <strong>{name}</strong>
-              <p>
-                GEDCOM {tree.version} · {number.format(tree.people.length)} personen
-              </p>
+              <p>{workshop.versionAndPeople(tree.version, tree.people.length)}</p>
             </div>
             <div className="wk-actions">
               {previous.length > 0 && (
                 <button className="btn" onClick={undo}>
                   <Undo2 size={17} />
-                  Ongedaan maken
+                  {workshop.undo}
                 </button>
               )}
               <button
                 className="btn"
                 onClick={() => {
-                  if (
-                    previous.length &&
-                    !window.confirm(
-                      'U hebt wijzigingen die u nog niet hebt gedownload. Als u het bestand sluit, gaan ze verloren. Toch sluiten?',
-                    )
-                  )
-                    return
+                  if (previous.length && !window.confirm(workshop.file.confirmClose)) return
                   setTree(undefined)
                   setPrevious([])
                   setName('')
@@ -819,12 +727,12 @@ export default function Workshop() {
                 }}
               >
                 <X size={17} />
-                Bestand sluiten
+                {workshop.file.close}
               </button>
             </div>
           </div>
           <div className="wk-work">
-            <nav aria-label="Wat wilt u doen met dit bestand?">
+            <nav aria-label={workshop.tasksLabel}>
               {(Object.keys(tasks) as Task[]).map((key) => {
                 const { icon: Icon, title } = tasks[key]
                 return (

@@ -4,7 +4,7 @@ import { Files, Related } from './Editorial'
 import { Picture } from './Picture'
 import { lazy, useEffect, useState } from 'react'
 import { LockKeyhole, Plus, Trash2 } from 'lucide-react'
-import { nl } from '../nl'
+import { t } from '../locale/index.ts'
 import type { Person, Source, Story, Tree } from '../model'
 import { Field, FormActions, individualName, PeoplePicker, showable, uniqueId, type Save } from './fields'
 
@@ -77,16 +77,10 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
     patch({ events: person.events.map((event, i) => (i === index ? { ...event, ...change } : event)) })
   }
   async function submit() {
-    if (!person.first.trim() && !person.last.trim())
-      return setError('Vul minstens een voornaam of een familienaam in.')
-    if (person.status === 'living' && person.death)
-      return setError(
-        'Er is een overlijdensdatum ingevuld, maar onderaan staat dat deze persoon nog leeft. Pas een van de twee aan.',
-      )
+    if (!person.first.trim() && !person.last.trim()) return setError(t.admin.person.nameRequired)
+    if (person.status === 'living' && person.death) return setError(t.admin.person.livingWithDeath)
     if (person.partners.some((id) => children.includes(id) || person.parents.includes(id)))
-      return setError(
-        'Dezelfde persoon staat bij Partners en ook bij Ouders of Kinderen. Haal die persoon op één van beide plaatsen weg.',
-      )
+      return setError(t.admin.person.partnerIsRelative)
     const people = tree.people.map((p) => {
       if (p.id === person.id) return person
       const partners = updateLink(p.partners, person.id, person.partners.includes(p.id))
@@ -94,11 +88,13 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
       return partners === p.partners && parents === p.parents ? p : { ...p, partners, parents }
     })
     if (!current) people.unshift(person)
-    if (ancestryCycle(people))
-      return setError(
-        'Met deze ouders en kinderen zou iemand zijn eigen voorouder worden. Kijk na wie u bij Ouders en Kinderen hebt gekozen.',
+    if (ancestryCycle(people)) return setError(t.admin.person.ownAncestor)
+    if (
+      await save(
+        { ...tree, people },
+        (current ? t.admin.history.changed : t.admin.history.added)(individualName(person)),
       )
-    if (await save({ ...tree, people }, individualName(person) + (current ? ' aangepast' : ' toegevoegd')))
+    )
       cancel()
   }
 
@@ -110,84 +106,86 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         void submit()
       }}
     >
-      <h2>{current ? individualName(current) : 'Persoon toevoegen'}</h2>
-      <p>
-        Vul in wat u weet. Alleen een naam is verplicht: de rest kunt u later aanvullen. Onderaan kiest u of
-        bezoekers deze persoon mogen zien.
-      </p>
+      <h2>{current ? individualName(current) : t.admin.person.add}</h2>
+      <p>{t.admin.person.intro}</p>
       <div className="ad-grid">
-        <Field label="Voornamen" value={person.first} onChange={(first) => patch({ first })} />
-        <Field label="Familienaam" value={person.last} onChange={(last) => patch({ last })} />
+        <Field
+          label={t.admin.person.firstNames}
+          value={person.first}
+          onChange={(first) => patch({ first })}
+        />
+        <Field label={t.admin.person.lastName} value={person.last} onChange={(last) => patch({ last })} />
         <label className="ad-field">
-          Geslacht
+          {t.admin.person.sex}
           <select value={person.sex} onChange={(e) => patch({ sex: e.target.value as Person['sex'] })}>
-            <option value="U">Onbekend</option>
-            <option value="F">Vrouw</option>
-            <option value="M">Man</option>
+            <option value="U">{t.admin.person.sexUnknown}</option>
+            <option value="F">{t.admin.person.sexFemale}</option>
+            <option value="M">{t.admin.person.sexMale}</option>
           </select>
         </label>
-        <Field label="Beroep" value={person.occupation} onChange={(occupation) => patch({ occupation })} />
         <Field
-          label="Geboortedatum"
-          hint={nl.dateHint}
+          label={t.admin.person.occupation}
+          value={person.occupation}
+          onChange={(occupation) => patch({ occupation })}
+        />
+        <Field
+          label={t.admin.person.birthDate}
+          hint={t.common.dateHint}
           value={person.birth}
           onChange={(birth) => patch({ birth })}
         />
         <Field
-          label="Geboorteplaats"
-          hint="De gemeente of het dorp, bijvoorbeeld Lokeren."
+          label={t.admin.person.birthPlace}
+          hint={t.admin.person.birthPlaceHint}
           value={person.birthPlace}
           onChange={(birthPlace) => patch({ birthPlace })}
         />
-        <Field label="Overlijdensdatum" value={person.death} onChange={(death) => patch({ death })} />
+        <Field label={t.admin.person.deathDate} value={person.death} onChange={(death) => patch({ death })} />
         <Field
-          label="Overlijdensplaats"
+          label={t.admin.person.deathPlace}
           value={person.deathPlace}
           onChange={(deathPlace) => patch({ deathPlace })}
         />
       </div>
       <Field
-        label="Andere namen of schrijfwijzen"
-        hint="Bijvoorbeeld een roepnaam of de spelling uit een oude akte. Zet een komma tussen twee namen. Bezoekers vinden de persoon ook op deze namen."
+        label={t.admin.person.aliases}
+        hint={t.admin.person.aliasesHint}
         value={person.aliases?.join(',')}
         onChange={(value) => patch({ aliases: value.split(',') })}
       />
       <Picture
-        label="Portretfoto"
-        hint="Kiest u een nieuwe foto, dan wordt deze persoon eerst weer privé. Zo kunt u de foto nakijken voor bezoekers hem zien."
+        label={t.admin.person.photo}
+        hint={t.admin.person.photoHint}
         value={person.photo}
-        change={(photo) => protect({ photo }, 'U hebt de foto gewijzigd.')}
+        change={(photo) => protect({ photo }, t.admin.person.photoChanged)}
       />
       <Field
-        label="Korte levensbeschrijving"
-        hint="Enkele zinnen over wie deze persoon was. Een langer verhaal schrijft u bij Verhalen."
+        label={t.admin.person.bio}
+        hint={t.admin.person.bioHint}
         rows={4}
         value={person.bio}
         onChange={(bio) => patch({ bio })}
       />
       <fieldset>
-        <legend>Gezin</legend>
-        <p>
-          Verbind deze persoon met familieleden die al in de stamboom staan. Staat iemand er nog niet in? Sla
-          deze fiche dan eerst op en voeg die persoon toe bij Personen.
-        </p>
+        <legend>{t.admin.person.family}</legend>
+        <p>{t.admin.person.familyIntro}</p>
         <PeoplePicker
-          title="Ouders"
+          title={t.admin.person.parents}
           selected={person.parents}
           exclude={[person.id]}
           people={tree.people}
           change={(parents) => patch({ parents })}
         />
         <PeoplePicker
-          title="Partners"
-          hint="Een echtgenoot, echtgenote of andere levenspartner. Meer dan één partner kan."
+          title={t.admin.person.partners}
+          hint={t.admin.person.partnersHint}
           selected={person.partners}
           exclude={[person.id]}
           people={tree.people}
           change={(partners) => patch({ partners })}
         />
         <PeoplePicker
-          title="Kinderen"
+          title={t.admin.person.children}
           selected={children}
           exclude={[person.id]}
           people={tree.people}
@@ -198,22 +196,10 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         />
       </fieldset>
       <fieldset>
-        <legend>Gebeurtenissen in dit leven</legend>
-        <p>
-          Bijvoorbeeld een doop, huwelijk, verhuizing of begrafenis. Geboorte en overlijden vult u bovenaan
-          in. Hebt u een akte of foto die de gebeurtenis bewijst? Kies die dan als bron.
-        </p>
+        <legend>{t.admin.person.events}</legend>
+        <p>{t.admin.person.eventsIntro}</p>
         <datalist id="ad-event-types">
-          {[
-            'Doop',
-            'Huwelijk',
-            'Echtscheiding',
-            'Begrafenis',
-            'Verhuizing',
-            'Beroep',
-            'Militaire dienst',
-            'Emigratie',
-          ].map((type) => (
+          {t.admin.person.eventTypes.map((type) => (
             <option key={type} value={type} />
           ))}
         </datalist>
@@ -221,22 +207,30 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           <div key={i} className="ad-event">
             <div className="ad-grid">
               <Field
-                label="Wat gebeurde er?"
-                placeholder="Bijvoorbeeld Huwelijk"
+                label={t.admin.person.eventType}
+                placeholder={t.admin.person.eventTypePlaceholder}
                 list="ad-event-types"
                 value={event.type}
                 required
                 onChange={(type) => patchEvent(i, { type })}
               />
-              <Field label="Datum" value={event.date} onChange={(date) => patchEvent(i, { date })} />
-              <Field label="Plaats" value={event.place} onChange={(place) => patchEvent(i, { place })} />
+              <Field
+                label={t.admin.person.eventDate}
+                value={event.date}
+                onChange={(date) => patchEvent(i, { date })}
+              />
+              <Field
+                label={t.admin.person.eventPlace}
+                value={event.place}
+                onChange={(place) => patchEvent(i, { place })}
+              />
               <label className="ad-field">
-                Bron (akte, foto of document)
+                {t.admin.person.eventSource}
                 <select
                   value={event.sourceId ?? ''}
                   onChange={(e) => patchEvent(i, { sourceId: e.target.value || undefined })}
                 >
-                  <option value="">Nog geen bron</option>
+                  <option value="">{t.admin.person.eventNoSource}</option>
                   {tree.sources.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.title}
@@ -246,7 +240,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
               </label>
             </div>
             <Field
-              label="Toelichting (mag leeg blijven)"
+              label={t.admin.person.eventNote}
               value={event.description}
               onChange={(description) => patchEvent(i, { description })}
             />
@@ -255,7 +249,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
               className="ad-link"
               onClick={() => patch({ events: person.events.filter((_, n) => n !== i) })}
             >
-              <Trash2 size={16} /> Deze gebeurtenis weghalen
+              <Trash2 size={16} /> {t.admin.person.removeEvent}
             </button>
           </div>
         ))}
@@ -264,13 +258,13 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
           type="button"
           onClick={() => patch({ events: [...person.events, { type: '', date: '', place: '' }] })}
         >
-          <Plus size={17} /> Gebeurtenis toevoegen
+          <Plus size={17} /> {t.admin.person.addEvent}
         </button>
       </fieldset>
       {!!tree.site.branches?.length && (
         <fieldset>
-          <legend>Familietakken</legend>
-          <p>Vink aan bij welke tak of takken deze persoon hoort. Dit mag ook leeg blijven.</p>
+          <legend>{t.common.branches}</legend>
+          <p>{t.admin.person.branchesIntro}</p>
           {tree.site.branches.map((b) => (
             <label key={b.id} className="ad-check">
               <input
@@ -286,21 +280,18 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         </fieldset>
       )}
       <fieldset>
-        <legend>Wie mag deze persoon zien?</legend>
+        <legend>{t.admin.person.visibility}</legend>
         <label className="ad-field">
-          Is deze persoon overleden?
+          {t.admin.person.deceasedQuestion}
           <select
             value={person.status}
             onChange={(e) =>
-              protect(
-                { status: e.target.value as Person['status'] },
-                'U hebt gewijzigd of deze persoon overleden is.',
-              )
+              protect({ status: e.target.value as Person['status'] }, t.admin.person.statusChanged)
             }
           >
-            <option value="deceased">Ja, overleden</option>
-            <option value="living">Nee, nog in leven</option>
-            <option value="unknown">Dat weet ik niet zeker</option>
+            <option value="deceased">{t.admin.person.deceased}</option>
+            <option value="living">{t.admin.person.living}</option>
+            <option value="unknown">{t.admin.person.statusUnknown}</option>
           </select>
         </label>
         {person.status === 'deceased' ? (
@@ -314,25 +305,20 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
                   patch({ private: !e.target.checked })
                 }}
               />
-              Ik heb de gegevens en de foto nagekeken. Toon deze persoon aan bezoekers.
+              {t.admin.person.showCheck}
             </label>
             {hidden && !showable(person) && (
               <p className="ad-note">
                 <LockKeyhole size={20} />
-                {hidden} Daarom staat deze persoon weer op privé. Vink het vakje opnieuw aan als alles klopt.
+                {t.admin.person.hiddenAgain(hidden)}
               </p>
             )}
-            <small>
-              {showable(person)
-                ? 'Na de volgende publicatie kan iedereen deze persoon op de website zien.'
-                : 'Zolang het vakje uit staat, zien alleen de beheerders deze persoon.'}
-            </small>
+            <small>{showable(person) ? t.admin.person.willBeVisible : t.admin.person.onlyAdmins}</small>
           </>
         ) : (
           <p className="ad-note">
             <LockKeyhole size={20} />
-            Deze persoon blijft privé. Om de privacy te beschermen toont de website nooit levende personen, en
-            ook niemand van wie u niet zeker weet of die overleden is.
+            {t.admin.person.staysPrivate}
           </p>
         )}
       </fieldset>
@@ -340,7 +326,7 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
       <FormActions
         busy={busy}
         cancel={() => {
-          if (!dirty || confirm(nl.discard)) cancel()
+          if (!dirty || confirm(t.common.discard)) cancel()
         }}
       />
     </form>
@@ -381,11 +367,9 @@ export function ContentEditor({
     if (!dirty || recovery) return
     try {
       sessionStorage.setItem(storageKey, JSON.stringify({ ...record, approved: false }))
-      setStatus(
-        'Nog niet opgeslagen. Uw werk staat tijdelijk in dit tabblad. Kies Concept opslaan om het echt te bewaren.',
-      )
+      setStatus(t.admin.content.unsavedInTab)
     } catch {
-      setStatus('Nog niet opgeslagen. Kies Concept opslaan om uw werk te bewaren.')
+      setStatus(t.admin.content.unsaved)
     }
   }, [record, dirty, recovery, storageKey])
   function clearDraft() {
@@ -396,7 +380,7 @@ export function ContentEditor({
   const ids = 'participants' in record ? record.participants.map((p) => p.personId) : record.people
   const hiddenPeople = ids.flatMap((id) => {
     const person = tree.people.find((p) => p.id === id)
-    return person && showable(person) ? [] : [person ? individualName(person) : 'een onbekende persoon']
+    return person && showable(person) ? [] : [person ? individualName(person) : t.admin.content.unknownPerson]
   })
   const restricted = hiddenPeople.length > 0
   const isStory = kind === 'stories'
@@ -411,7 +395,7 @@ export function ContentEditor({
     } else {
       updated.stories = [record, ...tree.stories.filter((r) => r.id !== record.id)]
     }
-    if (await save(updated, record.title + (current ? ' aangepast' : ' toegevoegd'))) {
+    if (await save(updated, (current ? t.admin.history.changed : t.admin.history.added)(record.title))) {
       clearDraft()
       cancel()
     }
@@ -425,16 +409,11 @@ export function ContentEditor({
         void submit()
       }}
     >
-      <h2>{current?.title || (isStory ? 'Verhaal schrijven' : 'Bron toevoegen')}</h2>
-      {!current && !isStory && (
-        <p>
-          Een bron is een akte, foto, bidprentje of ander document. Geef het een duidelijke titel, voeg het
-          bestand toe en kies wie erop of erin voorkomt.
-        </p>
-      )}
+      <h2>{current?.title || (isStory ? t.admin.content.writeStory : t.admin.content.addSource)}</h2>
+      {!current && !isStory && <p>{t.admin.content.sourceIntro}</p>}
       {recovery && (
         <div className="ad-note">
-          <span>U was hier eerder aan het werk en hebt toen niet opgeslagen. Wilt u daarmee verdergaan?</span>
+          <span>{t.admin.content.recovery}</span>
           <button
             type="button"
             className="btn"
@@ -444,7 +423,7 @@ export function ContentEditor({
               setRecovery(null)
             }}
           >
-            Verder schrijven
+            {t.admin.content.resume}
           </button>
           <button
             type="button"
@@ -454,17 +433,15 @@ export function ContentEditor({
               setRecovery(null)
             }}
           >
-            Nee, opnieuw beginnen
+            {t.admin.content.startOver}
           </button>
         </div>
       )}
       <fieldset disabled={loading || !!recovery} className="ad-content">
         <Field
-          label="Titel"
+          label={t.admin.content.title}
           placeholder={
-            isStory
-              ? 'Bijvoorbeeld: Een zondag op de hoeve'
-              : 'Bijvoorbeeld: Bidprentje van Marie de Wilde, 1942'
+            isStory ? t.admin.content.storyTitlePlaceholder : t.admin.content.sourceTitlePlaceholder
           }
           value={record.title}
           required
@@ -472,7 +449,7 @@ export function ContentEditor({
         />
         {('people' in record || record.image) && (
           <Picture
-            label={isStory ? 'Foto bovenaan het verhaal' : 'Afbeelding'}
+            label={isStory ? t.admin.content.storyImage : t.admin.picture.label}
             value={record.image}
             change={(image) => patch({ image })}
           />
@@ -488,12 +465,12 @@ export function ContentEditor({
         {'participants' in record && (
           <>
             <label className="ad-field">
-              In welke verzameling hoort dit?
+              {t.admin.content.collection}
               <select
                 value={record.collectionId ?? ''}
                 onChange={(e) => patch({ collectionId: e.target.value || undefined })}
               >
-                <option value="">Laat Patroniem kiezen</option>
+                <option value="">{t.admin.content.collectionAuto}</option>
                 {tree.site.collections.map((group) => (
                   <option key={group.id} value={group.id}>
                     {group.title}
@@ -503,21 +480,21 @@ export function ContentEditor({
             </label>
             <div className="ad-grid">
               <Field
-                label="Datum van het document"
-                hint={nl.dateHint}
+                label={t.admin.content.documentDate}
+                hint={t.common.dateHint}
                 value={record.date}
                 onChange={(date) => patch({ date })}
               />
               <Field
-                label="Plaats"
-                hint="Waar het document is opgemaakt of de foto is genomen."
+                label={t.admin.content.place}
+                hint={t.admin.content.placeHint}
                 value={record.place}
                 onChange={(place) => patch({ place })}
               />
             </div>
             <Field
-              label="Bronvermelding"
-              hint="Waar wordt het origineel bewaard? Bijvoorbeeld: Rijksarchief Gent, burgerlijke stand Lokeren, huwelijken 1898, akte 24. Of: familiealbum van tante Lea."
+              label={t.admin.content.citation}
+              hint={t.admin.content.citationHint}
               value={record.citation}
               onChange={(citation) => patch({ citation })}
             />
@@ -527,21 +504,17 @@ export function ContentEditor({
           <>
             <Writer key={record.id + String(!!recovery) + loadCount} story={record} change={patch} />
             <details>
-              <summary>Voor gevorderden: het verhaal als tekstbestand bewaren of inlezen</summary>
-              <p>
-                U kunt het verhaal downloaden als Markdown-bestand (.md), een eenvoudig tekstbestand, en het
-                later weer inlezen. De titel, de tekst en de koppelingen gaan mee. De foto en uw keuze over
-                zichtbaarheid niet.
-              </p>
+              <summary>{t.admin.content.fileSummary}</summary>
+              <p>{t.admin.content.fileIntro}</p>
               <button
                 type="button"
                 className="btn"
                 onClick={() => downloadText('artikel.md', articleFile(record))}
               >
-                Verhaal downloaden
+                {t.admin.content.downloadStory}
               </button>
               <label className="ad-field">
-                Een verhaal uit een bestand inlezen
+                {t.admin.content.readStory}
                 <input
                   type="file"
                   accept=".md"
@@ -550,25 +523,14 @@ export function ContentEditor({
                     e.target.value = ''
                     if (!file) return
                     try {
-                      if (file.size > 500000)
-                        throw Error('Dit bestand is te groot. Kies een tekstbestand tot 500 kB.')
+                      if (file.size > 500000) throw Error(t.admin.content.fileTooLarge)
                       const article = readArticle(await file.text(), tree)
-                      if (
-                        (record.title || record.text) &&
-                        !confirm(
-                          'De titel, tekst en koppelingen die er nu staan, worden vervangen door die uit het bestand. Doorgaan?',
-                        )
-                      )
-                        return
+                      if ((record.title || record.text) && !confirm(t.admin.content.confirmReplace)) return
                       patch(article)
                       loaded((v) => v + 1)
                       fileFailed('')
                     } catch (e) {
-                      fileFailed(
-                        e instanceof Error
-                          ? e.message
-                          : 'Dit bestand kan niet worden gelezen. Kies een Markdown-bestand (.md).',
-                      )
+                      fileFailed(e instanceof Error ? e.message : t.admin.content.fileUnreadable)
                     }
                   }}
                 />
@@ -579,20 +541,16 @@ export function ContentEditor({
           </>
         ) : (
           <Field
-            label="Transcriptie"
-            hint="Typ hier over wat er in het document staat. Zo kunnen bezoekers een moeilijk leesbaar handschrift toch lezen. Dit mag leeg blijven."
+            label={t.admin.content.transcription}
+            hint={t.admin.content.transcriptionHint}
             rows={9}
             value={record.text}
             onChange={(text) => patch({ text })}
           />
         )}
         <PeoplePicker
-          title="Betrokken personen"
-          hint={
-            isStory
-              ? 'Over wie gaat dit verhaal? Het verschijnt dan ook op hun persoonspagina.'
-              : 'Wie staat op de foto of wordt in het document genoemd?'
-          }
+          title={t.admin.content.people}
+          hint={isStory ? t.admin.content.storyPeopleHint : t.admin.content.sourcePeopleHint}
           people={tree.people}
           selected={ids}
           change={(people) => {
@@ -611,8 +569,8 @@ export function ContentEditor({
             return (
               <Field
                 key={p.personId}
-                label={'Rol van ' + (person ? individualName(person) : p.personId)}
-                placeholder={index ? undefined : 'Bijvoorbeeld bruid, getuige of overledene'}
+                label={t.admin.content.roleOf(person ? individualName(person) : p.personId)}
+                placeholder={index ? undefined : t.admin.content.rolePlaceholder}
                 value={p.role}
                 onChange={(role) =>
                   patch({
@@ -627,11 +585,7 @@ export function ContentEditor({
         {restricted && (
           <p className="ad-note">
             <LockKeyhole size={20} />
-            <span>
-              {isStory ? 'Dit verhaal' : 'Deze bron'} blijft privé, omdat {hiddenPeople.join(', ')}{' '}
-              {hiddenPeople.length === 1 ? 'zelf nog privé is' : 'zelf nog privé zijn'}. Maak eerst die{' '}
-              {hiddenPeople.length === 1 ? 'persoon' : 'personen'} zichtbaar, of haal de koppeling weg.
-            </span>
+            <span>{t.admin.content.restricted(isStory, hiddenPeople)}</span>
           </p>
         )}
         <label className="ad-check">
@@ -641,18 +595,15 @@ export function ContentEditor({
             checked={record.approved && !restricted}
             onChange={(e) => setRecord({ ...record, approved: e.target.checked })}
           />
-          Tekst, afbeeldingen en rechten zijn nagekeken. Toon dit aan bezoekers.
+          {t.admin.content.showCheck}
         </label>
-        <small>
-          Vink dit pas aan als er geen levende personen herkenbaar in voorkomen en u de foto of tekst mag
-          delen. Zolang het vakje uit staat, zien alleen de beheerders dit.
-        </small>
+        <small>{t.admin.content.showCheckHint}</small>
       </fieldset>
       <small role="status">{status}</small>
       <FormActions
         busy={busy || loading || !!recovery}
         cancel={() => {
-          if (!dirty || confirm(nl.discard)) {
+          if (!dirty || confirm(t.common.discard)) {
             if (!recovery) clearDraft()
             cancel()
           }

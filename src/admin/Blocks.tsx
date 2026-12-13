@@ -5,6 +5,7 @@ import { blocks, personTypes } from '../blocks'
 import { PeoplePicker, Field } from './fields'
 import { ContentBlocks } from '../visitors'
 import { project } from '../../server/publication'
+import { t } from '../locale/index.ts'
 
 export function BlockEditor({
   items,
@@ -72,35 +73,35 @@ export function BlockEditor({
                   type="button"
                   className="ad-link"
                   disabled={!i}
-                  aria-label={name + ' omhoog'}
+                  aria-label={t.adminSite.order.moveUp(name)}
                   onClick={() => move(i, i - 1)}
                 >
-                  <ArrowUp size={18} /> Omhoog
+                  <ArrowUp size={18} /> {t.adminSite.order.up}
                 </button>
                 <button
                   type="button"
                   className="ad-link"
                   disabled={i === items.length - 1}
-                  aria-label={name + ' omlaag'}
+                  aria-label={t.adminSite.order.moveDown(name)}
                   onClick={() => move(i, i + 1)}
                 >
-                  <ArrowDown size={18} /> Omlaag
+                  <ArrowDown size={18} /> {t.adminSite.order.down}
                 </button>
                 <button
                   type="button"
                   className="ad-link"
-                  aria-label={name + ' weghalen'}
-                  title="Het verhaal, de bron of de persoon zelf blijft bestaan."
+                  aria-label={t.adminSite.blocks.removeLabel(name)}
+                  title={t.adminSite.blocks.removeTitle}
                   onClick={() => change(items.filter((_, j) => j !== i))}
                 >
-                  <X size={18} /> Weghalen
+                  <X size={18} /> {t.adminSite.blocks.remove}
                 </button>
               </div>
             </div>
             {personTypes.includes(block.type) ? (
               <PeoplePicker
                 people={tree.people}
-                title="Persoon"
+                title={t.adminSite.blocks.person}
                 single
                 selected={block.ref ? [block.ref] : []}
                 change={(ids) => set(ids.at(-1) ?? '')}
@@ -109,9 +110,9 @@ export function BlockEditor({
               <Field label={name} rows={4} value={block.ref} onChange={set} />
             ) : ['collection', 'source', 'story', 'branch', 'page'].includes(block.type) ? (
               <label className="ad-field">
-                {name} kiezen
+                {t.adminSite.blocks.choose(name)}
                 <select value={block.ref} onChange={(e) => set(e.target.value)}>
-                  <option value="">Kies uit de lijst…</option>
+                  <option value="">{t.adminSite.blocks.chooseFromList}</option>
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.title}
@@ -121,8 +122,8 @@ export function BlockEditor({
               </label>
             ) : block.type === 'latest' ? (
               <Field
-                label="Alleen verhalen uit deze rubriek"
-                hint="Laat leeg om de recentste verhalen uit alle rubrieken te tonen."
+                label={t.adminSite.blocks.latestCategory}
+                hint={t.adminSite.blocks.latestCategoryHint}
                 value={block.ref}
                 onChange={set}
               />
@@ -130,9 +131,9 @@ export function BlockEditor({
           </div>
         )
       })}
-      {!items.length && <p>Er staan hier nog geen onderdelen.</p>}
+      {!items.length && <p>{t.adminSite.blocks.empty}</p>}
       <div className="ad-controls">
-        <select aria-label="Soort onderdeel" value={type} onChange={(e) => choose(e.target.value)}>
+        <select aria-label={t.adminSite.blocks.kind} value={type} onChange={(e) => choose(e.target.value)}>
           {Object.entries(blocks).map(([v, title]) => (
             <option key={v} value={v}>
               {title}
@@ -146,18 +147,15 @@ export function BlockEditor({
           onClick={() => change([...items, { type, ref: '' }])}
         >
           <Plus size={17} />
-          Onderdeel toevoegen
+          {t.adminSite.blocks.add}
         </button>
       </div>
       <button type="button" className="ad-link" aria-expanded={preview} onClick={() => toggle(!preview)}>
-        {preview ? 'Voorbeeld sluiten' : 'Voorbeeld van de onderdelen tonen'}
+        {preview ? t.adminSite.blocks.hidePreview : t.adminSite.blocks.showPreview}
       </button>
       {view && (
         <div className="block-preview" inert>
-          <p>
-            Zo zien bezoekers deze onderdelen. Ontbreekt er iets? Dan is die persoon, die bron of dat verhaal
-            nog privé.
-          </p>
+          <p>{t.adminSite.blocks.previewNote}</p>
           <ContentBlocks tree={view} items={view.site.highlights ?? []} />
         </div>
       )}

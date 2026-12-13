@@ -3,6 +3,7 @@ import { isAlias, isMap, isScalar, parseDocument, visit } from 'yaml'
 import articleSchema from '../../schemas/article.v1.schema.json'
 import siteSchema from '../../schemas/site.v1.schema.json'
 import importSchema from '../../schemas/import.v1.schema.json'
+import { admin } from '../locale/nl/admin.ts'
 
 const validator = new Ajv2020({ strict: false })
 const schemas = {
@@ -12,14 +13,12 @@ const schemas = {
 }
 
 export function readYaml(text: string, type: keyof typeof schemas) {
-  if (text.length > 200_000) throw Error('Gebruik een instellingenbestand van hoogstens 200.000 tekens.')
+  if (text.length > 200_000) throw Error(admin.yaml.tooLong)
   const document = parseDocument(text, { version: '1.2', uniqueKeys: true, prettyErrors: true })
   const error = document.errors[0] ?? document.warnings[0]
   if (error) {
     const line = error.linePos?.[0].line
-    throw Error(
-      `Ongeldige YAML${line ? ' op regel ' + line : ''}. Controleer dubbele sleutels, aanhalingstekens en inspringing.`,
-    )
+    throw Error(admin.yaml.invalid(line))
   }
   visit(document, (_, node, path) => {
     if (!node || typeof node !== 'object') return
@@ -29,16 +28,16 @@ export function readYaml(text: string, type: keyof typeof schemas) {
       ('tag' in node && node.tag) ||
       ('anchor' in node && node.anchor)
     ) {
-      throw Error('Gebruik gewone waarden zonder verwijzingen, ankers of speciale tags.')
+      throw Error(admin.yaml.plainValues)
     }
     if (
       isMap(node) &&
       node.items.some(({ key }) => !isScalar(key) || typeof key.value !== 'string' || key.value === '<<')
     ) {
-      throw Error('Gebruik tekst voor iedere sleutel.')
+      throw Error(admin.yaml.textKeys)
     }
     if (isScalar(node) && typeof node.value === 'number' && !Number.isFinite(node.value)) {
-      throw Error('Gebruik een eindig getal.')
+      throw Error(admin.yaml.finiteNumber)
     }
   })
   const value = document.toJS({ maxAliasCount: 0 })
@@ -47,7 +46,7 @@ export function readYaml(text: string, type: keyof typeof schemas) {
     const problem = check.errors?.[0]
     const path = problem?.instancePath || '/'
     const detail = problem?.params.additionalProperty ?? problem?.params.missingProperty ?? ''
-    throw Error(`Controleer de instelling bij ${path} ${detail}. De waarde ontbreekt of is niet toegestaan.`)
+    throw Error(admin.yaml.notAllowed(path, detail))
   }
   return document
 }

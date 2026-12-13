@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Check, LockKeyhole } from 'lucide-react'
-import { nl } from '../nl'
+import { t } from '../locale/index.ts'
+import { rich } from '../locale/rich.tsx'
 import type { Person, Source, Tree } from '../model'
 import { readTree } from '../workshop/bridge'
 import { readFile } from '../workshop/codec'
@@ -9,16 +10,7 @@ import { ancestryCycle } from './Edit'
 import { applyRule, profileFrom, profileSuggestions } from './profile'
 import { Field, individualName, lifetime, simplify, uniqueId, type Save } from './fields'
 
-const fields = {
-  first: 'Voornamen',
-  last: 'Familienaam',
-  birth: 'Geboortedatum',
-  birthPlace: 'Geboorteplaats',
-  death: 'Overlijdensdatum',
-  deathPlace: 'Overlijdensplaats',
-  occupation: 'Beroep',
-  sex: 'Geslacht',
-}
+const fields = t.adminSite.importer.fields
 type Key = keyof typeof fields
 type Hints = Record<string, string[]>
 type Baseline = NonNullable<Tree['imports']>[number] & { hints?: Hints }
@@ -117,10 +109,7 @@ function merge(tree: Tree, batch: Batch, decisions: Map<string, Decision>): Tree
   const { input, prior, digest, name } = batch
   const mapping = new Map(batch.confirmed)
   for (const [incoming, choice] of decisions) mapping.set(incoming, choice.id)
-  if (new Set(mapping.values()).size !== mapping.size)
-    throw Error(
-      'U hebt twee personen uit het bestand aan dezelfde persoon in Patroniem gekoppeld. Ga terug met Vorige keuze en pas één van beide aan.',
-    )
+  if (new Set(mapping.values()).size !== mapping.size) throw Error(t.adminSite.importer.errors.sameTarget)
   const local = new Map(tree.people.map((p) => [p.id, p]))
   const prefix = 'bron-' + digest + '-'
   const translate = (ids: string[]) => ids.map((id) => mapping.get(id)).filter((id): id is string => !!id)
@@ -169,10 +158,7 @@ function merge(tree: Tree, batch: Batch, decisions: Map<string, Decision>): Tree
         local.set(id, { ...partner, partners: [...partner.partners, person.id] })
     }
   }
-  if (ancestryCycle([...local.values()]))
-    throw Error(
-      'Met deze keuzes zou iemand zijn eigen voorouder worden. Ga terug met Vorige keuze en kijk na wie u aan wie hebt gekoppeld. Er is niets opgeslagen.',
-    )
+  if (ancestryCycle([...local.values()])) throw Error(t.adminSite.importer.errors.ancestryCycle)
   const snapshot: Baseline = {
     name,
     digest,
@@ -203,15 +189,10 @@ function Difference({
   return (
     <>
       <h3>{individualName(person)}</h3>
-      <p>
-        In het bestand: {lifetime(person)} · {person.birthPlace || 'geboorteplaats onbekend'}
-      </p>
+      <p>{t.adminSite.importer.difference.inFile(lifetime(person), person.birthPlace)}</p>
       <fieldset>
-        <legend>Staat deze persoon al in Patroniem?</legend>
-        <small>
-          Vergelijk de jaartallen en de plaats. Twijfelt u? Kies dan de laatste keuze: liever twee fiches die
-          u later samenvoegt dan twee mensen op één fiche.
-        </small>
+        <legend>{t.adminSite.importer.difference.question}</legend>
+        <small>{t.adminSite.importer.difference.advice}</small>
         {choices.map((candidate) => (
           <label className="ad-check" key={candidate.id}>
             <input
@@ -223,11 +204,12 @@ function Difference({
                 setTake([])
               }}
             />
-            Ja, dit is{' '}
-            {[individualName(candidate), lifetime(candidate), candidate.birthPlace]
-              .filter(Boolean)
-              .join(' · ')}
-            {review.matched.has(candidate.id) && ' (zelfde kenmerk als bij de vorige keer inlezen)'}
+            {t.adminSite.importer.difference.yes(
+              [individualName(candidate), lifetime(candidate), candidate.birthPlace]
+                .filter(Boolean)
+                .join(' · '),
+              review.matched.has(candidate.id),
+            )}
           </label>
         ))}
         <label className="ad-check">
@@ -240,24 +222,23 @@ function Difference({
               setTake([])
             }}
           />
-          Nee, dit is iemand anders. Voeg toe als nieuwe persoon.
+          {t.adminSite.importer.difference.no}
         </label>
       </fieldset>
       {local && (
         <>
           {keys.length > 0 ? (
-            <p>
-              Het bestand zegt hier en daar iets anders dan Patroniem. Vink aan wat u uit het bestand wilt
-              overnemen. Wat u niet aanvinkt, blijft zoals het is.
-            </p>
+            <p>{t.adminSite.importer.difference.differs}</p>
           ) : (
-            <p>De gegevens in het bestand zijn dezelfde als in Patroniem. Er valt niets te kiezen.</p>
+            <p>{t.adminSite.importer.difference.same}</p>
           )}
           {keys.map((key) => (
             <fieldset key={key}>
               <legend>{fields[key]}</legend>
-              {prior && <small>Bij de vorige keer inlezen: {prior[key] || nl.unknown}</small>}
-              <p>Nu in Patroniem: {local[key] || nl.unknown}</p>
+              {prior && (
+                <small>{t.adminSite.importer.difference.previously(prior[key] || t.common.unknown)}</small>
+              )}
+              <p>{t.adminSite.importer.difference.current(local[key] || t.common.unknown)}</p>
               <label className="ad-check">
                 <input
                   type="checkbox"
@@ -266,20 +247,17 @@ function Difference({
                     setTake(event.target.checked ? [...take, key] : take.filter((k) => k !== key))
                   }}
                 />
-                Vervangen door de waarde uit het bestand: {person[key]}
+                {t.adminSite.importer.difference.replace(person[key] ?? '')}
               </label>
             </fieldset>
           ))}
-          <p>
-            Nieuwe familiebanden, andere namen en gebeurtenissen uit het bestand komen er altijd bij. De fiche
-            wordt privé tot u ze hebt nagekeken.
-          </p>
+          <p>{t.adminSite.importer.difference.alwaysAdded}</p>
         </>
       )}
       <button className="btn primary" disabled={!id} onClick={() => decide({ id, take })}>
-        Keuze opslaan en volgende
+        {t.adminSite.importer.difference.next}
       </button>
-      {!id && <small>Maak eerst een keuze hierboven.</small>}
+      {!id && <small>{t.adminSite.importer.difference.chooseFirst}</small>}
     </>
   )
 }
@@ -311,20 +289,16 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
     setError('')
     try {
       const key = source || name.trim() || file.name
-      if (!source && sources.includes(key))
-        throw Error(
-          'Er bestaat al een herkomst met deze naam. Kies die in de lijst hierboven, of geef een andere naam.',
-        )
+      if (!source && sources.includes(key)) throw Error(t.adminSite.importer.errors.originExists)
       const text = await readFile(file)
       const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
       const digest = Array.from(new Uint8Array(hash))
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('')
       if (tree.imports?.some((item) => item.digest === digest))
-        throw Error('Precies dit bestand hebt u al eens ingelezen. Er is niets gewijzigd.')
+        throw Error(t.adminSite.importer.errors.alreadyImported)
       const input = readTree(text)
-      if (!input.people.length)
-        throw Error('In dit bestand staan geen personen. Controleer of u het juiste bestand hebt gekozen.')
+      if (!input.people.length) throw Error(t.adminSite.importer.errors.noPeople)
       const prior = tree.imports?.findLast((item) => item.name === key)
       if (tree.importYaml && useProfile) {
         const profile = profileFrom(tree.importYaml)
@@ -335,11 +309,7 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
       setIndex(0)
       setDecisions(new Map())
     } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : 'Dit bestand kan niet worden gelezen. Kies een GEDCOM-bestand (.ged) uit uw stamboomprogramma.',
-      )
+      setError(reason instanceof Error ? reason.message : t.adminSite.importer.errors.unreadable)
     } finally {
       setReading(false)
     }
@@ -348,28 +318,20 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
     if (!batch || decisions.size !== batch.reviews.length) return
     try {
       const next = merge(tree, batch, decisions)
-      await save(next, 'Bestand ingelezen · ' + batch.name)
+      await save(next, t.adminSite.importer.savedLabel(batch.name))
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : 'Het inlezen is niet gelukt. Er is niets opgeslagen.',
-      )
+      setError(reason instanceof Error ? reason.message : t.adminSite.importer.errors.failed)
     }
   }
 
   return (
     <div className="ad-form">
-      <h2>Stamboombestand inlezen</h2>
+      <h2>{t.adminSite.importer.heading}</h2>
       {suggestions ? (
         <>
-          <h3>Voorstellen uit uw inleesprofiel</h3>
-          <p>
-            Uw inleesprofiel herkent extra gegevens in dit bestand. Vink aan wat u wilt overnemen. Elk
-            voorstel geldt voor alle vermeldingen die gevonden zijn. De betrokken fiches blijven privé tot u
-            ze hebt nagekeken.
-          </p>
-          {!suggestions.options.length && (
-            <p>In dit bestand is niets gevonden waarop uw regels van toepassing zijn.</p>
-          )}
+          <h3>{t.adminSite.importer.suggestions.heading}</h3>
+          <p>{t.adminSite.importer.suggestions.intro}</p>
+          {!suggestions.options.length && <p>{t.adminSite.importer.suggestions.none}</p>}
           {suggestions.options.map(({ rule, label, entries }, i) => (
             <fieldset key={i}>
               <legend>{label}</legend>
@@ -381,14 +343,16 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                     setAccepted(e.target.checked ? [...accepted, i] : accepted.filter((n) => n !== i))
                   }
                 />
-                {entries.length} {entries.length === 1 ? 'vermelding' : 'vermeldingen'} overnemen als{' '}
-                {label.toLowerCase()}
+                {t.adminSite.importer.suggestions.adopt(entries.length, label)}
               </label>
               <small>{rule.path}</small>
               {entries.slice(0, 3).map((entry, n) => (
                 <p key={n}>
-                  {individualName(entry.person)} · {entry.value || entry.date || entry.place} · regel{' '}
-                  {entry.line}
+                  {t.adminSite.importer.suggestions.entry(
+                    individualName(entry.person),
+                    entry.value || entry.date || entry.place,
+                    entry.line,
+                  )}
                 </p>
               ))}
             </fieldset>
@@ -403,7 +367,7 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                 setSuggestions(undefined)
               }}
             >
-              Verder naar vergelijken
+              {t.adminSite.importer.suggestions.next}
             </button>
             <button
               className="btn"
@@ -412,32 +376,24 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                 setFile(undefined)
               }}
             >
-              Stoppen zonder iets te wijzigen
+              {t.adminSite.importer.stop}
             </button>
           </div>
         </>
       ) : !batch ? (
         <>
-          <p>
-            Houdt u of een familielid de stamboom bij in een ander programma? Bewaar hem daar als
-            GEDCOM-bestand (.ged), het formaat dat alle stamboomprogramma’s kennen, en lees dat bestand hier
-            in.
-          </p>
+          <p>{t.adminSite.importer.start.intro}</p>
           <ol className="ad-steps">
-            <li>Patroniem vergelijkt het bestand met wat er al staat.</li>
-            <li>Lijkt iemand al in Patroniem te staan? Dan beslist u zelf, persoon per persoon.</li>
-            <li>Pas op het einde slaat u op. Tot dan verandert er niets.</li>
+            {t.adminSite.importer.start.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
           </ol>
           <p className="ad-note">
             <LockKeyhole size={20} />
-            <span>
-              Alles wat u inleest, blijft privé tot u het hebt nagekeken. Overgenomen worden: personen,
-              familiebanden, gebeurtenissen en bronnen. Foto’s en notities blijven in uw eigen programma:
-              bewaar het oorspronkelijke bestand dus goed.
-            </span>
+            <span>{t.adminSite.importer.start.privacyNote}</span>
           </p>
           <label className="ad-field">
-            Kies het stamboombestand op uw computer
+            {t.adminSite.importer.start.chooseFile}
             <input
               type="file"
               accept=".ged,.gedcom,.gdz,.zip"
@@ -446,58 +402,54 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
             />
           </label>
           <label className="ad-field">
-            Van wie of uit welk programma komt dit bestand?
+            {t.adminSite.importer.start.origin}
             <select value={source} onChange={(e) => setSource(e.target.value)}>
-              <option value="">Het is de eerste keer dat ik hiervan iets inlees</option>
+              <option value="">{t.adminSite.importer.start.firstTime}</option>
               {sources.map((value) => (
                 <option key={value} value={value}>
-                  Een nieuwere versie van: {value}
+                  {t.adminSite.importer.start.newerVersion(value)}
                 </option>
               ))}
             </select>
           </label>
           {!source && (
             <Field
-              label="Geef deze herkomst een naam (mag leeg blijven)"
-              hint="Bijvoorbeeld ‘Stamboom van tante Lea’. Leest u later een nieuwere versie in, dan herkent Patroniem wat er veranderd is. Laat u dit leeg, dan gebruiken we de bestandsnaam."
+              label={t.adminSite.importer.start.originName}
+              hint={t.adminSite.importer.start.originNameHint}
               value={name}
               onChange={setName}
             />
           )}
-          {source && (
-            <p>
-              Kies dit alleen voor een nieuwere versie van dezelfde stamboom uit hetzelfde programma.
-              Patroniem toont dan alleen wat er veranderd is. Personen die in het nieuwe bestand ontbreken,
-              blijven in Patroniem staan.
-            </p>
-          )}
+          {source && <p>{t.adminSite.importer.start.newerVersionNote}</p>}
           {tree.importYaml && (
             <label className="ad-check">
               <input type="checkbox" checked={useProfile} onChange={(e) => setUseProfile(e.target.checked)} />
-              Voor gevorderden: ook de voorstellen uit mijn inleesprofiel bekijken
+              {t.adminSite.importer.start.useProfile}
             </label>
           )}
           <button className="btn primary" disabled={!file || reading} onClick={() => void inspect()}>
-            {reading ? 'Even geduld, het bestand wordt gelezen…' : 'Bestand controleren'}
+            {reading ? t.adminSite.importer.start.reading : t.adminSite.importer.start.check}
           </button>
-          {!file && <small>Kies eerst een bestand.</small>}
+          {!file && <small>{t.adminSite.importer.start.chooseFirst}</small>}
           <p>
-            Wilt u het bestand eerst rustig bekijken zonder iets te wijzigen?{' '}
-            <Link to="/beheer/werkplaats">Open de GEDCOM-werkplaats</Link>
+            {rich(t.adminSite.importer.start.workshop, {
+              link: <Link to="/beheer/werkplaats">{t.adminSite.importer.start.workshopLink}</Link>,
+            })}
           </p>
         </>
       ) : (
         <>
           <p>
-            In ‘{batch.name}’ staan {batch.input.people.length.toLocaleString('nl-BE')} personen en{' '}
-            {batch.input.sources.length.toLocaleString('nl-BE')} bronnen.
+            {t.adminSite.importer.review.contents(
+              batch.name,
+              batch.input.people.length,
+              batch.input.sources.length,
+            )}
           </p>
           {review ? (
             <>
               <p className="ad-progress" role="status">
-                <strong>
-                  Persoon {index + 1} van {batch.reviews.length} om na te kijken
-                </strong>
+                <strong>{t.adminSite.importer.review.progress(index + 1, batch.reviews.length)}</strong>
                 <progress max={batch.reviews.length} value={index} />
               </p>
               <Difference
@@ -513,29 +465,25 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
             </>
           ) : (
             <>
-              <h3>Klaar om op te slaan</h3>
+              <h3>{t.adminSite.importer.review.readyHeading}</h3>
               <p>
                 {batch.reviews.length
-                  ? 'U hebt ' +
-                    batch.reviews.length +
-                    (batch.reviews.length === 1 ? ' persoon' : ' personen') +
-                    ' nagekeken. De andere personen uit het bestand zijn nieuw, of ongewijzigd sinds de vorige keer.'
-                  : 'U hoeft niets na te kijken. Wie nog niet in Patroniem staat, komt erbij als nieuwe fiche. Wie ongewijzigd is sinds de vorige keer, blijft zoals hij is.'}
+                  ? t.adminSite.importer.review.reviewed(batch.reviews.length)
+                  : t.adminSite.importer.review.nothingToReview}
               </p>
               <div className="ad-note">
                 <LockKeyhole size={20} />
-                Nieuwe en gewijzigde fiches en de ingelezen bronnen blijven privé tot u ze hebt nagekeken.
-                Bezoekers merken dus nog niets.
+                {t.adminSite.importer.review.privacyNote}
               </div>
               <button className="btn primary" disabled={busy} onClick={() => void apply()}>
-                <Check size={18} /> {busy ? nl.busy : 'Toevoegen aan het concept'}
+                <Check size={18} /> {busy ? t.common.busy : t.adminSite.importer.review.apply}
               </button>
             </>
           )}
           <div className="ad-tools">
             {index > 0 && (
               <button className="btn" disabled={busy} onClick={() => setIndex(index - 1)}>
-                Vorige keuze
+                {t.adminSite.importer.review.previous}
               </button>
             )}
             <button
@@ -547,7 +495,7 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
                 setFile(undefined)
               }}
             >
-              Stoppen zonder iets te wijzigen
+              {t.adminSite.importer.stop}
             </button>
           </div>
         </>

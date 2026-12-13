@@ -1,6 +1,6 @@
 // Shared Dutch vocabulary. Use one word for one idea across the visitor site, the
 // private administration and the guide. See "Voice and vocabulary" in docs/design/experience.md.
-export const nl = {
+export const common = {
   home: 'Start',
   branches: 'Familietakken',
   statistics: 'Statistieken',
