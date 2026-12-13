@@ -1,3 +1,5 @@
+import { privateHeaders as headers } from './http.ts'
+
 export interface AuthDB {
   first<T>(sql: string, ...args: (string | number)[]): Promise<T | null>
   run(sql: string, ...args: (string | number)[]): Promise<number>
@@ -14,7 +16,6 @@ type Identity = { email: string; role: 'admin' | 'reader' }
 const minute = 60_000
 const day = 24 * 60 * minute
 const cookie = '__Host-patroniem'
-const headers = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' }
 
 export function normalizeEmail(s: string): string {
   const email = s.trim().toLowerCase()

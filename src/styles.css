@@ -593,6 +593,10 @@ footer button,
 .reading .btn {
   margin: 4px;
 }
+/* The loading message is much shorter than the page that replaces it. */
+main.wrap:has(> p[role='status']:only-child) + footer.wrap {
+  visibility: hidden;
+}
 footer.wrap {
   padding: 24px 0 30px;
   margin-top: 64px;
