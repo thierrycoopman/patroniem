@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { test, expect } from './fixtures.ts'
+import { test, expect, openAdminMenu, login } from './fixtures.ts'
 
 // The administrator is older and not technical, and visitors of every age read these pages. These checks keep
 // the WCAG 2.2 AA basics from regressing; docs/design/experience.md lists what still needs a person to test.
@@ -40,7 +40,7 @@ const admin = [
 async function signIn(page: Page) {
   await page.goto('/beheer')
   await page.getByRole('button', { name: 'Lokaal beheer openen' }).click()
-  await expect(page.getByRole('navigation', { name: 'Beheer' })).toBeVisible()
+  await expect(page.locator('.ad-main')).toBeVisible()
 }
 async function violations(page: Page) {
   const result = await new AxeBuilder({ page })
@@ -95,7 +95,7 @@ test('every page has its own title and announces itself after navigation', async
   await expect(page.getByRole('status').filter({ hasText: 'Pagina geopend: Familietakken' })).toHaveCount(1)
 
   await signIn(page)
-  await page.getByRole('navigation', { name: 'Beheer' }).getByRole('link', { name: 'Personen' }).click()
+  await (await openAdminMenu(page)).getByRole('link', { name: 'Personen' }).click()
   await expect(page).toHaveTitle(/^Personen · /)
 })
 
@@ -161,4 +161,54 @@ test('pages reflow at 320 pixels and with the largest reading size', async ({ pa
     await expect(page.locator('main h2').first()).toBeVisible()
     expect(await widest(page), path).toBeLessThanOrEqual(320)
   }
+})
+
+test('narrow administration keeps headings on screen and the menu works with a keyboard', async ({
+  page,
+  baseURL,
+}) => {
+  const width = page.viewportSize()!.width
+  test.skip(width > 390, 'The mobile projects cover both narrow viewports.')
+  test.setTimeout(60_000)
+  await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+  if (width === 320) await page.addInitScript(() => localStorage.setItem('lettergrootte', 'extra-large'))
+  await login(page.request, baseURL!)
+
+  const navigation = page.getByRole('navigation', { name: 'Beheer', exact: true })
+  const toggle = page.getByRole('button', { name: 'Menu van Beheer' })
+  for (const path of [...admin, '/beheer/personen/nieuw']) {
+    await page.goto(path)
+    await expect(page.locator('.ad-main h2').first(), path).toBeInViewport({ ratio: 1 })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(navigation).toBeHidden()
+    expect(await widest(page), path).toBeLessThanOrEqual(width)
+  }
+
+  await page.goto('/beheer')
+  await expect(page.locator('.ad-menu-bar')).toContainText('Overzicht')
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(navigation).toBeVisible()
+  const targets = [toggle, ...(await navigation.getByRole('link').all())]
+  for (const target of targets) {
+    const box = await target.boundingBox()
+    expect(box!.width).toBeGreaterThanOrEqual(44)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+  }
+  await expect(navigation.getByText('Website en beheer', { exact: true })).toBeVisible()
+  expect(await widest(page)).toBeLessThanOrEqual(width)
+
+  const people = navigation.getByRole('link', { name: 'Personen', exact: true })
+  await people.focus()
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeFocused()
+  await expect(navigation).toBeHidden()
+  await toggle.press('Enter')
+  await people.press('Enter')
+  await expect(page).toHaveURL(/\/beheer\/personen$/)
+  await expect(page.locator('main')).toBeFocused()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(navigation).toBeHidden()
+  await expect(page.locator('.ad-menu-bar')).toContainText('Personen')
 })

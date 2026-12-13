@@ -1,6 +1,6 @@
 import { common } from '../locales/nl/common.ts'
 import { adminCopy as copy } from '../locales/nl/admin'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
   BookOpen,
@@ -25,7 +25,7 @@ export function dateText(date: string) {
   return new Date(date).toLocaleString('nl-BE', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-export function Dashboard({ state }: Section) {
+export function Dashboard({ state, archiveLink }: Section & { archiveLink?: ReactNode }) {
   const { people, stories, sources } = state.draft
   const restricted = people.filter((p) => !showable(p)).length
   const tasks = [
@@ -73,6 +73,7 @@ export function Dashboard({ state }: Section) {
   return (
     <>
       <h2>{copy.continueWork}</h2>
+      {archiveLink}
       <div className="ad-grid">
         {tasks.map(({ path, icon: Icon, title, detail }) => (
           <Link className="ad-task" key={path} to={'/beheer/' + path}>

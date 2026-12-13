@@ -1,4 +1,4 @@
-import { draftState, expect, fictionalImage, openAdmin, saveDraft, test } from './fixtures.ts'
+import { draftState, expect, fictionalImage, openAdmin, openAdminMenu, saveDraft, test } from './fixtures.ts'
 
 test('the mobile guide opens a topic and supports printing every chapter', async ({ page }) => {
   await page.goto('/beheer/handleiding')
@@ -92,18 +92,12 @@ test('keeps an edited form when in-app navigation is cancelled', async ({ page }
   const title = page.getByLabel('Titel (verplicht)', { exact: true })
   await title.fill('Nog niet opgeslagen oefenverhaal')
 
-  await page
-    .getByRole('navigation', { name: 'Beheer', exact: true })
-    .getByRole('link', { name: 'Personen' })
-    .click()
+  await (await openAdminMenu(page)).getByRole('link', { name: 'Personen' }).click()
   const confirmation = page.getByRole('dialog')
   await expect(confirmation).toContainText('Uw wijzigingen in dit scherm gaan verloren.')
   await confirmation.getByRole('button', { name: 'Verder werken' }).click()
   await expect(title).toHaveValue('Nog niet opgeslagen oefenverhaal')
-  await page
-    .getByRole('navigation', { name: 'Beheer', exact: true })
-    .getByRole('link', { name: 'Personen' })
-    .click()
+  await (await openAdminMenu(page)).getByRole('link', { name: 'Personen' }).click()
   await confirmation.getByRole('button', { name: 'Bewerking verlaten' }).click()
   await expect(page).toHaveURL(/\/beheer\/personen$/)
 })
