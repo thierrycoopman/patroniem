@@ -9,6 +9,9 @@ import { isValidMediaKey, safeImageUrl } from './urls.ts'
 
 const reserved = new Set(['__proto__', 'constructor', 'prototype'])
 export const recordId = /^(?![.]{1,2}$)[A-Za-z0-9_@:.-]{1,150}$/
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
 export interface ImportProfile {
   version: 1

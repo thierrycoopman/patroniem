@@ -1,13 +1,13 @@
 import { lazy, Suspense } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { ArrowLeft, FileText, GitFork, Printer } from 'lucide-react'
+import { ArrowLeft, FileText, GitFork } from 'lucide-react'
 import * as t from '../locales/index.ts'
-import { discovery } from '../locales/nl/visitor'
 import type { Story, Tree } from '../model'
-import { nl } from '../nl'
 import { effectiveCollectionId } from '../shared/collections'
 import { safeImageUrl } from '../shared/urls'
 import { isPublished } from '../shared/visibility'
+import { branchLabel, branchUrl, pageUrl, sourceUrl } from '../ui/familyPaths'
+import { PrintButton } from '../ui/PrintButton'
 import { usePreviewHref } from '../ui/preview'
 import { Missing } from '../ui/Missing'
 import { PageHead } from '../ui/PageHead'
@@ -41,25 +41,22 @@ function StoryPage({ story, tree }: { story: Story; tree: Tree }) {
       <div className="reading-main">
         <div className="article-trail">
           {pages.map((page) => (
-            <Link className="back" key={page.id} to={href('/pagina/' + encodeURIComponent(page.id))}>
+            <Link className="back" key={page.id} to={href(pageUrl(page.id))}>
               <ArrowLeft size={18} aria-hidden />
               {page.title}
             </Link>
           ))}
-          <button type="button" className="link" onClick={() => window.print()}>
-            <Printer size={17} aria-hidden />
-            {t.common.print}
-          </button>
+          <PrintButton />
         </div>
         <h1>{story.title}</h1>
         {image && <img src={image} alt="" />}
-        <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+        <Suspense fallback={<p role="status">{t.common.waiting}</p>}>
           <Article story={story} tree={tree} />
         </Suspense>
       </div>
       {related && (
         <aside className="story-rail" aria-labelledby="in-dit-verhaal">
-          <h2 id="in-dit-verhaal">{discovery.inStory}</h2>
+          <h2 id="in-dit-verhaal">{t.site.content.inStory}</h2>
           {people.length > 0 && (
             <div className="rows">
               {people.map((person) => (
@@ -68,15 +65,15 @@ function StoryPage({ story, tree }: { story: Story; tree: Tree }) {
             </div>
           )}
           {sources.map((source) => (
-            <Link key={source.id} className="link" to={href('/bron/' + encodeURIComponent(source.id))}>
+            <Link key={source.id} className="link" to={href(sourceUrl(source.id))}>
               <FileText size={18} aria-hidden />
               {source.title}
             </Link>
           ))}
           {branches.map((branch) => (
-            <Link className="link" key={branch.id} to={href('/takken/' + encodeURIComponent(branch.id))}>
+            <Link className="link" key={branch.id} to={href(branchUrl(branch.id))}>
               <GitFork size={18} aria-hidden />
-              {[branch.title, branch.place].filter(Boolean).join(' · ')}
+              {branchLabel(branch)}
             </Link>
           ))}
         </aside>
@@ -97,7 +94,7 @@ export function Reading({ tree }: { tree: Tree }) {
     !isStory && !isPage && id ? tree.site.collections.find((item) => item.id === id) : undefined
   const missing = (isStory && !story) || (isPage && !page) || (!isStory && !isPage && !!id && !collection)
   usePageTitle(
-    story?.title || page?.title || collection?.title || discovery.collections,
+    story?.title || page?.title || collection?.title || t.common.collections,
     tree.site.title,
     !missing,
   )
@@ -119,10 +116,10 @@ export function Reading({ tree }: { tree: Tree }) {
   return (
     <section className="directory">
       <PageHead
-        title={collection?.title ? collection.title : discovery.collections}
-        back={collection ? { to: '/collecties', label: discovery.collections } : undefined}
+        title={collection?.title ? collection.title : t.common.collections}
+        back={collection ? { to: '/collecties', label: t.common.collections } : undefined}
       />
-      {!groups.some((group) => available.has(group.id)) && <p>{discovery.emptyCollection}</p>}
+      {!groups.some((group) => available.has(group.id)) && <p>{t.site.collections.none}</p>}
       {groups.map((group) => (
         <Collection key={group.id} id={group.id} tree={tree} titled={!collection} />
       ))}

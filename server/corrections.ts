@@ -1,4 +1,4 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import { recordId } from '../src/shared/validate.ts'
 import type { Correction } from '../src/model.ts'
 import type { Actor } from './api.ts'

@@ -5,23 +5,20 @@ import type { Story, Tree, MediaFile } from '../model'
 import { mediaText as text } from '../locales/nl/admin'
 import { effectiveCollectionId } from '../shared/collections'
 import { simplify } from '../shared/format'
+import { isPublished } from '../shared/visibility'
 import * as t from '../locales/index.ts'
 import { isValidMediaKey, safeImageUrl } from '../shared/urls'
 import { Field, SearchBox } from './fields'
-import { imageTypes, mediaLimit, resizedImage, upload } from './media'
+import { uploadResizedImage } from './imageUpload'
+import { imageTypes, mediaLimit, upload } from './media'
 
 async function prepare(file: File): Promise<MediaFile> {
   if (file.size > mediaLimit || ![...imageTypes, 'application/pdf'].includes(file.type))
     throw Error(text.fileLimit)
   if (file.type === 'application/pdf') return { view: await upload(file), caption: '' }
-  let display: Blob
-  try {
-    display = await resizedImage(file, 1550)
-  } catch {
-    throw Error(text.decodeFailed)
-  }
+  const view = await uploadResizedImage(file, 1550)
   const original = await upload(file)
-  return { original, view: await upload(display), caption: '' }
+  return { original, view, caption: '' }
 }
 
 export function Files({
@@ -179,7 +176,7 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
             <Link key={s.id} to={'/beheer/bronnen/' + encodeURIComponent(s.id)}>
               {image ? <img loading="lazy" src={image} alt="" /> : <b>{t.adminSite.media.pdf}</b>}
               <strong>{s.title}</strong>
-              <small>{s.approved && !s.withdrawn ? text.checked : text.privateReview}</small>
+              <small>{isPublished(s) ? text.checked : text.privateReview}</small>
             </Link>
           )
         })}

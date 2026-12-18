@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { FileText } from 'lucide-react'
-import { discoveries as copy } from '../locales/nl/discoveries'
-import { family } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
+const copy = t.discoveries
 import type { Person } from '../model'
 import { safeImageUrl } from '../shared/urls'
 import { profile } from '../ui/familyPaths'
@@ -15,8 +15,8 @@ function status(span: ReturnType<typeof life>, year: number) {
   if (!span) return copy.uncertain
   if (span.birth > year) return copy.before
   if (span.death < year) return copy.after
-  if (span.birth === year && span.death !== year) return family.born
-  if (span.death === year && span.birth !== year) return family.deceased
+  if (span.birth === year && span.death !== year) return t.family.household.born
+  if (span.death === year && span.birth !== year) return t.family.household.died
   return copy.alive
 }
 

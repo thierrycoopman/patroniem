@@ -1,6 +1,7 @@
 import { Login, logout, type Session } from './Login'
 import { Appearance } from './ui/Appearance'
 import { clearSavedDrafts } from './ui/drafts'
+import { pageUrl } from './ui/familyPaths'
 import { withPreview } from './ui/preview'
 import { readThemePreference } from './ui/preferences'
 import { ErrorBoundary } from './ui/ErrorBoundary'
@@ -23,8 +24,6 @@ import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Search as Lens
 import './ui/fonts.css'
 import './styles.css'
 import { getPublic, preview } from './adminApi'
-import { nl } from './nl'
-import { visitor } from './locales/nl/visitor'
 import * as t from './locales/index.ts'
 import { rich } from './locales/rich.tsx'
 import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from './visitors'
@@ -57,7 +56,7 @@ function Access({
       try {
         const response = await fetch('/api/session', { method, signal: controller.signal })
         if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
-          throw new Error(visitor.adminError)
+          throw new Error(t.site.access.unavailable)
         }
         const result = (await response.json()) as Session
         if (controller.signal.aborted) return false
@@ -66,7 +65,7 @@ function Access({
         onSessionChange(result)
         return true
       } catch {
-        if (!controller.signal.aborted) setError(visitor.adminError)
+        if (!controller.signal.aborted) setError(t.site.access.unavailable)
         return false
       } finally {
         if (pending.current === controller) pending.current = null
@@ -129,11 +128,11 @@ function Access({
             void check()
           }}
         >
-          {visitor.retry}
+          {t.site.shell.retry}
         </button>
       </section>
     ) : (
-      <p role="status">{nl.waiting}</p>
+      <p role="status">{t.common.waiting}</p>
     )
   }
 
@@ -147,14 +146,14 @@ function Access({
         <h1>{t.site.access.title}</h1>
         {session.local ? (
           <>
-            <p>{visitor.localAdminInfo}</p>
+            <p>{t.site.access.localIntro}</p>
             <button
               type="button"
               className="btn primary"
               disabled={busy}
               onClick={() => void changeSession('POST')}
             >
-              {visitor.localAdminOpen}
+              {t.site.access.openLocal}
             </button>
           </>
         ) : (
@@ -245,7 +244,7 @@ function App({
   const error = current && 'error' in current ? current.error : undefined
   const open = menuRoute === route
   const effectiveTheme = (!draft && theme) || tree?.site.theme || 'linde'
-  const siteTitle = tree?.site.title || visitor.familyHistory
+  const siteTitle = tree?.site.title || t.site.shell.defaultTitle
 
   const ready = session !== undefined
   const refresh = useCallback(() => setAttempt((value) => value + 1), [])
@@ -259,7 +258,7 @@ function App({
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setResult({ key: loadKey, error: draft ? visitor.previewError : visitor.loadError })
+          setResult({ key: loadKey, error: draft ? t.site.shell.previewError : t.site.shell.loadError })
       })
     return () => controller.abort()
   }, [admin, draft, loadKey, ready, workshop])
@@ -323,21 +322,21 @@ function App({
     collections: ['/collecties', t.common.collections],
   }
   for (const page of tree?.site.pages || [])
-    routes['page:' + page.id] = ['/pagina/' + encodeURIComponent(page.id), page.title]
+    routes['page:' + page.id] = [pageUrl(page.id), page.title]
   const nav = tree?.site.navigation || ['home']
   function publicView() {
     if (error) {
       return (
         <section className="entry card">
-          <h1>{visitor.familyHistory}</h1>
+          <h1>{t.site.shell.defaultTitle}</h1>
           <p role="alert">{error}</p>
           <button type="button" className="btn" onClick={refresh}>
-            {visitor.retry}
+            {t.site.shell.retry}
           </button>
         </section>
       )
     }
-    if (!tree) return <p role="status">{nl.waiting}</p>
+    if (!tree) return <p role="status">{t.common.waiting}</p>
     return (
       <Routes>
         <Route path="/" element={<Home tree={tree} />} />
@@ -361,7 +360,7 @@ function App({
   return (
     <div className="shell">
       <a className="skip" href="#inhoud" onClick={() => main.current?.focus({ preventScroll: true })}>
-        {visitor.skip}
+        {t.site.shell.skipToContent}
       </a>
       {draft && (
         <div className="preview">
@@ -386,7 +385,7 @@ function App({
                 <TreeDeciduous strokeWidth={1.6} size={30} />
                 {tree?.site.brand || tree?.site.title || t.site.shell.defaultTitle}
               </Link>
-              <nav id="hoofdnavigatie" aria-label={visitor.mainNavigation} className={open ? 'open' : ''}>
+              <nav id="hoofdnavigatie" aria-label={t.site.shell.mainNavigation} className={open ? 'open' : ''}>
                 {nav.map(
                   (key) =>
                     routes[key] && (
@@ -442,7 +441,7 @@ function App({
                 onClick={() => setMenuRoute(open ? '' : route)}
               >
                 {open ? <X size={20} /> : <Menu size={20} />}
-                {visitor.menu}
+                {t.site.shell.menu}
               </button>
             )}
           </div>
@@ -456,13 +455,13 @@ function App({
         <div role="alert" className="wrap">
           <p>{t.login.error}</p>
           <button type="button" className="btn" onClick={() => setLogoutError(false)}>
-            {visitor.close}
+            {t.site.appearance.close}
           </button>
         </div>
       )}
       <main className="wrap" id="inhoud" ref={main} tabIndex={-1}>
         <ErrorBoundary resetKey={route + ':' + attempt}>
-          <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+          <Suspense fallback={<p role="status">{t.common.waiting}</p>}>
             {!ready ? (
               <p role="status">{t.common.waiting}</p>
             ) : admin ? (
@@ -497,7 +496,7 @@ function App({
             {!admin && (!session?.magic || session.role === 'admin') && (
               <Link to="/beheer">
                 <Settings2 size={17} />
-                {nl.admin}
+                {t.common.admin}
               </Link>
             )}
           </nav>

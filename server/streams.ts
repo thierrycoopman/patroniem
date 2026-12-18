@@ -1,3 +1,5 @@
+export const d1PartLimit = 1_800_000
+
 export class CapacityError extends Error {
   constructor() {
     super('Byte limit exceeded')
@@ -15,17 +17,20 @@ export function byteLimit<T extends Uint8Array = Uint8Array>(limit: number) {
   })
 }
 
-export function streamFrom<T>(iterator: Iterator<T> | AsyncIterator<T>) {
-  return new ReadableStream<T>({
-    async pull(controller) {
-      const result = await iterator.next()
-      if (result.done) controller.close()
-      else controller.enqueue(result.value)
+export function streamFrom<T>(iterator: Iterator<T> | AsyncIterator<T>, strategy?: QueuingStrategy<T>) {
+  return new ReadableStream<T>(
+    {
+      async pull(controller) {
+        const result = await iterator.next()
+        if (result.done) controller.close()
+        else controller.enqueue(result.value)
+      },
+      async cancel() {
+        await iterator.return?.()
+      },
     },
-    async cancel() {
-      await iterator.return?.()
-    },
-  })
+    strategy,
+  )
 }
 
 export async function collect(stream: ReadableStream<Uint8Array>, limit: number) {

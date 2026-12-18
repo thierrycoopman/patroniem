@@ -25,6 +25,16 @@ export function updateLink(ids: string[], id: string, linked: boolean) {
   return linked ? [...ids, id] : ids.filter((value) => value !== id)
 }
 
+export function toggleId(ids: string[], id: string) {
+  return ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id]
+}
+
+export function updateAt<T>(items: T[], index: number, patch: Partial<T> | ((item: T) => T)): T[] {
+  return items.map((item, i) =>
+    i !== index ? item : typeof patch === 'function' ? patch(item) : { ...item, ...patch },
+  )
+}
+
 export function replaceRecord<T extends { id: string }>(items: T[], record: T) {
   return items.some((item) => item.id === record.id)
     ? items.map((item) => (item.id === record.id ? record : item))

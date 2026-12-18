@@ -1,4 +1,5 @@
 import { isMap, isSeq, type Document } from 'yaml'
+import { isPlainRecord as record } from '../shared/validate.ts'
 
 export { readConfiguration as readYaml } from '../shared/validate.ts'
 
@@ -51,10 +52,6 @@ function sequenceKeys(items: unknown[]) {
     else return undefined
   }
   return new Set(keys).size === keys.length ? keys : undefined
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export function downloadBlob(name: string, blob: Blob) {

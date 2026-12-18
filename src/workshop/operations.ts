@@ -15,12 +15,9 @@ import {
   type Diagnostic,
   type Field,
 } from './codec.ts'
-import { workshop } from './nl.ts'
 
-export function label(person: Field, tree: Dataset) {
-  return (
-    content(first(person, 'NAME'), tree.version).replaceAll('/', '').trim() || workshop.people.unknownName
-  )
+export function label(person: Field, tree: Dataset, unknownLabel = 'Unknown name') {
+  return content(first(person, 'NAME'), tree.version).replaceAll('/', '').trim() || unknownLabel
 }
 
 export function evidence(person: Field, tree: Dataset) {

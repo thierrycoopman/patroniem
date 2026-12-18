@@ -12,6 +12,7 @@ import { validateTree } from '../shared/validate'
 import { articleFile } from './articleFile'
 import { BackupWriter, backupManifestLimit, openBackup, type BackupZip } from './backupZip'
 import { ConfirmDialog } from './ConfirmDialog'
+import { SessionExpiredAlert } from './SessionExpiredAlert'
 import { downloadBlob } from './config'
 import type { Save } from './fields'
 import { mediaExtension, maxMediaBytes as mediaLimit } from '../shared/media'
@@ -196,17 +197,14 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
         <Download size={18} /> {t.adminSite.backup.download}
       </button>
       <p role="status">{status}</p>
-      {error && (
-        <div role="alert">
-          <p>{error.message}</p>
-          {error instanceof ApiError && error.code === 'session-expired' && (
-            <a className="btn" href="/beheer" target="_blank" rel="noopener">
-              {adminText.signIn}
-              <span className="sr-only"> {t.common.newTab}</span>
-            </a>
-          )}
-        </div>
-      )}
+      {error &&
+        (error instanceof ApiError && error.code === 'session-expired' ? (
+          <SessionExpiredAlert message={error.message} />
+        ) : (
+          <div role="alert">
+            <p>{error.message}</p>
+          </div>
+        ))}
       <h3>{text.restoreHeading}</h3>
       <p>{text.instructions}</p>
       <input

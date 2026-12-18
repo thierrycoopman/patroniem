@@ -1,8 +1,9 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import type { Actor, Store } from './api.ts'
-import { demo } from './demo.ts'
+import { normalizeEmail } from './auth.ts'
+import { seedDemo } from './demo.ts'
 import { sqlStore, type Sql, type Statement } from './sql.ts'
 
 export interface EdgeEnvironment {
@@ -55,8 +56,8 @@ export async function authorise(request: Request, env: EdgeEnvironment): Promise
       requiredClaims: ['exp', 'sub'],
     })
     if (typeof payload.sub !== 'string' || !payload.sub.trim() || typeof payload.email !== 'string') return
-    const email = payload.email.trim().toLowerCase()
-    if (email.length > 254 || !/^[^@\s]+@[^@\s]+$/.test(email)) return
+    const email = normalizeEmail(payload.email)
+    if (!email) return
     if (permitted(env.ADMIN_EMAILS, email)) return { email, role: 'admin' }
     if (permitted(env.EDITOR_EMAILS, email)) return { email, role: 'editor' }
   } catch {
@@ -98,14 +99,7 @@ export function edgeStore(db: D1Database, sql: Sql, fictional: boolean) {
     async read(id?: number) {
       const row = await real.read(id)
       if (row || id !== undefined) return row
-      await real.insert({
-        id: 1,
-        live: 1,
-        date: new Date().toISOString(),
-        actor: 'system',
-        label: serverText.demoLabel,
-        data: demo(),
-      })
+      await seedDemo(real, serverText.demoLabel)
       return real.read()
     },
   }

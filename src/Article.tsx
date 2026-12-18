@@ -6,6 +6,7 @@ import { Fragment } from 'react'
 import { paragraphs } from './shared/paragraphs'
 import { safeImageUrl } from './shared/urls'
 import { isPublished } from './shared/visibility'
+import { sourceUrl, storyUrl } from './ui/familyPaths'
 import { usePreviewHref } from './ui/preview'
 const articleElements = [
   'p',
@@ -34,7 +35,7 @@ function Insert({ entry, tree }: { entry: Placement; tree: Tree }) {
     const target = tree.stories.find((s) => s.id === entry.ref && isPublished(s))
     return (
       target && (
-        <Link className="article-reference" to={href('/verhaal/' + encodeURIComponent(target.id))}>
+        <Link className="article-reference" to={href(storyUrl(target.id))}>
           {target.title}
           <ArrowRight size={17} aria-hidden="true" />
         </Link>
@@ -54,7 +55,7 @@ function Insert({ entry, tree }: { entry: Placement; tree: Tree }) {
       : source.files?.find((f) => !f.view.endsWith('.pdf'))?.caption.trim() || source.title
   return (
     <figure className="article-media">
-      <Link to={href('/bron/' + encodeURIComponent(detail.id))}>
+      <Link to={href(sourceUrl(detail.id))}>
         {image && <img loading="lazy" decoding="async" src={image} alt="" />}
         <span>
           {caption} <ArrowUpRight size={16} aria-hidden="true" />

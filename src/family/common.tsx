@@ -1,17 +1,18 @@
 import * as t from '../locales/index.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Check, Copy, Printer } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import type { Person } from '../model'
-import { family, visitor } from '../locales/nl/visitor'
+import { placeUrl } from '../ui/familyPaths'
 import { PersonRow as PersonLink } from '../ui/PersonRow'
+import { PrintButton } from '../ui/PrintButton'
 import type { Graph } from './graph'
 
 export { familyTree, kinship, profile } from '../ui/familyPaths'
 export { Portrait } from '../ui/Portrait'
 
 export function Place({ name }: { name: string }) {
-  return <Link to={'/plaats/' + encodeURIComponent(name)}>{name}</Link>
+  return <Link to={placeUrl(name)}>{name}</Link>
 }
 
 export { PersonLink }
@@ -37,9 +38,9 @@ export function PeopleList({
           const sources = graph.sourcesOf(person).length
           const detail = [
             person.deathPlace && person.deathPlace !== person.birthPlace
-              ? family.deceased + ' ' + person.deathPlace
+              ? t.family.household.died + ' ' + person.deathPlace
               : '',
-            sources ? family.sourceCount(sources) : '',
+            sources ? t.family.sources.count(sources) : '',
           ].filter(Boolean)
           return (
             <li key={person.id} className={!showAll && index >= 6 ? 'pf-print-only' : undefined}>
@@ -56,7 +57,7 @@ export function PeopleList({
           aria-expanded={showAll}
           onClick={() => setShowAll(!showAll)}
         >
-          {showAll ? visitor.showLess : visitor.showAll(members.length)}
+          {showAll ? t.family.list.showLess : t.family.list.showAll(members.length)}
         </button>
       )}
     </>
@@ -92,10 +93,7 @@ export function PageActions({ offline = false }: { offline?: boolean }) {
           {copied ? t.family.actions.linkCopied : t.family.actions.copyLink}
         </button>
       )}
-      <button type="button" className="link" onClick={() => window.print()}>
-        <Printer size={17} />
-        {t.common.print}
-      </button>
+      <PrintButton />
       {manual && (
         <input
           readOnly

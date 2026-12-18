@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { Source, Story } from '../model'
 import { adminCopy as copy, adminText, editorText as text } from '../locales/nl/admin'
+import { isPublished } from '../shared/visibility'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { articleFile, readArticle } from './articleFile'
 import { downloadText } from './config'
@@ -379,7 +380,7 @@ export function ContentEditor({
           <input
             type="checkbox"
             disabled={restricted || record.withdrawn}
-            checked={record.approved && !restricted && !record.withdrawn}
+            checked={isPublished(record) && !restricted}
             onChange={(event) => {
               const { checked: approved } = event.target
               setDirty(true)

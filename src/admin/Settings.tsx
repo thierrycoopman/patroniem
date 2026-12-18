@@ -10,7 +10,6 @@ import defaultProfile from '../../examples/site/import.yaml?raw'
 import { downloadText, patchYaml, readYaml } from './config'
 import { ConfirmAction } from './ConfirmDialog'
 import { useUnsavedGuard } from './useUnsavedGuard'
-import { nl } from '../nl'
 import { settingsText as text } from '../locales/nl/admin'
 import { Field, type Save } from './fields'
 import { Branches, Collections, Pages } from './SiteRecords'
@@ -18,9 +17,9 @@ import { profileFrom } from './profile'
 
 const sections = {
   home: copy.homepage,
-  branches: nl.branches,
+  branches: t.common.branches,
   appearance: copy.appearance,
-  charts: nl.tree,
+  charts: t.common.tree,
   menu: copy.menu,
   pages: copy.pages,
   collections: copy.collections,
@@ -31,12 +30,12 @@ type Section = keyof typeof sections
 const tabs = Object.keys(sections) as Section[]
 const fixedNames: Record<string, string> = {
   home: copy.homepage,
-  branches: nl.branches,
-  search: nl.search,
-  statistics: nl.statistics,
-  people: nl.people,
-  places: nl.places,
-  collections: nl.collections,
+  branches: t.common.branches,
+  search: t.common.search,
+  statistics: t.common.statistics,
+  people: t.common.people,
+  places: t.common.places,
+  collections: t.common.collections,
 }
 
 export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: boolean }) {

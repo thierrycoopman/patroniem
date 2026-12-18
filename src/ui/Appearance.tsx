@@ -2,19 +2,18 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as t from '../locales/index.ts'
 import { ALargeSmall, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { visitor } from '../locales/nl/visitor'
 import { readSizePreference, type PreferredTheme, type TextSize } from './preferences'
 
 const sizes: ReadonlyArray<[TextSize, string]> = [
-  ['normal', visitor.normalSize],
-  ['large', visitor.largeSize],
-  ['extra-large', visitor.extraLargeSize],
+  ['normal', t.site.appearance.sizeNormal],
+  ['large', t.site.appearance.sizeLarge],
+  ['extra-large', t.site.appearance.sizeExtraLarge],
 ]
 
 const themes: ReadonlyArray<[PreferredTheme, string]> = [
-  ['', visitor.defaultTheme],
-  ['linde', visitor.lindeTheme],
-  ['inkt', visitor.inktTheme],
+  ['', t.site.appearance.themeDefault],
+  ['linde', t.site.appearance.themeLinde],
+  ['inkt', t.site.appearance.themeInkt],
 ]
 
 export function Appearance({
@@ -64,7 +63,7 @@ export function Appearance({
           </div>
           <Dialog.Description>{t.site.appearance.description}</Dialog.Description>
           <fieldset>
-            <legend>{visitor.fontSize}</legend>
+            <legend>{t.site.appearance.size}</legend>
             {sizes.map(([value, label]) => (
               <label key={value}>
                 <input
@@ -79,7 +78,7 @@ export function Appearance({
             ))}
           </fieldset>
           <fieldset disabled={preview}>
-            <legend>{visitor.theme}</legend>
+            <legend>{t.site.appearance.theme}</legend>
             {themes.map(([value, label]) => (
               <label key={value}>
                 <input

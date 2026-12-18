@@ -1,8 +1,16 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import { api, type Actor, type Store } from './api.ts'
 import { downloadArchive, workshop } from './archive.ts'
 import { corrections, type InboxStore } from './corrections.ts'
-import { errorResponse, methodNotAllowed, privateHeaders, reply } from './http.ts'
+import {
+  checkOrigin,
+  errorResponse,
+  methodNotAllowed,
+  privateHeaders,
+  reply,
+  sessionPayload,
+  stripHeadBody,
+} from './http.ts'
 import { media, type MediaStore } from './media.ts'
 import type { Sql } from './sql.ts'
 
@@ -41,7 +49,6 @@ export async function route(request: Request, routes: Routes): Promise<Response>
   const url = new URL(request.url)
   const path = url.pathname
   const { method } = request
-  const safe = method === 'GET' || method === 'HEAD'
   const allowed =
     path === '/api/session'
       ? routes.session.change
@@ -53,7 +60,7 @@ export async function route(request: Request, routes: Routes): Promise<Response>
   try {
     if (!allowed) response = reply(404, serverText.unavailable)
     else if (!allowed.includes(method)) response = methodNotAllowed(allowed)
-    else if (!safe && request.headers.get('Origin') !== url.origin) response = reply(403, serverText.noAccess)
+    else if (!checkOrigin(request, url.origin)) response = reply(403, serverText.noAccess)
     else {
       const publicRoute = path === '/api/tree' || (path === '/api/corrections' && method === 'POST')
       let actor = publicRoute ? undefined : await routes.authenticate(request)
@@ -65,12 +72,7 @@ export async function route(request: Request, routes: Routes): Promise<Response>
           headers.set('Set-Cookie', change.cookie)
         }
         response = Response.json(
-          {
-            authenticated: !!actor,
-            local: routes.session.local,
-            archive: actor?.role === 'admin' && !!routes.archive,
-            role: actor?.role,
-          },
+          sessionPayload(actor, { local: routes.session.local, archive: !!routes.archive }),
           { headers },
         )
       } else if (path === '/api/werkplaats') {
@@ -92,7 +94,5 @@ export async function route(request: Request, routes: Routes): Promise<Response>
   } catch (error) {
     response = errorResponse(error)
   }
-  if (method !== 'HEAD' || !response.body) return response
-  await response.body.cancel()
-  return new Response(null, { status: response.status, headers: response.headers })
+  return stripHeadBody(request, response)
 }

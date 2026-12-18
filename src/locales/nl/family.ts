@@ -1,4 +1,6 @@
 // Person pages, family tree, pedigree and kinship.
+import { formatNumber, plural } from '../../shared/format.ts'
+
 export const family = {
   nameUnknown: 'Naam onbekend',
   // Short form of an approximate date in a lifespan, e.g. "ca. 1874".
@@ -16,7 +18,7 @@ export const family = {
   backToEvent: (event: string, name: string) => 'Terug naar ' + event + ' van ' + name,
   list: {
     showLess: 'Minder tonen',
-    showAll: (count: number) => 'Alle ' + count + ' tonen',
+    showAll: (count: number) => 'Toon alle ' + formatNumber(count),
   },
   actions: {
     copyLinkTitle: 'Kopieer het adres van deze pagina om het te delen of te bewaren',
@@ -57,6 +59,7 @@ export const family = {
     died: 'Overleden',
     // A date followed by a linked place; the date may be empty.
     dateInPlace: '{date} in {place}',
+    atPlace: 'in',
     occupation: 'Beroep',
     aliases: 'Ook bekend als',
     nothingKnown: 'Over deze persoon is nog niet meer bekend.',
@@ -76,7 +79,8 @@ export const family = {
   },
   sources: {
     hint: 'Bronnen zijn de akten, foto’s en documenten waarop de gegevens over deze persoon steunen.',
-    empty: 'Bij deze persoon zijn nog geen bronnen gepubliceerd.',
+    empty: 'Er zijn nog geen bronnen bij deze persoon.',
+    count: (count: number) => formatNumber(count) + ' ' + plural(count, 'bron', 'bronnen'),
   },
   tree: {
     showMore: (count: number) => 'Nog ' + count + ' tonen',
@@ -87,17 +91,21 @@ export const family = {
       open ? 'Verberg kinderen van ' + name : 'Toon kinderen van ' + name,
     toggleParentsLabel: (open: boolean, name: string) =>
       open ? 'Verberg ouders van ' + name : 'Toon ouders van ' + name,
+    toggleLabel: (open: boolean, relatives: string, name: string) =>
+      (open ? 'Verberg ' : 'Toon ') + relatives.toLocaleLowerCase('nl') + ' van ' + name,
     recenterTitle: (name: string) => 'Teken de stamboom opnieuw vanaf ' + name,
     recenterLabel: (name: string) => 'Hier beginnen: maak ' + name + ' het vertrekpunt',
     recenter: 'Hier beginnen',
     // Headings per generation in the list view, starting with the chosen person.
     ancestorGenerations: ['Vertrekpunt', 'Ouders', 'Grootouders', 'Overgrootouders'],
     descendantGenerations: ['Vertrekpunt', 'Kinderen', 'Kleinkinderen', 'Achterkleinkinderen'],
-    generation: (number: number) => 'Generatie ' + number,
+    generation: (number: number) => 'Generatie ' + formatNumber(number),
     ancestors: 'Voorouders',
     descendants: 'Nakomelingen',
     pedigree: 'Kwartierstaat',
     fan: 'Waaier',
+    pedigreeFan: 'Kwartierwaaier',
+    viewTitle: (view: string, name: string) => view + ' van ' + name,
     zoomOut: 'Uitzoomen',
     resetZoom: (percent: string) => percent + ', terug naar de oorspronkelijke grootte',
     zoomIn: 'Inzoomen',
@@ -114,6 +122,8 @@ export const family = {
       '. Kies een naam om die persoon te bekijken. Met + en − toont of verbergt u een generatie.',
     noChildren: (name: string) => 'Van ' + name + ' zijn op deze website geen kinderen bekend.',
     noParents: (name: string) => 'Van ' + name + ' zijn op deze website geen ouders bekend.',
+    noRelatives: (relatives: string, name: string) =>
+      'Er zijn geen ' + relatives.toLocaleLowerCase('nl') + ' bekend voor ' + name + '.',
     chartRegion: 'Stamboomschema. Schuif om meer te zien.',
   },
   kinship: {
@@ -123,6 +133,7 @@ export const family = {
     searchPlaceholder: 'Naam, plaats of jaar',
     noResults: 'Niemand gevonden. Probeer een andere schrijfwijze of alleen de familienaam.',
     morePeople: 'Meer personen tonen',
+    pair: (first: string, second: string) => first + ' en ' + second,
     // steps is 0 or less when no path was found.
     route: (from: string, to: string, steps: number) =>
       'Van ' +

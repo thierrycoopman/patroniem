@@ -1,4 +1,4 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import type { Revision, Tree } from '../src/model.ts'
 import { readConfiguration, ValidationError, validateTree } from '../src/shared/validate.ts'
 import { safeMediaKey } from '../src/shared/urls.ts'

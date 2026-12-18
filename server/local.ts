@@ -1,4 +1,4 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createReadStream, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { rename, rm, writeFile } from 'node:fs/promises'
@@ -14,12 +14,13 @@ import { authSchema } from './auth-schema.ts'
 import { validateOrigin, validateSiteAccess } from './auth-config.ts'
 import { membershipRoute } from './membership.ts'
 import { smtpMailer } from './smtp.ts'
-import { demo } from './demo.ts'
+import { seedDemo } from './demo.ts'
 import { errorResponse, methodNotAllowed, reply } from './http.ts'
 import type { MediaStore } from './media.ts'
 import { createRateLimiter } from './rate-limit.ts'
 import { route } from './router.ts'
 import { sqlInbox, sqlStore, type Sql, type Statement } from './sql.ts'
+import { streamFrom } from './streams.ts'
 
 function sqlite(db: DatabaseSync): Sql {
   return {
@@ -288,21 +289,7 @@ function webRequest(req: IncomingMessage, hostedUrl?: URL) {
       headers.has('Transfer-Encoding'))
   // Preserve the request socket long enough to return the bounded reader's error.
   const iterator = hasBody ? req.iterator({ destroyOnReturn: false }) : undefined
-  const body =
-    iterator &&
-    new ReadableStream<Uint8Array>(
-      {
-        async pull(controller) {
-          const result = await iterator.next()
-          if (result.done) controller.close()
-          else controller.enqueue(result.value)
-        },
-        async cancel() {
-          await iterator.return?.()
-        },
-      },
-      { highWaterMark: 0 },
-    )
+  const body = iterator && streamFrom(iterator, { highWaterMark: 0 })
   return new Request(url, { method, headers, body, duplex: 'half' } as RequestInit)
 }
 
@@ -347,15 +334,7 @@ export async function createLocalHandler(
     const allowCorrection = createRateLimiter()
     const sessions = localSessions()
     const root = resolve('dist')
-    if (!hosted && !(await store.read()))
-      await store.insert({
-        id: 1,
-        live: 1,
-        label: serverText.demoLabel,
-        date: new Date().toISOString(),
-        actor: 'system',
-        data: demo(),
-      })
+    if (!hosted && !(await store.read())) await seedDemo(store, serverText.demoLabel)
 
     return Object.assign(
       async (req: IncomingMessage, res: ServerResponse) => {

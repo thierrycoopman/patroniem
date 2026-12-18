@@ -81,6 +81,43 @@ export function Field({
   )
 }
 
+export function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  hint,
+  disabled,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  options: ReadonlyArray<{ value: string; label: string }>
+  hint?: string
+  disabled?: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="ad-field">
+      <label htmlFor={id}>{label}</label>
+      {hint && <small id={id + '-hint'}>{hint}</small>}
+      <select
+        id={id}
+        value={value}
+        disabled={disabled}
+        aria-describedby={hint ? id + '-hint' : undefined}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 export function SearchBox({
   label,
   value,

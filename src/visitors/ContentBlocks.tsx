@@ -4,12 +4,11 @@ import { Link } from 'react-router'
 import { ArrowRight } from 'lucide-react'
 import { blocks } from '../blocks'
 import { fullName, lifespan } from '../family/graph'
-import { discovery, visitor } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Block, Story, Tree } from '../model'
-import { nl } from '../nl'
 import { safeImageUrl } from '../shared/urls'
 import { isPublished } from '../shared/visibility'
-import { kinship, profile } from '../ui/familyPaths'
+import { branchUrl, kinship, pageUrl, profile, sourceUrl, storyUrl } from '../ui/familyPaths'
 import { usePreviewHref } from '../ui/preview'
 import { BranchCards } from './Branches'
 import { Collection } from './Collection'
@@ -78,10 +77,10 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
             .slice(0, 4)
           return articles.length ? (
             <div key={index}>
-              <h2>{ref || discovery.recent}</h2>
+              <h2>{ref || t.site.content.latestStories}</h2>
               {articles.map((story) => (
                 <p key={story.id}>
-                  <Link to={href('/verhaal/' + encodeURIComponent(story.id))}>{story.title}</Link>
+                  <Link to={href(storyUrl(story.id))}>{story.title}</Link>
                 </p>
               ))}
             </div>
@@ -91,37 +90,27 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
           const places = new Set([...graph.people.values()].flatMap((person) => personPlaces(person, graph)))
           return link(
             '/statistieken',
-            discovery.familyFigures,
-            visitor.countPeople(graph.people.size) + ' · ' + discovery.locationCount(places.size),
+            t.site.content.statisticsTitle,
+            t.site.results.people(graph.people.size) + ' · ' + t.site.content.locationCount(places.size),
           )
         }
-        if (type === 'places') return link('/plaatsen', nl.places)
-        if (type === 'names') return link('/familienamen', nl.people)
+        if (type === 'places') return link('/plaatsen', t.common.places)
+        if (type === 'names') return link('/familienamen', t.common.people)
         if (type === 'page') {
           const page = tree.site.pages.find((item) => item.id === ref)
-          return page && link('/pagina/' + encodeURIComponent(page.id), page.title, page.introduction)
+          return page && link(pageUrl(page.id), page.title, page.introduction)
         }
         if (type === 'branch') {
           const branch = tree.site.branches?.find((item) => item.id === ref)
-          return branch && link('/takken/' + encodeURIComponent(branch.id), branch.title, branch.place)
+          return branch && link(branchUrl(branch.id), branch.title, branch.place)
         }
         if (type === 'source') {
           const source = graph.sources.get(ref)
-          return (
-            source && link('/bron/' + encodeURIComponent(ref), source.title, source.citation, source.image)
-          )
+          return source && link(sourceUrl(ref), source.title, source.citation, source.image)
         }
         if (type === 'story') {
           const story = tree.stories.find((item) => item.id === ref && isPublished(item))
-          return (
-            story &&
-            link(
-              '/verhaal/' + encodeURIComponent(ref),
-              story.title,
-              storyTeaser(story),
-              storyCover(story, tree),
-            )
-          )
+          return story && link(storyUrl(ref), story.title, storyTeaser(story), storyCover(story, tree))
         }
         const person = graph.people.get(ref)
         if (!person) return null
@@ -129,7 +118,7 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
           return (
             <section className="pf-family" key={index}>
               <h2>{fullName(person)}</h2>
-              <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+              <Suspense fallback={<p role="status">{t.common.waiting}</p>}>
                 <BranchExplorer embedded graph={graph} person={person} settings={tree.site.charts} />
               </Suspense>
             </section>
@@ -137,14 +126,14 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
         }
         const path =
           type === 'kinship' ? kinship(person) : profile(person) + (type === 'timeline' ? '/levensloop' : '')
-        const unknown = discovery.unknown.toLocaleLowerCase('nl')
+        const unknown = t.site.index.unknownName.toLocaleLowerCase('nl')
         const detail =
           type === 'family'
-            ? discovery.partners +
+            ? t.site.content.partners +
               ': ' +
               (graph.partnersOf(person).map(fullName).join(', ') || unknown) +
               ' · ' +
-              discovery.children +
+              t.family.household.children +
               ': ' +
               (graph.childrenOf(person).map(fullName).join(', ') || unknown)
             : lifespan(person)

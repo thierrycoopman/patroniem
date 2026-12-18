@@ -1,10 +1,11 @@
 import { adminCopy as copy } from '../locales/nl/admin'
 import { useId, useState } from 'react'
-import { ArrowDown, ArrowUp, X, Plus } from 'lucide-react'
+import { X, Plus } from 'lucide-react'
 import type { Block, BlockType, Site, Tree } from '../model'
 import { blocks, personTypes } from '../blocks'
 import { PeoplePicker, Field } from './fields'
 import { ConfirmAction } from './ConfirmDialog'
+import { moveItem, ReorderControls } from './ReorderControls'
 import { adminText, settingsText } from '../locales/nl/admin'
 import { ContentBlocks } from '../visitors'
 import { project } from '../../server/publication'
@@ -45,9 +46,7 @@ export function BlockEditor({
     }
   }
   function move(from: number, to: number) {
-    const result = items.slice()
-    result.splice(to, 0, ...result.splice(from, 1))
-    change(result)
+    change(moveItem(items, from, to))
   }
   const view = preview ? project({ ...tree, site: { ...site, highlights: items } }) : null
   return (
@@ -79,24 +78,7 @@ export function BlockEditor({
                 {i + 1}. {name}
               </strong>
               <div className="ad-tools">
-                <button
-                  type="button"
-                  className="ad-link"
-                  disabled={!i}
-                  aria-label={t.adminSite.order.moveUp(name)}
-                  onClick={() => move(i, i - 1)}
-                >
-                  <ArrowUp size={18} /> {t.adminSite.order.up}
-                </button>
-                <button
-                  type="button"
-                  className="ad-link"
-                  disabled={i === items.length - 1}
-                  aria-label={t.adminSite.order.moveDown(name)}
-                  onClick={() => move(i, i + 1)}
-                >
-                  <ArrowDown size={18} /> {t.adminSite.order.down}
-                </button>
+                <ReorderControls index={i} length={items.length} name={name} onMove={move} />
                 <ConfirmAction
                   className="ad-icon"
                   label={name + copy.removeSuffix}

@@ -1,3 +1,4 @@
+import { bytesToHex, sha256Hex } from '../src/shared/hash.ts'
 import { privateHeaders as headers } from './http.ts'
 
 export interface AuthDB {
@@ -29,14 +30,11 @@ export function normalizeEmail(s: string): string {
   return email
 }
 
-function hex(bytes: Uint8Array) {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-}
 function secret() {
-  return hex(crypto.getRandomValues(new Uint8Array(32)))
+  return bytesToHex(crypto.getRandomValues(new Uint8Array(32)))
 }
 async function digest(value: string) {
-  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))))
+  return sha256Hex(new TextEncoder().encode(value))
 }
 
 async function field(request: Request, key: string): Promise<string> {

@@ -1,4 +1,5 @@
 import type { Person, Tree, Source } from '../src/model.ts'
+import type { Store } from './api.ts'
 
 function person(
   id: string,
@@ -222,4 +223,15 @@ export function demo(): Tree {
       ],
     },
   }
+}
+
+export function seedDemo(store: Pick<Store, 'insert'>, label: string) {
+  return store.insert({
+    id: 1,
+    live: 1,
+    date: new Date().toISOString(),
+    actor: 'system',
+    label,
+    data: demo(),
+  })
 }

@@ -10,14 +10,12 @@ import {
 } from '../workshop/codec.ts'
 import { formatDate } from '../workshop/bridge.ts'
 import type { Person } from '../model.ts'
-import { validateImportProfile, type ImportProfile } from '../shared/validate.ts'
+import { type ImportProfile } from '../shared/validate.ts'
 import { adminText, importText } from '../locales/nl/admin.ts'
 import { readYaml } from './config.ts'
 
 export function profileFrom(text: string): ImportProfile {
-  const profile: unknown = readYaml(text, 'profile').toJS()
-  validateImportProfile(profile)
-  return profile
+  return readYaml(text, 'profile').toJS() as ImportProfile
 }
 
 interface Entry {

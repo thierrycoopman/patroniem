@@ -28,11 +28,11 @@ import {
   X,
 } from 'lucide-react'
 import * as api from '../adminApi'
-import { nl } from '../nl'
 import { adminText, conflictText, editorText, publicationText } from '../locales/nl/admin'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { InMast } from '../ui/InMast'
 import { ConfirmAction } from './ConfirmDialog'
+import { SessionExpiredAlert } from './SessionExpiredAlert'
 import { Dashboard, History as HistoryPanel, Publication, type Section } from './AdministrationSections'
 import { groups, Records } from './Records'
 import { changedSections, useAdminState } from './useAdminState'
@@ -84,10 +84,10 @@ const help: Record<string, string> = {
 const sections = [
   { path: '', label: copy.overview, icon: LayoutGrid },
   { path: 'handleiding', label: copy.guide, icon: BookOpenCheck },
-  { path: 'personen', label: nl.persons, icon: Users },
+  { path: 'personen', label: t.common.persons, icon: Users },
   { path: 'inlezen', label: copy.importFile, icon: Upload },
   { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench },
-  { path: 'verhalen', label: nl.stories, icon: BookOpen },
+  { path: 'verhalen', label: t.common.stories, icon: BookOpen },
   { path: 'media', label: t.admin.nav.media, icon: Images },
   { path: 'bronnen', label: copy.sources, icon: FileText },
   { path: 'website', label: copy.website, icon: Globe2 },
@@ -98,7 +98,7 @@ const sections = [
   { path: 'publiceren', label: copy.publish, icon: Send },
 ]
 const headings: Record<string, string> = {
-  personen: nl.tree,
+  personen: t.common.tree,
   verhalen: copy.content,
   website: copy.websiteAndAdmin,
 }
@@ -163,7 +163,11 @@ function AdminNavigation({
         </button>
         <span>{current}</span>
       </div>
-      <nav id={navigationId} aria-label={nl.admin} className={expanded ? 'ad-nav ad-nav-open' : 'ad-nav'}>
+      <nav
+        id={navigationId}
+        aria-label={t.common.admin}
+        className={expanded ? 'ad-nav ad-nav-open' : 'ad-nav'}
+      >
         {available.map(({ path, label, icon: Icon }) => (
           <Fragment key={path}>
             {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
@@ -247,14 +251,12 @@ export default function Admin({
       <div className="admin">
         <AdminHead signOut={signOut} leaving={leaving} />
         {error ? (
-          <div role="alert">
-            <p>{error.message}</p>
+          <div>
             {error.code === 'session-expired' ? (
-              <a className="btn" href="/beheer" target="_blank" rel="noopener">
-                {adminText.signIn}
-                <span className="sr-only"> {t.common.newTab}</span>
-              </a>
-            ) : null}
+              <SessionExpiredAlert message={error.message} />
+            ) : (
+              <p role="alert">{error.message}</p>
+            )}
             <button type="button" className="btn" disabled={busy} onClick={() => void inspectLatest()}>
               {adminText.retry}
             </button>
@@ -310,13 +312,11 @@ export default function Admin({
         />
         <div className="ad-main">
           {error && (
-            <div role="alert">
-              <p>{error.message}</p>
-              {error.code === 'session-expired' && (
-                <a className="btn" href="/beheer" target="_blank" rel="noopener">
-                  {adminText.signIn}
-                  <span className="sr-only"> {t.common.newTab}</span>
-                </a>
+            <div>
+              {error.code === 'session-expired' ? (
+                <SessionExpiredAlert message={error.message} />
+              ) : (
+                <p role="alert">{error.message}</p>
               )}
               {error.code === 'conflict' && (
                 <div>
@@ -390,7 +390,7 @@ export default function Admin({
                     />
                   </EditorSection>
                 ) : (
-                  <p role="alert">{nl.missing}</p>
+                  <p role="alert">{t.common.missing}</p>
                 )
               }
             />
@@ -455,7 +455,7 @@ export default function Admin({
             <Route
               path="meldingen"
               element={
-                administrator ? <Inbox people={state.draft.people} /> : <p role="alert">{nl.missing}</p>
+                administrator ? <Inbox people={state.draft.people} /> : <p role="alert">{t.common.missing}</p>
               }
             />
             <Route

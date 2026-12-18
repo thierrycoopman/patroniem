@@ -3,10 +3,8 @@ import { lazy, Suspense } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, BookOpen, CalendarDays, GitFork, MapPin, Route, Users } from 'lucide-react'
 import { Suggestion } from '../Corrections'
-import { discovery, family } from '../locales/nl/visitor'
 import type { Tree } from '../model'
-import { nl } from '../nl'
-import { familyTree, kinship, profile } from '../ui/familyPaths'
+import { branchLabel, branchUrl, familyTree, kinship, profile } from '../ui/familyPaths'
 import { usePreviewHref } from '../ui/preview'
 import { Missing } from '../ui/Missing'
 import { usePageTitle } from '../ui/PageTitle'
@@ -44,11 +42,11 @@ export default function Family({
   const subpage = splat.replace(/\/+$/, '')
   const section = treeRoute ? 'tree' : kinshipRoute ? 'kinship' : subpage
   const bySection = {
-    '': family.household,
-    levensloop: family.timeline,
-    tree: nl.tree,
-    kinship: family.kinship,
-    bronnen: discovery.sources,
+    '': t.family.tabs.household,
+    levensloop: t.family.tabs.timeline,
+    tree: t.common.tree,
+    kinship: t.family.tabs.kinship,
+    bronnen: t.common.sources,
   }
   const activeSection = sourceRoute
     ? undefined
@@ -92,11 +90,11 @@ export default function Family({
   if (!person || !activeSection) return <Missing site={tree.site.title} embedded={embedded} />
   const root = profile(person)
   const sections = [
-    { id: '', path: root, label: family.household, icon: Users },
-    { id: 'levensloop', path: root + '/levensloop', label: family.timeline, icon: CalendarDays },
-    { id: 'tree', path: familyTree(person), label: nl.tree, icon: GitFork },
-    { id: 'kinship', path: kinship(person), label: family.kinship, icon: Route },
-    { id: 'bronnen', path: root + '/bronnen', label: discovery.sources, icon: BookOpen },
+    { id: '', path: root, label: t.family.tabs.household, icon: Users },
+    { id: 'levensloop', path: root + '/levensloop', label: t.family.tabs.timeline, icon: CalendarDays },
+    { id: 'tree', path: familyTree(person), label: t.common.tree, icon: GitFork },
+    { id: 'kinship', path: kinship(person), label: t.family.tabs.kinship, icon: Route },
+    { id: 'bronnen', path: root + '/bronnen', label: t.common.sources, icon: BookOpen },
   ]
   const back = from ? (treeRoute ? familyTree(from) : profile(from)) : '/zoeken'
   const Heading = embedded ? 'h2' : 'h1'
@@ -132,15 +130,13 @@ export default function Family({
               .map((branch) => (
                 <span key={branch.id}>
                   <GitFork size={18} aria-hidden />
-                  <Link to={href('/takken/' + encodeURIComponent(branch.id))}>
-                    {[branch.title, branch.place].filter(Boolean).join(' · ')}
-                  </Link>
+                  <Link to={href(branchUrl(branch.id))}>{branchLabel(branch)}</Link>
                 </span>
               ))}
           </div>
         </div>
       </header>
-      <nav className="pf-tabs pf-screen" aria-label={family.tabs}>
+      <nav className="pf-tabs pf-screen" aria-label={t.family.tabs.label}>
         {sections.map(({ id, path, label, icon: Icon }) => (
           <Link
             key={path}
@@ -151,7 +147,7 @@ export default function Family({
           </Link>
         ))}
       </nav>
-      <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+      <Suspense fallback={<p role="status">{t.common.waiting}</p>}>
         {section === '' && <Household person={person} graph={graph} tree={tree} embedded={embedded} />}
         {section === 'levensloop' && (
           <Timeline

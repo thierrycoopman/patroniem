@@ -1,4 +1,4 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import { CapacityError, collect } from './streams.ts'
 
 export const privateHeaders = {
@@ -63,6 +63,38 @@ export async function readObject(request: Request, limit: number): Promise<Recor
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new RequestError(400, serverText.invalidData)
   return value as Record<string, unknown>
+}
+
+export function checkOrigin(request: Request, expectedOrigin: string) {
+  return (
+    request.method === 'GET' ||
+    request.method === 'HEAD' ||
+    request.headers.get('Origin') === expectedOrigin
+  )
+}
+
+export async function stripHeadBody(
+  request: Request,
+  response: Response,
+  headers: HeadersInit = response.headers,
+) {
+  if (request.method !== 'HEAD' || !response.body) return response
+  await response.body.cancel()
+  return new Response(null, { status: response.status, headers })
+}
+
+export function sessionPayload(
+  actor: { role: string } | undefined,
+  options: { local: boolean; archive?: boolean; magic?: boolean; inviteOnly?: boolean },
+) {
+  return {
+    authenticated: !!actor,
+    local: options.local,
+    archive: actor?.role === 'admin' && !!options.archive,
+    role: actor?.role,
+    ...(options.magic !== undefined ? { magic: options.magic } : {}),
+    ...(options.inviteOnly !== undefined ? { inviteOnly: options.inviteOnly } : {}),
+  }
 }
 
 export function audit(event: 'archive-export-start' | 'archive-export-complete' | 'correction-delete') {

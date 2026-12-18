@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { mediaText as text } from '../locales/nl/admin'
 import { safeImageUrl } from '../shared/urls'
-import { imageTypes, resizedImage, upload } from './media'
+import { imageTypes } from './media'
+import { singleImageLimit, uploadResizedImage } from './imageUpload'
 
 export function Picture({
   value,
@@ -19,7 +20,7 @@ export function Picture({
   const image = safeImageUrl(value)
   async function select(file: File) {
     if (running.current || loading) return
-    if (file.size > 12 * 1024 * 1024 || !imageTypes.includes(file.type)) {
+    if (file.size > singleImageLimit || !imageTypes.includes(file.type)) {
       setMessage(text.imageLimit)
       return
     }
@@ -27,13 +28,7 @@ export function Picture({
     setLoading(true)
     setMessage('')
     try {
-      let view: Blob
-      try {
-        view = await resizedImage(file, 1400)
-      } catch {
-        throw Error(text.decodeFailed)
-      }
-      change('/api/media/' + (await upload(view)))
+      change('/api/media/' + (await uploadResizedImage(file, 1400, { maxBytes: singleImageLimit })))
     } catch (error) {
       setMessage(error instanceof Error ? error.message : text.uploadFailed)
     } finally {

@@ -1,13 +1,14 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { searchText, type Graph } from '../family/graph'
-import { discovery } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Person, Tree } from '../model'
-import { nl } from '../nl'
 import { formatNumber } from '../shared/format'
 import { Missing } from '../ui/Missing'
 import { PageHead } from '../ui/PageHead'
 import { usePageTitle } from '../ui/PageTitle'
+import { Pagination } from '../ui/Pagination'
+import { placeUrl, surnameUrl } from '../ui/familyPaths'
 import { usePreviewHref } from '../ui/preview'
 import { SearchForm } from './SearchForm'
 import { Results } from './Results'
@@ -31,8 +32,8 @@ function parsePeriod(query: string) {
           ? String(start)
           : Math.min(start, end) + '–' + Math.max(start, end)
         : start !== undefined
-          ? discovery.bornFrom(start)
-          : discovery.bornUntil(end!)
+          ? t.site.results.bornFrom(start)
+          : t.site.results.bornUntil(end!)
     return {
       start: start !== undefined && end !== undefined ? Math.min(start, end) : start,
       end: start !== undefined && end !== undefined ? Math.max(start, end) : end,
@@ -95,22 +96,25 @@ export function Search({ tree, workspace, embedded = false }: DirectoryProps) {
   if (period?.query) clearPeriod.set('q', period.query)
   else clearPeriod.delete('q')
   clearPeriod.delete('pagina')
-  usePageTitle(discovery.searchPeople, tree.site.title, !embedded)
+  usePageTitle(t.common.findPeople, tree.site.title, !embedded)
 
   return (
     <section className="directory">
-      <PageHead title={discovery.searchPeople} level={embedded ? 2 : 1} />
+      <PageHead title={t.common.findPeople} level={embedded ? 2 : 1} />
       <SearchForm advanced />
       {period && (
         <p className="period">
-          {discovery.lived(
+          {t.site.results.lived(
             period.start !== undefined && period.end !== undefined
               ? period.display
               : period.start !== undefined
                 ? period.start + '–…'
                 : '…–' + period.end,
           )}{' '}
-          · <Link to={{ pathname: '/zoeken', search: clearPeriod.toString() }}>{discovery.clearPeriod}</Link>
+          ·{' '}
+          <Link to={{ pathname: '/zoeken', search: clearPeriod.toString() }}>
+            {t.site.results.clearPeriod}
+          </Link>
         </p>
       )}
       <Results
@@ -128,12 +132,12 @@ const indexPageSize = 100
 const groupFrom = 24
 
 function IndexListing({
-  base,
+  place,
   title,
   groups,
   level,
 }: {
-  base: string
+  place: boolean
   title: string
   groups: Map<string, Person[]>
   level: 2 | 3
@@ -147,8 +151,8 @@ function IndexListing({
       [...groups]
         .map(([key, people]) => ({
           key,
-          label: key || discovery.unknown,
-          normalized: searchText(key || discovery.unknown),
+          label: key || t.site.index.unknownName,
+          normalized: searchText(key || t.site.index.unknownName),
           count: people.length,
         }))
         .sort((a, b) => a.label.localeCompare(b.label, 'nl')),
@@ -179,8 +183,8 @@ function IndexListing({
     <>
       <input
         className="indexfilter"
-        aria-label={discovery.filter(title)}
-        placeholder={discovery.filterPlaceholder(title)}
+        aria-label={t.site.index.filter(title)}
+        placeholder={t.site.index.filterPlaceholder(title)}
         value={filter}
         onChange={(event) => {
           setFilter(event.target.value)
@@ -192,7 +196,7 @@ function IndexListing({
           {letters.length > 1 && <Letter>{letter}</Letter>}
           <div className="nameindex">
             {entries.map(({ key, label, count }) => (
-              <Link key={key || '__unknown__'} to={href(base + encodeURIComponent(key || '__onbekend__'))}>
+              <Link key={key || '__unknown__'} to={href(place ? placeUrl(key || '__onbekend__') : surnameUrl(key))}>
                 {label}
                 <span>{formatNumber(count)}</span>
               </Link>
@@ -200,28 +204,8 @@ function IndexListing({
           </div>
         </section>
       ))}
-      {!matches.length && <p>{discovery.noResults}</p>}
-      {pageCount > 1 && (
-        <div className="paging">
-          <button
-            type="button"
-            className="btn"
-            disabled={page === 1}
-            onClick={() => setSelectedPage(page - 1)}
-          >
-            {discovery.previous}
-          </button>
-          {discovery.page(page, pageCount)}
-          <button
-            type="button"
-            className="btn"
-            disabled={page === pageCount}
-            onClick={() => setSelectedPage(page + 1)}
-          >
-            {discovery.next}
-          </button>
-        </div>
-      )}
+      {!matches.length && <p>{t.site.index.none}</p>}
+      <Pagination page={page} pageCount={pageCount} onPage={setSelectedPage} />
     </>
   )
 }
@@ -244,8 +228,8 @@ export function IndexView({ tree, workspace, embedded = false }: DirectoryProps)
     }
     return index
   }, [graph, place])
-  const title = place ? nl.places : nl.people
-  const label = groupKey === '' ? discovery.unknown : groupKey
+  const title = place ? t.common.places : t.common.people
+  const label = groupKey === '' ? t.site.index.unknownName : groupKey
   const missing = name !== undefined && !groups.has(groupKey!)
   usePageTitle(label || title, tree.site.title, !embedded && !missing)
   if (missing) return <Missing site={tree.site.title} embedded={embedded} />
@@ -267,7 +251,7 @@ export function IndexView({ tree, workspace, embedded = false }: DirectoryProps)
       ) : (
         <IndexListing
           key={title}
-          base={place ? '/plaats/' : '/familienaam/'}
+          place={place}
           title={title}
           groups={groups}
           level={embedded ? 3 : 2}

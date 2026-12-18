@@ -1,3 +1,5 @@
+import { formatNumber } from '../../shared/format.ts'
+
 export const discoveries = {
   time: 'Wie leefde toen?',
   timeHint: 'Kies een gebeurtenis of verschuif het jaar.',
@@ -14,7 +16,7 @@ export const discoveries = {
   yearSummary: (year: number, count: number) =>
     count === 1
       ? 'In ' + year + ' leefde één persoon uit dit overzicht.'
-      : 'In ' + year + ' leefden ' + count + ' personen uit dit overzicht.',
+      : 'In ' + year + ' leefden ' + formatNumber(count) + ' personen uit dit overzicht.',
   roleHint:
     'De bron noemt de personen met een vetgedrukte rol. Wie toen leefde, was er niet noodzakelijk bij.',
   named: 'Vermeld',

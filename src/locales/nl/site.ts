@@ -1,10 +1,12 @@
 // Visitor site: header, home, search, indexes, reading pages, corrections, reading preferences.
+import { formatNumber, plural } from '../../shared/format.ts'
+
 // Counts read naturally for one as well as for many: '1 persoon', '2 personen'.
-const some = (n: number, one: string, many: string) =>
-  n.toLocaleString('nl-BE') + ' ' + (n === 1 ? one : many)
+const some = (n: number, one: string, many: string) => formatNumber(n) + ' ' + plural(n, one, many)
 
 export const site = {
   shell: {
+    siteName: 'Patroniem',
     defaultTitle: 'Familiegeschiedenis',
     documentTitle: (title: string) => title + ' · Patroniem',
     skipToContent: 'Naar de inhoud',
@@ -16,6 +18,10 @@ export const site = {
     madeWith: (title: string) => title + ' · Gemaakt met Patroniem',
     madeWithPatroniem: 'Gemaakt met Patroniem',
     footerNavigation: 'Over deze website',
+    retry: 'Opnieuw proberen',
+    unexpectedError: 'Deze pagina kan niet worden weergegeven.',
+    loadError: 'De familiegegevens konden niet worden geladen.',
+    previewError: 'Het voorbeeld van het concept kon niet worden geladen.',
   },
   // The door to the administration, shown before an administrator is signed in.
   access: {
@@ -88,15 +94,20 @@ export const site = {
     viewTreeOf: (name: string) => 'Stamboom van ' + name + ' bekijken',
   },
   results: {
-    none: 'Niemand gevonden',
+    none: 'Geen personen gevonden.',
     noneTips: [
       'Zoek alleen op de familienaam, of probeer een andere schrijfwijze, zoals De Wilde of Dewilde.',
       'Laat het jaartal of de plaats weg en zoek opnieuw.',
       'Levende personen staan niet op deze website.',
     ],
+    clearFilters: 'Wis alle filters',
     searchAgain: 'Opnieuw zoeken',
-    people: (n: number) => n.toLocaleString('nl-BE') + (n === 1 ? ' persoon' : ' personen'),
-    compareHint: 'Twijfelt u tussen twee naamgenoten? Vink bij allebei ‘Vergelijk’ aan.',
+    people: (n: number) => some(n, 'persoon', 'personen'),
+    compareHint: 'Vink twee personen aan om ze naast elkaar te zien.',
+    nameColumn: 'Naam',
+    placeColumn: 'Geboorteplaats',
+    relationColumn: 'Partner of beroep',
+    remove: 'Verwijderen',
     born: (details: string) => 'Geboren: ' + details,
     died: (details: string) => 'Overleden: ' + details,
     parents: (names: string) => 'Ouders: ' + names,
@@ -107,7 +118,12 @@ export const site = {
     compareWith: (name: string) => 'Vergelijk ' + name,
     previous: 'Vorige',
     next: 'Volgende',
-    pageOf: (page: number, pages: number) => 'Pagina ' + page + ' van ' + pages,
+    pageOf: (page: number, pages: number) =>
+      'Pagina ' + formatNumber(page) + ' van ' + formatNumber(pages),
+    lived: (period: string) => 'Leefde in ' + period,
+    bornFrom: (year: number) => 'Vanaf ' + year,
+    bornUntil: (year: number) => 'Tot en met ' + year,
+    clearPeriod: 'Periode wissen',
     // {period} is the year or range the visitor typed, {link} is withoutYear.
     periodOnly: 'Alleen personen die leefden in {period} · {link}',
     withoutYear: 'Zonder jaartal zoeken',
@@ -120,37 +136,40 @@ export const site = {
       'Alle plaatsen waar iemand uit de stamboom geboren is, gewoond heeft of overleden is. Het getal toont hoeveel personen er voorkomen.',
     namesIntro:
       'Alle familienamen in de stamboom, van A tot Z. Het getal toont hoeveel personen die naam dragen.',
-    filter: (title: string) => 'Zoek in ' + title.toLowerCase(),
-    none: 'Niets gevonden. Probeer een andere schrijfwijze.',
+    filter: (title: string) => 'Filter ' + title,
+    filterPlaceholder: (title: string) => 'Zoek in ' + title.toLocaleLowerCase('nl'),
+    none: 'Geen resultaten gevonden.',
   },
   collections: {
     intro:
       'De akten, foto’s en andere documenten waarop deze familiegeschiedenis steunt. Open een document om het te bekijken en te zien wie erin voorkomt.',
-    none: 'Hier zijn nog geen documenten of foto’s gepubliceerd.',
+    none: 'Er zijn nog geen bronnen beschikbaar in deze verzameling.',
   },
   branches: {
     discover: 'Ontdek uw familietak',
-    all: (n: number) => 'Alle takken (' + n + ')',
-    intro:
-      'Een familietak is een deel van de familie, vaak uit één dorp of van één stamvader of stammoeder. Zoek op een naam, plaats of tak. Eén persoon kan bij meer dan één tak horen.',
+    all: (n: number) => 'Alle takken (' + formatNumber(n) + ')',
+    intro: 'Zoek op een naam, plaats of tak. Een persoon kan bij meer dan één tak horen.',
     filterLabel: 'Zoek een familietak',
     filterPlaceholder: 'Naam, plaats of tak',
-    seeMembers: 'Bekijk wie erbij hoort',
-    none: 'Geen familietak gevonden. Probeer een andere naam of plaats.',
-    backToAll: '← Alle familietakken',
+    seeMembers: 'Bekijk de leden',
+    none: 'Geen familietakken gevonden.',
+    backToAll: 'Alle familietakken',
     memberFilterLabel: 'Zoek in deze tak',
     memberFilterPlaceholder: 'Naam of plaats in deze tak',
   },
   statistics: {
-    intro:
-      'Deze cijfers tellen alleen wie op de website zichtbaar is. Levende personen tellen niet mee. Wie bij twee takken hoort, telt in beide mee.',
-    birthsPerCentury: 'Geboortes per eeuw',
+    intro: 'Alleen de zichtbare personen tellen mee. De aantallen per tak kunnen overlappen.',
+    birthsPerCentury: 'Geboortejaar per eeuw',
     bornBetween: (count: number, from: number, to: number) =>
       some(count, 'persoon', 'personen') + ' geboren tussen ' + from + ' en ' + to,
   },
   // Content blocks as visitors see them.
   content: {
-    latestStories: 'Nieuwste verhalen',
+    figures: 'De familie in cijfers',
+    inStory: 'In dit verhaal',
+    latestStories: 'Recente verhalen',
+    partners: 'Partners',
+    locationCount: (n: number) => some(n, 'plaats', 'plaatsen'),
     statisticsTitle: 'De stamboom in cijfers',
     statisticsDetail: (people: number, places: number) =>
       some(people, 'persoon', 'personen') + ' · ' + some(places, 'plaats', 'plaatsen'),
@@ -161,6 +180,7 @@ export const site = {
     summary: 'Klopt er iets niet? Meld een fout of vraag een verwijdering aan',
     sent: 'Dank u. De beheerder heeft uw melding ontvangen en kijkt ze na. De website verandert pas nadat de beheerder de gegevens heeft gecontroleerd.',
     notSent: 'Uw melding is niet verstuurd. Probeer het over enkele minuten opnieuw.',
+    invalid: 'Omschrijf de melding in 5 tot 1.500 tekens.',
     privacy:
       'Alleen de beheerder leest uw melding. Ze verschijnt niet op de website. Wilt u een antwoord? Schrijf er dan bij hoe de beheerder u kan bereiken.',
     kind: 'Wat wilt u vragen?',
@@ -174,15 +194,16 @@ export const site = {
     inbox: {
       loadFailed:
         'De meldingen kunnen nu niet worden opgehaald. Vernieuw de pagina om het opnieuw te proberen.',
+      removeError: 'De melding kon niet worden verwijderd.',
       title: 'Meldingen van bezoekers',
       intro:
         'Bezoekers kunnen op elke persoonspagina een fout melden of een verwijdering vragen. Een melding verandert nooit vanzelf iets: u beslist wat u ermee doet.',
-      empty: 'Er zijn geen meldingen die op u wachten.',
+      empty: 'Er zijn geen openstaande meldingen.',
       heading: (removal: boolean, date: string) =>
         (removal ? 'Vraag om verwijdering' : 'Voorstel tot verbetering') + ' · ' + date,
       openPerson: (name: string) => 'Fiche van ' + name + ' openen',
-      confirmDone: 'Is deze melding afgehandeld? Ze verdwijnt dan uit de lijst.',
-      done: 'Afgehandeld, uit de lijst halen',
+      confirmDone: 'Deze afgehandelde melding verwijderen?',
+      done: 'Afgehandeld en verwijderen',
     },
   },
 }

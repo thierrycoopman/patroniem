@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowDown } from 'lucide-react'
-import { discoveries as copy } from '../locales/nl/discoveries'
-import { charts } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
+const copy = t.discoveries
 import type { Person, Source } from '../model'
 import { Portrait } from '../ui/Portrait'
 import { safeImageUrl } from '../shared/urls'
-import { kinship, profile } from '../ui/familyPaths'
+import { kinship, profile, sourceUrl } from '../ui/familyPaths'
 import { participants, relatedSources } from './discoveries'
-import { fullName, lifespan, relation, type Graph } from './graph'
+import { fullName, lifespan, type Graph } from './graph'
+import { KinshipPath } from './KinshipPath'
 import './discoveries.css'
 
 type Props = { graph: Graph; source: Source; focus?: Person; showPortraits?: boolean }
@@ -58,7 +58,7 @@ function Comparison({
           {image && <img src={image} alt="" loading="lazy" />}
           <div>
             <p>{recordLabel(source)}</p>
-            <Link to={'/bron/' + encodeURIComponent(other.id) + '?van=' + encodeURIComponent(shared[0].id)}>
+            <Link to={sourceUrl(other.id, shared[0].id)}>
               {recordLabel(other)}
             </Link>
           </div>
@@ -142,19 +142,13 @@ function Connection({ graph, people, focus }: { graph: Graph; people: Person[]; 
       {open && (
         <div aria-live="polite">
           <p>{path.length ? copy.pathHint : copy.noPath}</p>
-          <ol className="pf-route" aria-label={copy.connections}>
-            {path.map((member, index) => (
-              <li key={member.id}>
-                {index > 0 && (
-                  <span>
-                    <ArrowDown size={18} aria-hidden />
-                    {charts.memberRelation(relation(path[index - 1], member), fullName(path[index - 1]))}
-                  </span>
-                )}
-                <Link to={profile(member)}>{fullName(member)}</Link>
-              </li>
-            ))}
-          </ol>
+          <KinshipPath
+            path={path}
+            className="pf-route"
+            ariaLabel={copy.connections}
+            showArrow
+            renderMember={(member) => <Link to={profile(member)}>{fullName(member)}</Link>}
+          />
           <Link to={kinship(start) + '?met=' + encodeURIComponent(end.id)}>{copy.openPath}</Link>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Crosshair, GitFork, List, Maximize, Minus, Plus } from 'lucide-react'
-import { charts, family } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Person, Site } from '../model'
 import { formatNumber } from '../shared/format'
 import { familyTree, profile } from '../ui/familyPaths'
@@ -10,7 +10,6 @@ import { branchLayout, type Branch } from './branchLayout'
 import { fullName, lifespan, relation, type Graph } from './graph'
 import { Pedigree } from './Pedigree'
 import './family.css'
-import * as t from '../locales/index.ts'
 
 export { Kinship } from './Kinship'
 
@@ -70,7 +69,7 @@ export function BranchExplorer({
     [person, graph, descendants, settings.initialGenerations, expanded, limits],
   )
   const isDiagram = !isList && !pedigree
-  const relatives = descendants ? charts.children : charts.parents
+  const relatives = descendants ? t.family.household.children : t.family.household.parents
   const Heading = embedded ? 'h3' : 'h2'
 
   useLayoutEffect(() => {
@@ -191,7 +190,7 @@ export function BranchExplorer({
       >
         {node.parent && (
           <span className="pf-path">
-            {charts.memberRelation(
+            {t.family.relationOf(
               relation(node.parent.person, member),
               node.parent.person.first || fullName(node.parent.person),
             )}
@@ -206,7 +205,7 @@ export function BranchExplorer({
         </Link>
         {node.repeated && (
           <a className="pf-repeat" href={'#' + scope + '-' + node.repeated}>
-            {charts.repeated}
+            {t.family.tree.alsoInBranch}
           </a>
         )}
         {(!node.repeated && node.relativeCount > 0) || node.parent ? (
@@ -220,7 +219,7 @@ export function BranchExplorer({
                   keepAnchored(node.key)
                   setExpanded((previous) => ({ ...previous, [node.key]: !node.open }))
                 }}
-                aria-label={charts.toggle(node.open, relatives, name)}
+                aria-label={t.family.tree.toggleLabel(node.open, relatives, name)}
               >
                 {node.open ? <Minus size={16} /> : <Plus size={16} />}
                 {relatives}
@@ -230,10 +229,10 @@ export function BranchExplorer({
               <Link
                 className="link"
                 to={familyTree(member) + '?' + recenterParams}
-                aria-label={charts.recenterLabel(name)}
+                aria-label={t.family.tree.recenterLabel(name)}
               >
                 <Crosshair size={17} />
-                {charts.recenter}
+                {t.family.tree.recenter}
               </Link>
             )}
           </div>
@@ -256,12 +255,9 @@ export function BranchExplorer({
     )
   }
 
-  const titles = [
-    charts.start,
-    relatives,
-    descendants ? charts.grandchildren : charts.grandparents,
-    descendants ? charts.greatGrandchildren : charts.greatGrandparents,
-  ]
+  const titles = descendants
+    ? t.family.tree.descendantGenerations
+    : t.family.tree.ancestorGenerations
   return (
     <section className="pf-explorer">
       <div className="pf-toolbar pf-screen">
@@ -291,7 +287,7 @@ export function BranchExplorer({
                   type="button"
                   className="link"
                   onClick={() => changeZoom(Math.max(0.35, zoom - 0.1))}
-                  aria-label={charts.zoomOut}
+                  aria-label={t.family.tree.zoomOut}
                 >
                   <Minus size={18} />
                 </button>
@@ -299,7 +295,7 @@ export function BranchExplorer({
                   type="button"
                   className="link"
                   onClick={() => changeZoom(1)}
-                  aria-label={zoomPercent + ' · ' + charts.resetZoom}
+                  aria-label={t.family.tree.resetZoom(zoomPercent)}
                 >
                   {zoomPercent}
                 </button>
@@ -307,7 +303,7 @@ export function BranchExplorer({
                   type="button"
                   className="link"
                   onClick={() => changeZoom(Math.min(2, zoom + 0.1))}
-                  aria-label={charts.zoomIn}
+                  aria-label={t.family.tree.zoomIn}
                 >
                   <Plus size={18} />
                 </button>
@@ -350,7 +346,7 @@ export function BranchExplorer({
         />
       ) : (
         <>
-          {!layout.root.relativeCount && <p>{charts.noRelatives(relatives, fullName(person))}</p>}
+          {!layout.root.relativeCount && <p>{t.family.tree.noRelatives(relatives, fullName(person))}</p>}
           {isDiagram && (
             <div className="pf-canvas pf-screen">
               <div
@@ -374,7 +370,7 @@ export function BranchExplorer({
           <div className={isList ? '' : 'pf-print-only'}>
             {layout.generations.map((generation, index) => (
               <section key={index} className="pf-generation">
-                <Heading>{titles[index] ?? charts.generation(index + 1)}</Heading>
+                <Heading>{titles[index] ?? t.family.tree.generation(index + 1)}</Heading>
                 <div>
                   {generation.map((node) => (
                     <div key={node.key}>
@@ -394,12 +390,12 @@ export function BranchExplorer({
                           <small>
                             {[
                               node.parent &&
-                                charts.memberRelation(
+                                t.family.relationOf(
                                   relation(node.parent.person, node.person),
                                   fullName(node.parent.person),
                                 ),
                               graph.sourcesOf(node.person).length > 0 &&
-                                family.sourceCount(graph.sourcesOf(node.person).length),
+                                t.family.sources.count(graph.sourcesOf(node.person).length),
                             ]
                               .filter(Boolean)
                               .join(' · ')}

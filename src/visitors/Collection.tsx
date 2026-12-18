@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { effectiveCollectionId } from '../shared/collections'
 import { safeImageUrl } from '../shared/urls'
+import { sourceUrl } from '../ui/familyPaths'
 import { usePreviewHref } from '../ui/preview'
 import type { Tree } from '../model'
 import { useVisitorGraph } from './graph'
@@ -21,7 +22,7 @@ export function Collection({ tree, id, titled = true }: { tree: Tree; id: string
           const image = group.layout === 'gallery' ? safeImageUrl(source.image) : undefined
           const detail = [source.date, source.place].filter(Boolean).join(' · ')
           return (
-            <Link key={source.id} to={href('/bron/' + encodeURIComponent(source.id))}>
+            <Link key={source.id} to={href(sourceUrl(source.id))}>
               {image && <img src={image} alt="" loading="lazy" />}
               <strong>{source.title}</strong>
               {detail && <small>{detail}</small>}

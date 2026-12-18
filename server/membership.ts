@@ -1,5 +1,5 @@
 import type { Actor } from './api.ts'
-import { errorResponse, privateHeaders, readObject } from './http.ts'
+import { checkOrigin, errorResponse, privateHeaders, readObject, stripHeadBody } from './http.ts'
 import type { Sql } from './sql.ts'
 import { auth, normalizeEmail, type AuthDB } from './auth.ts'
 
@@ -15,9 +15,7 @@ export async function membership(
   if (
     url.origin !== options.origin ||
     !['public', 'invite-only'].includes(options.access) ||
-    (request.method !== 'GET' &&
-      request.method !== 'HEAD' &&
-      request.headers.get('Origin') !== options.origin)
+    !checkOrigin(request, options.origin)
   )
     return fail(403)
   const result = await auth(request, db, options)
@@ -122,11 +120,7 @@ export async function membershipRoute(request: Request, sql: Sql, options: Param
       }
     })
     for (const cookie of result.headers.getSetCookie()) headers.append('Set-Cookie', cookie)
-    if (request.method === 'HEAD') {
-      await result.body?.cancel()
-      return new Response(null, { status: result.status, headers })
-    }
-    return new Response(result.body, { status: result.status, headers })
+    return stripHeadBody(request, result, headers)
   } catch (error) {
     return errorResponse(error)
   }

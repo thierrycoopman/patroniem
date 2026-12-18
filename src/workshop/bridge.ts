@@ -1,5 +1,5 @@
 import type { Person, Source } from '../model.ts'
-import { workshop } from './nl.ts'
+import { workshop } from '../locales/nl/workshop.ts'
 import {
   all,
   content,
@@ -17,13 +17,7 @@ export { restricted } from './codec.ts'
 const events: Record<string, string> = workshop.events
 const words: Record<string, string> = workshop.dateWords
 
-const calendarLabels: Record<string, string> = {
-  GREGORIAN: 'gregoriaans',
-  JULIAN: 'juliaans',
-  FRENCH_R: 'republikeins',
-  'FRENCH R': 'republikeins',
-  HEBREW: 'hebreeuws',
-}
+const calendarLabels: Record<string, string> = workshop.calendarLabels
 
 export function formatDate(date: string) {
   let notes = 0
@@ -121,7 +115,7 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
     if (record.tag !== 'SOUR' || restricted(record) || withheld.has(record.id)) continue
     references.set(nodeKey(record), {
       id: nodeDisplayId(record),
-      title: get(record, 'TITL') || 'Bron ' + nodeDisplayId(record),
+      title: get(record, 'TITL') || workshop.sourceTitle(nodeDisplayId(record)),
       date: '',
       place: '',
       citation: [get(record, 'AUTH'), get(record, 'PUBL')].filter(Boolean).join(', '),
@@ -150,7 +144,7 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
           title: original?.title ?? (getText(citation) || type),
           date: date(item),
           place,
-          citation: [original?.citation, page, quality && 'Bronkwaliteit ' + quality]
+          citation: [original?.citation, page, quality && workshop.sourceQuality(quality)]
             .filter(Boolean)
             .join(' · '),
           text: [original?.text, detail].filter(Boolean).join('\n'),

@@ -1,11 +1,10 @@
 import { Link } from 'react-router'
 import { ArrowRight, BookOpen, ChevronRight } from 'lucide-react'
-import { discovery, family } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Person, Tree } from '../model'
-import { nl } from '../nl'
 import { safeImageUrl } from '../shared/urls'
 import { isPublished } from '../shared/visibility'
-import { profile } from '../ui/familyPaths'
+import { profile, storyUrl } from '../ui/familyPaths'
 import { PeopleList, PersonLink, Place } from './common'
 import { SourceLink } from './Evidence'
 import { fullName, type Graph } from './graph'
@@ -26,7 +25,7 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
   return (
     <div className={'pf-household' + (kin || photo ? ' with-rail' : '')}>
       <section className="pf-about">
-        <Heading>{family.about(person.first || fullName(person))}</Heading>
+        <Heading>{t.family.household.about(person.first || fullName(person))}</Heading>
         {person.bio && <p className="pf-bio">{person.bio}</p>}
         {(person.birth ||
           person.birthPlace ||
@@ -37,13 +36,13 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
           <dl className="pf-facts">
             {(person.birth || person.birthPlace) && (
               <>
-                <dt>{family.born}</dt>
+                <dt>{t.family.household.born}</dt>
                 <dd>
                   {person.birth}
                   {person.birthPlace && (
                     <>
                       {' '}
-                      {person.birth && family.atPlace + ' '}
+                      {person.birth && t.family.household.atPlace + ' '}
                       <Place name={person.birthPlace} />
                     </>
                   )}
@@ -52,13 +51,13 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
             )}
             {(person.death || person.deathPlace) && (
               <>
-                <dt>{family.deceased}</dt>
+                <dt>{t.family.household.died}</dt>
                 <dd>
                   {person.death}
                   {person.deathPlace && (
                     <>
                       {' '}
-                      {person.death && family.atPlace + ' '}
+                      {person.death && t.family.household.atPlace + ' '}
                       <Place name={person.deathPlace} />
                     </>
                   )}
@@ -67,13 +66,13 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
             )}
             {person.occupation && (
               <>
-                <dt>{family.occupation}</dt>
+                <dt>{t.family.household.occupation}</dt>
                 <dd>{person.occupation}</dd>
               </>
             )}
             {!!person.aliases?.length && (
               <>
-                <dt>{family.alias}</dt>
+                <dt>{t.family.household.aliases}</dt>
                 <dd>{person.aliases.join(', ')}</dd>
               </>
             )}
@@ -87,9 +86,9 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
           person.deathPlace ||
           person.occupation ||
           person.aliases?.length
-        ) && <p>{family.noFacts}</p>}
+        ) && <p>{t.family.household.nothingKnown}</p>}
         <Link className="link pf-screen" to={profile(person) + '/levensloop'}>
-          {family.fullTimeline} <ArrowRight size={18} aria-hidden />
+          {t.family.household.wholeTimeline} <ArrowRight size={18} aria-hidden />
         </Link>
       </section>
       {(kin || photo) && (
@@ -101,7 +100,7 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
           )}
           {parents.length > 0 && (
             <section>
-              <Heading>{discovery.parents}</Heading>
+              <Heading>{t.family.household.parents}</Heading>
               <PeopleList
                 members={parents}
                 from={person}
@@ -112,7 +111,7 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
           )}
           {siblings.length > 0 && (
             <section>
-              <Heading>{family.siblings}</Heading>
+              <Heading>{t.family.household.siblings}</Heading>
               <PeopleList
                 members={siblings}
                 from={person}
@@ -125,18 +124,22 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
       )}
       {families.map(({ adults, children }) => (
         <section key={JSON.stringify(adults.map((member) => member.id))} className="pf-partnership">
-          <Heading>{adults.length ? family.householdWith(adults.map(fullName)) : discovery.children}</Heading>
+          <Heading>
+            {adults.length
+              ? t.family.household.familyWith(adults.map(fullName))
+              : t.family.household.children}
+          </Heading>
           {adults.map((adult) => (
             <PersonLink
               key={adult.id}
               person={adult}
               from={person}
               showPortrait={tree.site.charts.showPortraits}
-              role={partners.includes(adult) ? discovery.partner : family.coParent}
+              role={partners.includes(adult) ? t.family.relation.partner : t.family.household.otherParent}
             />
           ))}
           {adults.length > 0 && children.length > 0 && (
-            <Subheading className="pf-sub">{discovery.children}</Subheading>
+            <Subheading className="pf-sub">{t.family.household.children}</Subheading>
           )}
           <PeopleList
             members={children}
@@ -148,10 +151,10 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
       ))}
       {!!stories.length && (
         <section>
-          <Heading>{nl.stories}</Heading>
+          <Heading>{t.common.stories}</Heading>
           <div className="rows">
             {stories.map((story) => (
-              <Link key={story.id} to={'/verhaal/' + encodeURIComponent(story.id)} className="person">
+              <Link key={story.id} to={storyUrl(story.id)} className="person">
                 <BookOpen size={22} aria-hidden />
                 <span>
                   <strong>{story.title}</strong>
@@ -164,7 +167,7 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
       )}
       {!!sources.length && (
         <section>
-          <Heading>{discovery.sources}</Heading>
+          <Heading>{t.common.sources}</Heading>
           <div className="rows">
             {sources.map((source) => (
               <SourceLink key={source.id} source={source} person={person} />
@@ -181,8 +184,8 @@ export function Sources({ person, graph, embedded }: Omit<HouseholdProps, 'tree'
   const Heading = embedded ? 'h3' : 'h2'
   return (
     <section className="pf-sources">
-      <Heading>{discovery.sources}</Heading>
-      {!sources.length && <p>{family.noSources}</p>}
+      <Heading>{t.common.sources}</Heading>
+      {!sources.length && <p>{t.family.sources.empty}</p>}
       <div className="rows">
         {sources.map((source) => (
           <SourceLink source={source} person={person} key={source.id} />

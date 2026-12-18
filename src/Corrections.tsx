@@ -4,10 +4,6 @@ import type { Person, Correction } from './model'
 import { ApiError, apiRequest } from './adminApi'
 import { ConfirmDialog } from './admin/ConfirmDialog'
 import { fullName } from './family/graph'
-import { visitor } from './locales/nl/visitor'
-import { nl } from './nl'
-
-const labels = visitor.correction
 import * as t from './locales/index.ts'
 
 export function Suggestion({ person }: { person: Person }) {
@@ -29,7 +25,7 @@ export function Suggestion({ person }: { person: Person }) {
             const fields = new FormData(e.currentTarget)
             const text = String(fields.get('text') || '').trim()
             if (text.length < 5 || text.length > 1500) {
-              setMessage(labels.invalid)
+              setMessage(t.site.corrections.invalid)
               return
             }
             submitting.current = true
@@ -41,10 +37,10 @@ export function Suggestion({ person }: { person: Person }) {
                 body: JSON.stringify({ text, kind: fields.get('kind'), personId: person.id }),
               })
               if (response.status === 400) {
-                setMessage(labels.invalid)
+                setMessage(t.site.corrections.invalid)
                 return
               }
-              if (!response.ok) throw new Error(labels.error)
+              if (!response.ok) throw new Error(t.site.corrections.notSent)
               setSent(true)
             } catch {
               setMessage(t.site.corrections.notSent)
@@ -108,7 +104,7 @@ export function Inbox({ people }: { people: Person[] }) {
     } catch (reason) {
       if (!controller.signal.aborted) {
         if (reason instanceof ApiError && reason.code === 'session-expired') setError(reason.message)
-        else setError(id ? labels.removeError : labels.loadError)
+        else setError(id ? t.site.corrections.inbox.removeError : t.site.corrections.inbox.loadFailed)
       }
     } finally {
       if (pending.current === controller) pending.current = null
@@ -143,8 +139,8 @@ export function Inbox({ people }: { people: Person[] }) {
     <>
       <ConfirmDialog
         open={!!confirmRemove}
-        title={labels.confirm}
-        confirmLabel={labels.delete}
+        title={t.site.corrections.inbox.confirmDone}
+        confirmLabel={t.site.corrections.inbox.done}
         onCancel={() => setConfirmRemove(undefined)}
         onConfirm={() => {
           const id = confirmRemove
@@ -155,7 +151,7 @@ export function Inbox({ people }: { people: Person[] }) {
       <h2>{t.site.corrections.inbox.title}</h2>
       <p>{t.site.corrections.inbox.intro}</p>
       {error && <p role="alert">{error}</p>}
-      {!items && !error && <p role="status">{nl.waiting}</p>}
+      {!items && !error && <p role="status">{t.common.waiting}</p>}
       {!items && error && (
         <button
           type="button"
@@ -165,10 +161,10 @@ export function Inbox({ people }: { people: Person[] }) {
             void load()
           }}
         >
-          {visitor.retry}
+          {t.site.shell.retry}
         </button>
       )}
-      {items?.length === 0 && <p>{labels.empty}</p>}
+      {items?.length === 0 && <p>{t.site.corrections.inbox.empty}</p>}
       {items?.map((item) => {
         const person = people.find((p) => p.id === item.personId)
         return (
@@ -192,7 +188,7 @@ export function Inbox({ people }: { people: Person[] }) {
             </p>
             <p>{item.text}</p>
             <button type="button" className="btn" disabled={busy} onClick={() => setConfirmRemove(item.id)}>
-              {labels.delete}
+              {t.site.corrections.inbox.done}
             </button>
           </article>
         )

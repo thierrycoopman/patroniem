@@ -1,4 +1,4 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import type { Actor } from './api.ts'
 import { sha256Hex } from '../src/shared/hash.ts'
 import { maxMediaBytes, mediaExtension, mediaTypes } from '../src/shared/media.ts'
