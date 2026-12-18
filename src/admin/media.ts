@@ -5,13 +5,14 @@ import { isValidMediaKey } from '../shared/urls.ts'
 export { maxMediaBytes as mediaLimit } from '../shared/media.ts'
 export const imageTypes = ['image/jpeg', 'image/png', 'image/webp']
 
-export async function upload(file: Blob) {
+export async function upload(file: Blob, signal?: AbortSignal) {
   try {
-    const response = await fetch('/api/media/', { method: 'POST', body: file, redirect: 'manual' })
+    const response = await fetch('/api/media/', { method: 'POST', body: file, redirect: 'manual', signal })
     const { id } = await apiResponse<{ id: unknown }>(response)
     if (isValidMediaKey(id)) return id
   } catch (error) {
-    if (error instanceof ApiError) throw error
+    if (error instanceof ApiError || (error instanceof DOMException && error.name === 'AbortError'))
+      throw error
   }
   throw Error(mediaText.uploadFailed)
 }

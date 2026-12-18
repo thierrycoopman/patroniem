@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ArrowRight, FileText } from 'lucide-react'
-import { family } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Person } from '../model'
 import { profile } from '../ui/familyPaths'
 import { FamilyTime } from './FamilyTime'
@@ -9,7 +9,17 @@ import { Place } from './common'
 import { Evidence, sourcePath } from './Evidence'
 import { timelineOrder, type Graph } from './graph'
 
-export function Timeline({ person, graph, embedded }: { person: Person; graph: Graph; embedded: boolean }) {
+export function Timeline({
+  person,
+  graph,
+  embedded,
+  showPortraits = true,
+}: {
+  person: Person
+  graph: Graph
+  embedded: boolean
+  showPortraits?: boolean
+}) {
   const [open, setOpen] = useState<number>()
   const { hash } = useLocation()
   const entries = useMemo(() => {
@@ -21,7 +31,7 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
       !visible.some(({ event }) => /^(geboorte|geboren|birt)$/i.test(event.type))
     ) {
       visible.unshift({
-        event: { type: family.birth, date: person.birth, place: person.birthPlace },
+        event: { type: t.family.timeline.birth, date: person.birth, place: person.birthPlace },
         index: -1,
       })
     }
@@ -29,7 +39,10 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
       (person.death || person.deathPlace) &&
       !visible.some(({ event }) => /^(overlijden|overleden|deat)$/i.test(event.type))
     ) {
-      visible.push({ event: { type: family.death, date: person.death, place: person.deathPlace }, index: -2 })
+      visible.push({
+        event: { type: t.family.timeline.death, date: person.death, place: person.deathPlace },
+        index: -2,
+      })
     }
     return visible.sort(timelineOrder)
   }, [person, graph.sources])
@@ -46,10 +59,10 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
   return (
     <div className={'pf-timeline' + (selected ? ' pf-with-source' : '')}>
       <section>
-        <Heading>{family.timeline}</Heading>
-        <FamilyTime key={hash} graph={graph} person={person} />
+        <Heading>{t.family.tabs.timeline}</Heading>
+        <FamilyTime key={person.id} graph={graph} person={person} />
         {!entries.length ? (
-          <p>{family.noEvents}</p>
+          <p>{t.family.timeline.empty}</p>
         ) : (
           <ol>
             {entries.map(({ index, event }) => {
@@ -57,7 +70,7 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
               return (
                 <li key={index} id={'feit-' + index} tabIndex={-1}>
                   <Link className="pf-event-date" to={profile(person) + '/levensloop#feit-' + index}>
-                    {event.date || family.unknownDate}
+                    {event.date || t.family.timeline.dateUnknown}
                   </Link>
                   <EventHeading>{event.type}</EventHeading>
                   {event.place && <Place name={event.place} />}
@@ -71,7 +84,7 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
                         onClick={() => setOpen(open === index ? undefined : index)}
                       >
                         <FileText size={17} />
-                        {open === index ? family.closeSource : source.title}
+                        {open === index ? t.family.timeline.closeDocument : source.title}
                       </button>
                       <Link className="link pf-small" to={sourcePath(source, person, index)}>
                         <FileText size={17} /> {source.title}
@@ -85,16 +98,17 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
         )}
       </section>
       {selected && (
-        <aside className="pf-source-pane pf-wide pf-screen" aria-label={family.selectedSource}>
+        <aside className="pf-source-pane pf-wide pf-screen" aria-label={t.family.timeline.openDocument}>
           <Heading>{selected.title}</Heading>
           <Link className="link" to={sourcePath(selected, person, open)}>
-            {family.openSource} <ArrowRight size={17} />
+            {t.family.timeline.openOnOwnPage} <ArrowRight size={17} />
           </Link>
           <Evidence
             focus={person}
             key={selected.id}
             source={selected}
             graph={graph}
+            showPortraits={showPortraits}
             headingLevel={embedded ? 4 : 3}
           />
         </aside>

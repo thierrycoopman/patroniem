@@ -1,7 +1,7 @@
 import { stringify } from 'yaml'
 import type { Story, Tree } from '../model.ts'
 import { editorText as text } from '../locales/nl/admin.ts'
-import { validateArticleMeta } from '../shared/validate.ts'
+import { type ArticleMeta } from '../shared/validate.ts'
 import { readYaml } from './config.ts'
 
 export function articleFile({
@@ -37,8 +37,7 @@ export function readArticle(raw: string, tree: Tree) {
 }
 
 function article(tree: Tree, frontmatter: string, body: string) {
-  const meta: unknown = readYaml(frontmatter, 'article').toJS()
-  validateArticleMeta(meta)
+  const meta = readYaml(frontmatter, 'article').toJS() as ArticleMeta
   for (const [ids, rows] of [
     [meta.people, tree.people],
     [meta.branches, tree.site.branches ?? []],

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { apiRequest } from '../adminApi'
 import * as t from '../locales/index.ts'
+import { ConfirmDialog } from './ConfirmDialog'
 
 const copy = t.users
 
@@ -14,25 +16,17 @@ type Row = {
   status: User['status'] | 'new' | 'invalid' | 'duplicate' | 'added'
 }
 
-async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/api/users' + path, {
-    cache: 'no-store',
-    signal,
-    ...(body && {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }),
-  })
-  if (!response.ok) throw Error()
-  return response.json()
-}
+const request = <T,>(path: string, body?: object, signal?: AbortSignal) =>
+  apiRequest<T>('/api/users' + path, { payload: body, signal })
 
 export function Users() {
   const [users, setUsers] = useState<User[]>()
   const [text, setText] = useState('')
   const [rows, setRows] = useState<Row[]>([])
   const summary = useRef<HTMLParagraphElement>(null)
+  const running = useRef(false)
+  const controller = useRef<AbortController | null>(null)
+  const [confirmDisable, setConfirmDisable] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [listError, setListError] = useState('')
@@ -51,22 +45,28 @@ export function Users() {
       if (signal?.aborted) return
       setUsers(result.users)
       setListError('')
-    } catch {
+    } catch (reason) {
       if (signal?.aborted) return
       setUsers(undefined)
-      setListError(copy.loadError)
+      setListError(reason instanceof Error && reason.message ? reason.message : copy.loadError)
     }
   }
 
   useEffect(() => {
-    const controller = new AbortController()
+    const start = new AbortController()
+    controller.current = start
     queueMicrotask(() => {
-      if (!controller.signal.aborted) void load(controller.signal)
+      if (!start.signal.aborted) void load(start.signal)
     })
-    return () => controller.abort()
+    return () => {
+      start.abort()
+      controller.current?.abort()
+    }
   }, [])
 
   async function bulk(mode: 'preview' | 'commit') {
+    if (running.current) return
+    running.current = true
     setBusy(true)
     setError('')
     setNotice('')
@@ -82,18 +82,26 @@ export function Users() {
       setRows(result.rows)
       if (mode === 'commit') {
         setText('')
-        await load()
+        await load(controller.current?.signal)
       }
-    } catch {
+    } catch (reason) {
       setRows([])
-      setError(mode === 'preview' ? copy.previewError : copy.commitError)
+      setError(
+        reason instanceof Error && reason.message
+          ? reason.message
+          : mode === 'preview'
+            ? copy.previewError
+            : copy.commitError,
+      )
     } finally {
+      running.current = false
       setBusy(false)
     }
   }
 
   async function disable(email: string) {
-    if (!window.confirm(copy.confirm(email))) return
+    if (running.current) return
+    running.current = true
     setBusy(true)
     setNotice('')
     setListError('')
@@ -101,16 +109,28 @@ export function Users() {
       await request('/disable', { email })
       setNotice(copy.disabled(email))
       setRows([])
-      await load()
-    } catch {
-      setListError(copy.disableError)
+      await load(controller.current?.signal)
+    } catch (reason) {
+      setListError(reason instanceof Error && reason.message ? reason.message : copy.disableError)
     } finally {
+      running.current = false
       setBusy(false)
     }
   }
 
   return (
     <>
+      <ConfirmDialog
+        open={!!confirmDisable}
+        title={confirmDisable ? copy.confirm(confirmDisable) : ''}
+        confirmLabel={copy.disable}
+        onCancel={() => setConfirmDisable(undefined)}
+        onConfirm={() => {
+          const email = confirmDisable
+          setConfirmDisable(undefined)
+          if (email) void disable(email)
+        }}
+      />
       <h2>{copy.title}</h2>
       <h3>{copy.add}</h3>
       <p>{copy.instructions}</p>
@@ -130,7 +150,12 @@ export function Users() {
           }}
         />
       </label>
-      <button className="btn" disabled={busy || !text.trim() || !users} onClick={() => bulk('preview')}>
+      <button
+        type="button"
+        className="btn"
+        disabled={busy || !text.trim() || !users}
+        onClick={() => void bulk('preview')}
+      >
         {copy.preview}
       </button>
       {error && <p role="alert">{error}</p>}
@@ -151,7 +176,7 @@ export function Users() {
             </div>
           ))}
           {count > 0 && (
-            <button className="btn primary" disabled={busy} onClick={() => bulk('commit')}>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => void bulk('commit')}>
               {copy.commit(count)}
             </button>
           )}
@@ -172,10 +197,11 @@ export function Users() {
           </span>
           {user.role === 'reader' && user.status !== 'disabled' && (
             <button
+              type="button"
               className="btn"
               disabled={busy}
               aria-label={copy.disableFor(user.email)}
-              onClick={() => disable(user.email)}
+              onClick={() => setConfirmDisable(user.email)}
             >
               {copy.disable}
             </button>

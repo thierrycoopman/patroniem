@@ -1,20 +1,13 @@
 import * as t from '../locales/index.ts'
 import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Printer } from 'lucide-react'
-import { charts, family } from '../locales/nl/visitor'
 import type { Person } from '../model'
 import { formatNumber } from '../shared/format'
-import { profile } from '../ui/familyPaths'
+import { profile, sourceUrl } from '../ui/familyPaths'
+import { PrintButton } from '../ui/PrintButton'
 import { ancestors, fullName, lifespan, relation, type Ancestor, type Graph } from './graph'
 
-const titles = [
-  charts.start,
-  charts.parents,
-  charts.grandparents,
-  charts.greatGrandparents,
-  charts.secondGreatGrandparents,
-]
+const titles = t.family.pedigree.generations
 const innerRadius = 108
 const band = 128
 
@@ -150,7 +143,12 @@ export function Pedigree({
   return (
     <section className="pf-pedigree">
       <div className="pf-toolbar">
-        <Heading>{charts.title(fan ? charts.pedigreeFan : charts.pedigree, fullName(person))}</Heading>
+        <Heading>
+          {t.family.tree.viewTitle(
+            fan ? t.family.tree.pedigreeFan : t.family.tree.pedigree,
+            fullName(person),
+          )}
+        </Heading>
         <div className="pf-tools pf-screen">
           <label>
             {t.family.pedigree.depth}{' '}
@@ -162,14 +160,14 @@ export function Pedigree({
               ))}
             </select>
           </label>
-          <button type="button" className="link" onClick={() => window.print()}>
-            <Printer size={16} />
-            {fan ? t.family.pedigree.printFan : t.family.pedigree.printChart}
-          </button>
+          <PrintButton
+            label={fan ? t.family.pedigree.printFan : t.family.pedigree.printChart}
+            iconSize={16}
+          />
         </div>
       </div>
-      <p>{charts.numbering}</p>
-      {hasUnnumbered && <p>{charts.unnumbered}</p>}
+      <p>{t.family.pedigree.hint(fullName(person))}</p>
+      {hasUnnumbered && <p>{t.family.pedigree.unnumbered}</p>}
       {fan && <Fan rows={rows} generations={depth} origin={person} />}
       {titles.map((title, index) => {
         const generation = rows.filter((row) => row.generation === index + 1)
@@ -188,33 +186,30 @@ export function Pedigree({
                           {fullName(member)}
                         </Link>
                         {child && (
-                          <small>{charts.memberRelation(relation(child, member), fullName(child))}</small>
+                          <small>{t.family.relationOf(relation(child, member), fullName(child))}</small>
                         )}
-                        {repeated && <a href={'#' + prefix + repeated}>{charts.repeatedNumber(repeated)}</a>}
+                        {repeated && (
+                          <a href={'#' + prefix + repeated}>{t.family.pedigree.samePerson(repeated)}</a>
+                        )}
                       </span>
                       <span>
                         {(member.birth || member.birthPlace) && (
                           <small>
-                            {[family.born, member.birth, member.birthPlace].filter(Boolean).join(' ')}
+                            {[t.family.household.born, member.birth, member.birthPlace]
+                              .filter(Boolean)
+                              .join(' ')}
                           </small>
                         )}
                         {(member.death || member.deathPlace) && (
                           <small>
-                            {[family.deceased, member.death, member.deathPlace].filter(Boolean).join(' ')}
+                            {[t.family.household.died, member.death, member.deathPlace]
+                              .filter(Boolean)
+                              .join(' ')}
                           </small>
                         )}
                         {evidence.map((source) => (
                           <small key={source.id}>
-                            <Link
-                              to={
-                                '/bron/' +
-                                encodeURIComponent(source.id) +
-                                '?van=' +
-                                encodeURIComponent(member.id)
-                              }
-                            >
-                              {source.title}
-                            </Link>
+                            <Link to={sourceUrl(source.id, member.id)}>{source.title}</Link>
                           </small>
                         ))}
                       </span>

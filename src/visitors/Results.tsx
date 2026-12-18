@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { fullName, lifespan } from '../family/graph'
-import { discovery, visitor } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Person } from '../model'
 import { profile } from '../ui/familyPaths'
+import { Pagination } from '../ui/Pagination'
+import { usePreviewHref } from '../ui/preview'
 import { Portrait } from '../ui/Portrait'
 import type { Graph } from '../family/graph'
 
@@ -13,11 +15,14 @@ export function Results({
   people,
   graph,
   embedded = false,
+  showPortraits = true,
 }: {
   people: Person[]
   graph: Graph
   embedded?: boolean
+  showPortraits?: boolean
 }) {
+  const href = usePreviewHref()
   const [params, setParams] = useSearchParams()
   const pageCount = Math.ceil(people.length / pageSize)
   const page = Math.max(1, Math.min(pageCount, Math.floor(Number(params.get('pagina')) || 1)))
@@ -35,26 +40,24 @@ export function Results({
   }
 
   if (!people.length) {
+    const isPreview = params.get('preview') === '1'
     return (
       <p>
-        {discovery.noPeople}{' '}
-        <Link to={params.get('preview') === '1' ? '/zoeken?preview=1' : '/zoeken'}>
-          {discovery.clearFilters}
-        </Link>
+        {t.site.results.none} <Link to={isPreview ? '?preview=1' : '.'}>{t.site.results.clearFilters}</Link>
       </p>
     )
   }
   return (
     <>
       <div className="section-title">
-        <Heading>{visitor.countPeople(people.length)}</Heading>
-        <small>{discovery.compareTwo}</small>
+        <Heading>{t.site.results.people(people.length)}</Heading>
+        <small>{t.site.results.compareHint}</small>
       </div>
       {chosen.length > 0 && (
         <div className="comparison">
           {chosen.map((person) => (
             <div key={person.id} className="card">
-              <Link className="link" to={profile(person)}>
+              <Link className="link" to={href(profile(person))}>
                 {fullName(person)}
               </Link>
               {[person.birth, person.birthPlace].some(Boolean) && (
@@ -64,21 +67,21 @@ export function Results({
                 <p>{[person.death, person.deathPlace].filter(Boolean).join(' · ')}</p>
               )}
               <p>
-                {discovery.parents}:{' '}
+                {t.family.household.parents}:{' '}
                 {graph.parentsOf(person).map(fullName).join(', ') ||
-                  discovery.unknown.toLocaleLowerCase('nl')}
+                  t.site.index.unknownName.toLocaleLowerCase('nl')}
               </p>
               <p>
-                {discovery.partner}:{' '}
+                {t.family.relation.partner}:{' '}
                 {graph.partnersOf(person).map(fullName).join(', ') ||
-                  discovery.unknown.toLocaleLowerCase('nl')}
+                  t.site.index.unknownName.toLocaleLowerCase('nl')}
               </p>
               <button
                 type="button"
                 className="btn"
                 onClick={() => setPicked(picked.filter((id) => id !== person.id))}
               >
-                {discovery.remove}
+                {t.site.results.remove}
               </button>
             </div>
           ))}
@@ -86,32 +89,32 @@ export function Results({
       )}
       <div className="resultlist">
         <div className="resulthead" aria-hidden="true">
-          <span>{discovery.nameColumn}</span>
-          <span>{discovery.placeColumn}</span>
-          <span>{discovery.relationColumn}</span>
-          <span>{discovery.compareColumn}</span>
+          <span>{t.site.results.nameColumn}</span>
+          <span>{t.site.results.placeColumn}</span>
+          <span>{t.site.results.relationColumn}</span>
+          <span>{t.site.results.compare}</span>
         </div>
         {people.slice((page - 1) * pageSize, page * pageSize).map((person) => {
           const partners = graph.partnersOf(person).map(fullName).join(', ')
           const selected = picked.includes(person.id)
           return (
             <div key={person.id}>
-              <Link className="person" to={profile(person)}>
-                <Portrait person={person} />
+              <Link className="person" to={href(profile(person))}>
+                <Portrait person={person} show={showPortraits} />
                 <span>
                   <strong>{fullName(person)}</strong>
                   <small>{lifespan(person)}</small>
                 </span>
                 <span className="result-place">{person.birthPlace}</span>
                 <span className="result-relation">
-                  {partners ? discovery.partnerOf(partners) : person.occupation}
+                  {partners ? t.site.results.partnerOf(partners) : person.occupation}
                 </span>
               </Link>
               <label className="compare-target">
-                <span aria-hidden="true">{discovery.compareColumn}</span>
+                <span aria-hidden="true">{t.site.results.compare}</span>
                 <input
                   type="checkbox"
-                  aria-label={discovery.compare(fullName(person))}
+                  aria-label={t.site.results.compareWith(fullName(person))}
                   checked={selected}
                   disabled={picked.length === 2 && !selected}
                   onChange={(event) => {
@@ -126,17 +129,7 @@ export function Results({
           )
         })}
       </div>
-      {pageCount > 1 && (
-        <div className="paging">
-          <button type="button" className="btn" disabled={page === 1} onClick={() => go(page - 1)}>
-            {discovery.previous}
-          </button>
-          {discovery.page(page, pageCount)}
-          <button type="button" className="btn" disabled={page === pageCount} onClick={() => go(page + 1)}>
-            {discovery.next}
-          </button>
-        </div>
-      )}
+      <Pagination page={page} pageCount={pageCount} onPage={go} />
     </>
   )
 }

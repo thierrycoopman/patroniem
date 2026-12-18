@@ -1,4 +1,5 @@
-import { all, first, restricted, type Dataset, type Field } from './codec.ts'
+import { all, first, type Dataset, type Field } from './codec.ts'
+import { isRestrictionField } from './privacy.ts'
 
 export const defaults = { years: 110, lead: 60 }
 export type Thresholds = typeof defaults
@@ -9,24 +10,49 @@ export type Finding = { id: string; group: Group; evidence: string[] }
 const months = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')
 
 // Use the last possible day for partial dates. Qualified dates cannot establish a threshold.
-function dateEnd(value: string) {
+function parseDate(value: string) {
   const match = /^(?:(?:(\d{1,2}) )?([A-Z]{3}) )?([1-9]\d{3})$/.exec(value)
   if (!match) return
   const year = Number(match[3])
-  const month = match[2] ? months.indexOf(match[2]) : 11
-  if (month < 0) return
-  const end = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
-  const day = match[1] ? Number(match[1]) : end
-  if (day > 0 && day <= end) return year * 10000 + (month + 1) * 100 + day
+  const month = match[2] ? months.indexOf(match[2]) : -1
+  if (match[2] && month < 0) return
+  const lastMonth = month >= 0 ? month : 11
+  const end = new Date(Date.UTC(year, lastMonth + 1, 0)).getUTCDate()
+  const day = match[1] ? Number(match[1]) : -1
+  if (day !== -1 && (day <= 0 || day > end)) return
+  const precision: 'year' | 'month' | 'day' = day !== -1 ? 'day' : month >= 0 ? 'month' : 'year'
+  const monthNum = lastMonth + 1
+  return {
+    year,
+    month: monthNum,
+    day: day !== -1 ? day : end,
+    end: year * 10000 + monthNum * 100 + (day !== -1 ? day : end),
+    precision,
+  }
+}
+
+function dateEnd(value: string) {
+  return parseDate(value)?.end
+}
+
+function birthDate(person: Field) {
+  return date(person, 'BIRT') || date(person, 'CHR') || date(person, 'BAPM')
+}
+
+function impossibleOrder(
+  birth: NonNullable<ReturnType<typeof parseDate>>,
+  death: NonNullable<ReturnType<typeof parseDate>>,
+) {
+  if (birth.year > death.year) return true
+  if (birth.year < death.year) return false
+  if (birth.precision === 'year' || death.precision === 'year') return false
+  if (birth.month > death.month) return true
+  if (birth.month < death.month) return false
+  return birth.precision === 'day' && death.precision === 'day' && birth.day > death.day
 }
 
 function hidden(field: Field): boolean {
-  return (
-    restricted(field) ||
-    field.children.some(
-      (child) => (['_RESN', '_PRIV'].includes(child.tag) && child.value !== 'N') || hidden(child),
-    )
-  )
+  return field.children.some((child) => isRestrictionField(child) || hidden(child))
 }
 
 function date(person: Field, event: string) {
@@ -71,29 +97,23 @@ export function deathReview(tree: Dataset, rules: Thresholds, today: Date): Find
     if (
       !person.id ||
       hidden(person) ||
-      ['DEAT', 'BIRT', 'BURI'].some(
+      ['DEAT', 'BIRT', 'CHR', 'BAPM', 'BURI'].some(
         (tag) => all(person, tag).length > 1 || all(person, tag).some((item) => all(item, 'DATE').length > 1),
       ) ||
       first(person, 'DEAT')?.value.trim().toUpperCase() === 'N'
     )
       excluded.add(person.id)
     if (excluded.has(person.id)) continue
-    const birth = dateEnd(date(person, 'BIRT')),
-      death = dateEnd(date(person, 'DEAT'))
+    const birth = parseDate(birthDate(person)),
+      death = parseDate(date(person, 'DEAT'))
     if (
-      (birth && birth > cutoff(0)) ||
-      (death &&
-        (death > cutoff(0) ||
-          (birth &&
-            (Math.floor(birth / 10000) > Math.floor(death / 10000) ||
-              (birth > death &&
-                /^\d{1,2} /.test(date(person, 'BIRT')) &&
-                /^\d{1,2} /.test(date(person, 'DEAT')))))))
+      (birth && birth.end > cutoff(0)) ||
+      (death && (death.end > cutoff(0) || (birth && impossibleOrder(birth, death))))
     ) {
       excluded.add(person.id)
       continue
     }
-    if (death) deaths.set(person.id, death)
+    if (death) deaths.set(person.id, death.end)
   }
   const findings: Finding[] = []
   for (const person of tree.people) {
@@ -101,9 +121,11 @@ export function deathReview(tree: Dataset, rules: Thresholds, today: Date): Find
     const id = person.id.slice(1, -1)
     const add = (group: Group, ...evidence: string[]) => findings.push({ id, group, evidence })
     const birth = date(person, 'BIRT'),
+      baptism = date(person, 'CHR') || date(person, 'BAPM'),
       death = date(person, 'DEAT'),
       burial = date(person, 'BURI')
     const born = dateEnd(birth),
+      effectiveBorn = dateEnd(birth || baptism),
       buried = dateEnd(burial)
     const household = parents.get(person.id)
     const pair = household?.adults
@@ -119,10 +141,15 @@ export function deathReview(tree: Dataset, rules: Thresholds, today: Date): Find
     else if (!death && first(person, 'DEAT')?.value === 'Y') add('marked')
     else if (death) add('unknown')
     else if (burial) {
-      if (buried && buried <= cutoff(0) && (!born || born <= buried)) add('burial', burial)
+      if (buried && buried <= cutoff(0) && (!effectiveBorn || effectiveBorn <= buried)) add('burial', burial)
       else add('unknown')
     } else if (born && born < cutoff(years)) add('birth', birth)
-    else if (!birth && direct && pair.every((key) => (deaths.get(key) ?? Infinity) <= cutoff(lead))) {
+    else if (
+      !birth &&
+      !baptism &&
+      direct &&
+      pair.every((key) => (deaths.get(key) ?? Infinity) <= cutoff(lead))
+    ) {
       add(
         pair.every((key) => deaths.get(key)! < cutoff(years)) ? 'parents' : 'lead',
         ...pair.map((key) => date(tree.byId.get(key)!, 'DEAT')),

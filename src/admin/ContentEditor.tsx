@@ -1,18 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import type { Source, Story } from '../model'
+import { useEffect, useRef, useState } from 'react'
 import { adminCopy as copy, adminText, editorText as text } from '../locales/nl/admin'
-import { ErrorBoundary } from '../ui/ErrorBoundary'
-import { articleFile, readArticle } from './articleFile'
-import { downloadText } from './config'
+import type { Source, Story } from '../model'
+import { isPublished } from '../shared/visibility'
+import { readArticle } from './articleFile'
 import { ConfirmAction, ConfirmDialog } from './ConfirmDialog'
-import { Files, Related } from './Editorial'
-import { Picture } from './Picture'
 import { deleteDraft, DeleteDraft, type EditorProps, Withdrawal } from './EditorActions'
 import { replaceRecord } from './editModel'
+import { Field, FormActions, PeoplePicker, showable, uniqueId } from './fields'
+import { Picture } from './Picture'
+import { SourceFields, SourceParticipantRoles } from './SourceEditor'
+import { StoryFields } from './StoryEditor'
+import { useDraftRecovery } from './useDraftRecovery'
 import { useUnsavedGuard } from './useUnsavedGuard'
-import { Field, FormActions, individualName, PeoplePicker, showable, uniqueId } from './fields'
-
-const Writer = lazy(() => import('./Writer'))
 
 export function ContentEditor({
   tree,
@@ -28,16 +27,10 @@ export function ContentEditor({
   const [status, setStatus] = useState('')
   const [pendingArticle, setPendingArticle] = useState<ReturnType<typeof readArticle>>()
   const running = useRef(false)
+  const deleteController = useRef<AbortController | null>(null)
+  useEffect(() => () => deleteController.current?.abort(), [])
   const storageKey = 'patroniem-draft-' + kind + '-' + (current?.id ?? 'nieuw')
-  const [recovery, setRecovery] = useState(() => {
-    try {
-      return sessionStorage.getItem(storageKey)
-    } catch {
-      return null
-    }
-  })
   const [dirty, setDirty] = useState(false)
-  const guard = useUnsavedGuard(dirty || loading, clearDraft)
   const [record, setRecord] = useState<Source | Story>(() => {
     const base = { id: uniqueId(), title: '', text: '', approved: false }
     return (
@@ -47,39 +40,33 @@ export function ContentEditor({
         : { ...base, date: '', place: '', citation: '', participants: [] })
     )
   })
-  useEffect(() => {
-    if (!dirty || recovery) return
-    let current = true
-    queueMicrotask(() => {
-      if (!current) return
-      try {
-        sessionStorage.setItem(storageKey, JSON.stringify({ ...record, approved: false }))
-        setStatus(text.savedOffline)
-      } catch {
-        setStatus(text.autosaveFailed)
-      }
-    })
-    return () => {
-      current = false
-    }
-  }, [record, dirty, recovery, storageKey])
-  function clearDraft() {
-    try {
-      sessionStorage.removeItem(storageKey)
-    } catch {
-      // Saving the draft remains possible when session storage is disabled.
-    }
-  }
+  const { recovery, clearDraft, recover, discard } = useDraftRecovery({
+    storageKey,
+    kind,
+    currentId: record.id,
+    withdrawn: current?.withdrawn,
+    record,
+    dirty,
+    onRecover: (value) => {
+      setRecord(value)
+      setDirty(true)
+    },
+    onError: fileFailed,
+    onStatus: setStatus,
+  })
+  const guard = useUnsavedGuard(dirty || loading, clearDraft)
   const ids = 'participants' in record ? record.participants.map((p) => p.personId) : record.people
   const protectedPeople = tree.people.filter((person) => !showable(person))
   const restricted =
     ids.some((id) => !tree.people.some((person) => person.id === id && showable(person))) ||
     ('participants' in record &&
       protectedPeople.some((person) => person.events.some((event) => event.sourceId === record.id)))
+
   const patch = (change: Partial<Source & Story>) => {
     setDirty(true)
     setRecord((previous) => ({ ...previous, ...change, approved: false }))
   }
+
   async function submit() {
     if (running.current || loading || busy || recovery) return
     const title = record.title.trim()
@@ -100,26 +87,6 @@ export function ContentEditor({
     }
   }
 
-  function recover() {
-    try {
-      const value = JSON.parse(recovery ?? '')
-      if (
-        !value ||
-        typeof value.title !== 'string' ||
-        typeof value.text !== 'string' ||
-        (kind === 'stories' ? !Array.isArray(value.people) : !Array.isArray(value.participants))
-      )
-        throw Error(text.invalidRecovery)
-      setRecord({ ...value, id: record.id, approved: false, withdrawn: current?.withdrawn })
-      setDirty(true)
-      setRecovery(null)
-    } catch {
-      fileFailed(text.invalidRecovery)
-      clearDraft()
-      setRecovery(null)
-    }
-  }
-
   function adoptArticle(article: ReturnType<typeof readArticle>) {
     patch(article)
     loaded((value) => value + 1)
@@ -134,7 +101,18 @@ export function ContentEditor({
       const article = readArticle(await file.text(), tree)
       const { sanitizeMarkdown } = await import('./Writer')
       const candidate = { ...article, text: sanitizeMarkdown(article.text) }
-      if (record.title || record.text) setPendingArticle(candidate)
+      const hasContent =
+        Boolean(record.title || record.text || record.image) ||
+        ('people' in record &&
+          Boolean(
+            record.people.length ||
+            record.date ||
+            record.category ||
+            record.branches?.length ||
+            record.relatedSources?.length ||
+            record.placements?.length,
+          ))
+      if (hasContent) setPendingArticle(candidate)
       else adoptArticle(candidate)
     } catch (reason) {
       fileFailed(reason instanceof Error ? reason.message : copy.articleFailure)
@@ -171,17 +149,20 @@ export function ContentEditor({
             title={text.cancelRecoveryTitle}
             description={text.cancelRecoveryDescription}
             confirmLabel={text.discardRecovery}
-            onConfirm={() => {
-              clearDraft()
-              setRecovery(null)
-            }}
+            onConfirm={discard}
           >
             {copy.forgetRecovery}
           </ConfirmAction>
         </div>
       )}
       <fieldset disabled={loading || !!recovery} className="ad-content">
-        <Field label={copy.title} value={record.title} required onChange={(title) => patch({ title })} />
+        <Field
+          label={copy.title}
+          value={record.title}
+          required
+          maxLength={kind === 'stories' ? 300 : undefined}
+          onChange={(title) => patch({ title })}
+        />
         {('people' in record || record.image) && (
           <Picture
             value={record.image}
@@ -190,88 +171,16 @@ export function ContentEditor({
             setLoading={setLoading}
           />
         )}
-        {'participants' in record && (
-          <Files
-            files={record.files}
-            loading={loading}
-            setLoading={setLoading}
-            change={(files) => patch({ files })}
-          />
-        )}
-        {'participants' in record && (
-          <>
-            <label className="ad-field">
-              {copy.collection}
-              <select
-                value={record.collectionId ?? ''}
-                onChange={(e) => patch({ collectionId: e.target.value || undefined })}
-              >
-                <option value="">{copy.automatic}</option>
-                {tree.site.collections.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="ad-grid">
-              <Field label={copy.date} value={record.date} onChange={(date) => patch({ date })} />
-              <Field label={copy.place} value={record.place} onChange={(place) => patch({ place })} />
-            </div>
-            <Field
-              label={copy.citation}
-              value={record.citation}
-              onChange={(citation) => patch({ citation })}
-            />
-          </>
-        )}
-        {'people' in record ? (
-          <>
-            <ErrorBoundary
-              resetKey={record.id + String(!!recovery) + loadCount}
-              fallback={<p role="alert">{text.editorUnavailable}</p>}
-            >
-              <Suspense fallback={<p role="status">{adminText.busy}</p>}>
-                <Writer
-                  tree={tree}
-                  key={record.id + String(!!recovery) + loadCount}
-                  story={record}
-                  change={patch}
-                  disabled={loading || !!recovery || busy}
-                />
-              </Suspense>
-            </ErrorBoundary>
-            <details>
-              <summary>{copy.articleFile}</summary>
-              <p>{copy.articleFileScope}</p>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => downloadText('artikel.md', articleFile(record))}
-              >
-                {copy.downloadArticle}
-              </button>
-              <label className="ad-field">
-                {copy.importArticle}
-                <input
-                  type="file"
-                  accept=".md"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    e.target.value = ''
-                    if (file) void read(file)
-                  }}
-                />
-              </label>
-            </details>
-            <Related tree={tree} story={record} change={patch} />
-          </>
+        {'participants' in record ? (
+          <SourceFields record={record} tree={tree} loading={loading} setLoading={setLoading} patch={patch} />
         ) : (
-          <Field
-            label={copy.transcription}
-            rows={9}
-            value={record.text}
-            onChange={(text) => patch({ text })}
+          <StoryFields
+            record={record}
+            tree={tree}
+            resetKey={record.id + String(!!recovery) + loadCount}
+            disabled={loading || !!recovery || busy}
+            patch={patch}
+            onImportFile={(file) => void read(file)}
           />
         )}
         <PeoplePicker
@@ -288,30 +197,22 @@ export function ContentEditor({
             } else patch({ people })
           }}
         />
-        {'participants' in record &&
-          record.participants.map((p, index) => {
-            const person = tree.people.find((item) => item.id === p.personId)
-            return (
-              <Field
-                key={p.personId}
-                label={copy.roleOf + (person ? individualName(person) : p.personId)}
-                value={p.role}
-                onChange={(role) =>
-                  patch({
-                    participants: record.participants.map((entry, i) =>
-                      index === i ? { ...entry, role } : entry,
-                    ),
-                  })
-                }
-              />
-            )
-          })}
+        {'participants' in record && (
+          <SourceParticipantRoles
+            record={record}
+            tree={tree}
+            onRoleChange={(updater) => {
+              setDirty(true)
+              setRecord((previous) => ('participants' in previous ? updater(previous) : previous))
+            }}
+          />
+        )}
         {restricted && <p className="ad-note">{copy.restrictedParticipant}</p>}
         <label className="ad-check">
           <input
             type="checkbox"
             disabled={restricted || record.withdrawn}
-            checked={record.approved && !restricted && !record.withdrawn}
+            checked={isPublished(record) && !restricted}
             onChange={(event) => {
               const { checked: approved } = event.target
               setDirty(true)
@@ -323,24 +224,33 @@ export function ContentEditor({
         {current && (
           <Withdrawal
             withdrawn={record.withdrawn}
-            busy={busy}
+            busy={busy || loading}
             onWithdraw={async () => {
-              const updated =
-                'participants' in current
-                  ? {
-                      ...tree,
-                      sources: tree.sources.map((item) =>
-                        item.id === current.id ? { ...item, withdrawn: true } : item,
-                      ),
-                    }
-                  : {
-                      ...tree,
-                      stories: tree.stories.map((item) =>
-                        item.id === current.id ? { ...item, withdrawn: true } : item,
-                      ),
-                    }
-              if (await save(updated, text.withdrawn))
-                setRecord((previous) => ({ ...previous, withdrawn: true }))
+              if (running.current) return
+              running.current = true
+              try {
+                const updated =
+                  'participants' in current
+                    ? {
+                        ...tree,
+                        sources: tree.sources.map((item) =>
+                          item.id === current.id ? { ...item, withdrawn: true } : item,
+                        ),
+                      }
+                    : {
+                        ...tree,
+                        stories: tree.stories.map((item) =>
+                          item.id === current.id ? { ...item, withdrawn: true } : item,
+                        ),
+                      }
+                if (await save(updated, text.withdrawn)) {
+                  setRecord({ ...current, withdrawn: true })
+                  setDirty(false)
+                  clearDraft()
+                }
+              } finally {
+                running.current = false
+              }
             }}
           />
         )}
@@ -350,18 +260,29 @@ export function ContentEditor({
       {current && (
         <DeleteDraft
           busy={busy || loading || dirty || !!recovery}
-          onDelete={() =>
-            void deleteDraft(tree, kind, current.id, save)
+          onDelete={() => {
+            if (running.current) return
+            running.current = true
+            setLoading(true)
+            const controller = new AbortController()
+            deleteController.current = controller
+            void deleteDraft(tree, kind, current.id, save, controller.signal)
               .then((deleted) => {
                 if (deleted) {
                   clearDraft()
                   guard.leave(cancel)
                 }
               })
-              .catch((reason) =>
-                fileFailed(reason instanceof Error ? reason.message : adminText.requestFailed),
-              )
-          }
+              .catch((reason) => {
+                if (!controller.signal.aborted)
+                  fileFailed(reason instanceof Error ? reason.message : adminText.requestFailed)
+              })
+              .finally(() => {
+                running.current = false
+                if (!controller.signal.aborted) setLoading(false)
+                if (deleteController.current === controller) deleteController.current = null
+              })
+          }}
         />
       )}
       <FormActions busy={busy || loading || !!recovery} cancel={cancel} />

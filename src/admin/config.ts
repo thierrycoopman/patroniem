@@ -1,4 +1,5 @@
 import { isMap, isSeq, type Document } from 'yaml'
+import { isPlainRecord as record } from '../shared/validate.ts'
 
 export { readConfiguration as readYaml } from '../shared/validate.ts'
 
@@ -43,37 +44,12 @@ function sequenceKeys(items: unknown[]) {
   for (const item of items) {
     if (typeof item === 'string') keys.push('text:' + item)
     else if (record(item) && typeof item.id === 'string') keys.push('id:' + item.id)
+    else if (record(item) && typeof item.type === 'string' && typeof item.ref === 'string')
+      keys.push('block:' + item.type + ':' + item.ref)
     else if (record(item) && item.type === 'search') keys.push('home:search')
     else if (record(item) && item.type === 'collection' && typeof item.collection === 'string')
       keys.push('home:collection:' + item.collection)
     else return undefined
   }
   return new Set(keys).size === keys.length ? keys : undefined
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-export function downloadBlob(name: string, blob: Blob) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = name
-  document.body.append(anchor)
-  try {
-    anchor.click()
-  } finally {
-    anchor.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  }
-}
-
-export function downloadText(name: string, text: string) {
-  downloadBlob(
-    name,
-    new Blob([text], {
-      type: name.endsWith('.md') ? 'text/markdown;charset=utf-8' : 'text/yaml;charset=utf-8',
-    }),
-  )
 }

@@ -102,3 +102,29 @@ test('reject directories and oversized regular files before reading', () => {
     assert.match(operation.stderr, /gewoon bestand van maximaal 64 MB/)
   }
 })
+
+test('require --allow-private for deceased-only records carrying _RESN or _PRIV', () => {
+  for (const tag of ['1 _RESN privacy', '1 _PRIV Y']) {
+    const path = join(directory, tag.includes('_RESN') ? 'resn.ged' : 'priv.ged')
+    writeFileSync(
+      path,
+      [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '1 CHAR UTF-8',
+        '0 @I1@ INDI',
+        '1 NAME Jan /Oefen/',
+        tag,
+        '1 DEAT',
+        '2 DATE 1890',
+        '0 TRLR',
+      ].join('\n'),
+    )
+    const out = join(directory, tag.includes('_RESN') ? 'resn-out.ged' : 'priv-out.ged')
+    const denied = run('omzet', path, '5.5.1', out)
+    assert.equal(denied.status, 1)
+    assert.match(denied.stderr, /--allow-private/)
+    assert.equal(existsSync(out), false)
+  }
+})

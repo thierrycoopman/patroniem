@@ -1,15 +1,30 @@
 import type { Tree } from '../src/model.ts'
-import { base64, byteLimit, CapacityError, collect, fromBase64, streamFrom, utf8 } from './streams.ts'
+import {
+  base64,
+  byteLimit,
+  CapacityError,
+  collect,
+  d1PartLimit,
+  fromBase64,
+  streamFrom,
+  utf8,
+} from './streams.ts'
 
 export const snapshotLimit = 32 * 1024 * 1024
-const encodedLimit = 1_800_000
-const packedLimit = Math.floor((encodedLimit - 'gzip:'.length) / 4) * 3
+const packedLimit = Math.floor((d1PartLimit - 'gzip:'.length) / 4) * 3
 
 // Keep existing JSON revisions readable. Compress larger snapshots before D1's row limit.
 export async function encodeSnapshot(tree: Tree) {
   const json = JSON.stringify(tree)
   if (json.length > snapshotLimit) throw new CapacityError()
-  if (json.length < 500_000 && new TextEncoder().encode(json).byteLength < 500_000) return json
+  if (json.length < 500_000) {
+    let bytes = 0
+    for (const chunk of utf8(json)) {
+      bytes += chunk.byteLength
+      if (bytes >= 500_000) break
+    }
+    if (bytes < 500_000) return json
+  }
   const stream = streamFrom(utf8(json))
     .pipeThrough(byteLimit<Uint8Array<ArrayBuffer>>(snapshotLimit))
     .pipeThrough(new CompressionStream('gzip'))
@@ -27,7 +42,7 @@ export async function decodeSnapshot(value: string): Promise<Tree> {
     }
     return JSON.parse(value)
   }
-  if (value.length > encodedLimit) throw new CapacityError()
+  if (value.length > d1PartLimit) throw new CapacityError()
   const packed = fromBase64(value.slice(5))
   const stream = streamFrom([packed].values()).pipeThrough(new DecompressionStream('gzip'))
   const bytes = await collect(stream, snapshotLimit)

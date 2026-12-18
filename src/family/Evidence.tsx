@@ -1,18 +1,16 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowLeft, CalendarDays, ChevronRight, FileText, MapPin } from 'lucide-react'
-import { discovery, family } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Person, Source } from '../model'
 import { safeImageUrl, safeMediaKey } from '../shared/urls'
-import { profile } from '../ui/familyPaths'
+import { profile, sourceUrl } from '../ui/familyPaths'
 import { fullName, type Graph } from './graph'
 import { PageActions, PersonLink, Place } from './common'
 import { SourceDiscoveries } from './SourceDiscoveries'
 
 export function sourcePath(source: Source, person: Person, event?: number) {
-  const params = new URLSearchParams({ van: person.id })
-  if (event !== undefined) params.set('feit', String(event))
-  return '/bron/' + encodeURIComponent(source.id) + '?' + params
+  return sourceUrl(source.id, person.id, event)
 }
 
 export function SourceLink({ source, person, event }: { source: Source; person: Person; event?: number }) {
@@ -32,15 +30,18 @@ export function Evidence({
   source,
   graph,
   focus,
+  showPortraits = true,
   headingLevel = 3,
 }: {
   source: Source
   graph: Graph
   focus?: Person
+  showPortraits?: boolean
   headingLevel?: 2 | 3 | 4
 }) {
   const [enlarged, setEnlarged] = useState(false)
   const [failedUrl, setFailedUrl] = useState<string>()
+  const [failedFiles, setFailedFiles] = useState<ReadonlySet<string>>(() => new Set())
   const image = safeImageUrl(source.image)
   const Heading = headingLevel === 2 ? 'h2' : headingLevel === 3 ? 'h3' : 'h4'
   return (
@@ -53,9 +54,9 @@ export function Evidence({
             onClick={() => setEnlarged(!enlarged)}
             aria-pressed={enlarged}
           >
-            {enlarged ? family.showWholeImage : family.enlarge}
+            {enlarged ? t.family.source.shrinkImage : t.family.source.enlargeImage}
           </button>
-          <div tabIndex={0} role="region" aria-label={family.sourceImage}>
+          <div tabIndex={0} role="region" aria-label={t.family.source.imageRegion}>
             <img
               src={image}
               className={enlarged ? 'pf-enlarged' : undefined}
@@ -72,41 +73,62 @@ export function Evidence({
         if (media.endsWith('.pdf')) {
           return (
             <a key={index} className="btn" href={url} download>
-              {family.downloadPdf(file.caption || source.title)}
+              {t.family.source.downloadPdf(file.caption || source.title)}
             </a>
           )
         }
-        if (image === url) return file.caption ? <p key={index}>{file.caption}</p> : null
+        if (image === url) return file.caption ? <p key={file.view}>{file.caption}</p> : null
+        if (failedFiles.has(url)) return <p key={file.view}>{t.family.source.imageUnavailable}</p>
         return (
-          <figure key={index} className="pf-file">
-            <img loading="lazy" src={url} alt={file.caption || source.title} />
+          <figure key={file.view} className="pf-file">
+            <img
+              loading="lazy"
+              src={url}
+              alt={file.caption || source.title}
+              onError={() => setFailedFiles((prev) => new Set(prev).add(url))}
+            />
             {file.caption && <figcaption>{file.caption}</figcaption>}
           </figure>
         )
       })}
-      {image && failedUrl === image && <p>{family.imageError}</p>}
+      {image && failedUrl === image && <p>{t.family.source.imageUnavailable}</p>}
       {source.text && (
         <div className="pf-transcription">
-          <Heading>{family.transcription}</Heading>
+          <Heading>{t.family.source.transcription}</Heading>
           <p>{source.text}</p>
         </div>
       )}
       {source.citation && (
         <div className="pf-citation">
-          <Heading>{family.citation}</Heading>
+          <Heading>{t.family.source.citation}</Heading>
           <p>{source.citation}</p>
         </div>
       )}
       {source.participants.some((entry) => graph.people.has(entry.personId)) && (
         <section className="pf-mentioned">
-          <Heading>{family.mentioned}</Heading>
+          <Heading>{t.family.source.participants}</Heading>
           {source.participants.map(({ personId, role }, index) => {
             const member = graph.people.get(personId)
-            return member && <PersonLink key={index} person={member} role={role} />
+            return (
+              member && (
+                <PersonLink
+                  key={`${personId}:${role}:${index}`}
+                  person={member}
+                  role={role}
+                  showPortrait={showPortraits}
+                />
+              )
+            )
           })}
         </section>
       )}
-      <SourceDiscoveries key={source.id} source={source} graph={graph} focus={focus} />
+      <SourceDiscoveries
+        key={source.id}
+        source={source}
+        graph={graph}
+        focus={focus}
+        showPortraits={showPortraits}
+      />
     </>
   )
 }
@@ -117,12 +139,14 @@ export function SourcePage({
   from,
   offline,
   embedded,
+  showPortraits = true,
 }: {
   source: Source
   graph: Graph
   from?: Person
   offline: boolean
   embedded: boolean
+  showPortraits?: boolean
 }) {
   const [params] = useSearchParams()
   const position = params.get('feit')
@@ -139,8 +163,10 @@ export function SourcePage({
         <Link to={back} className="back">
           <ArrowLeft size={18} aria-hidden />
           {from
-            ? family.backTo(event && isMatch ? family.eventOf(event.type, fullName(from)) : fullName(from))
-            : discovery.searchPeople}
+            ? event && isMatch
+              ? t.family.backToEvent(event.type.toLocaleLowerCase('nl'), fullName(from))
+              : t.family.backTo(fullName(from))
+            : t.common.findPeople}
         </Link>
         <PageActions offline={offline} />
       </div>
@@ -158,7 +184,13 @@ export function SourcePage({
         )}
       </div>
       <div className="pf-source-body">
-        <Evidence source={source} graph={graph} focus={from} headingLevel={embedded ? 3 : 2} />
+        <Evidence
+          source={source}
+          graph={graph}
+          focus={from}
+          showPortraits={showPortraits}
+          headingLevel={embedded ? 3 : 2}
+        />
       </div>
     </article>
   )

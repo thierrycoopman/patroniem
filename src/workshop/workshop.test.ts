@@ -553,3 +553,110 @@ test('preserve GEDCOM 5.5 BLOB as an extension when writing 5.5.1', () => {
   )
   assert.equal(converted.warnings.get('BLOB'), 1)
 })
+
+test('restricted recognises _RESN and _PRIV consistently and splitPerson keeps _PRIV on both sides', () => {
+  const input = parse(
+    [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 5.5.1',
+      '1 CHAR UTF-8',
+      '0 @I1@ INDI',
+      '1 NAME Jan /Test/',
+      '1 _PRIV y',
+      '1 DEAT',
+      '2 DATE 1890',
+      '1 BIRT',
+      '2 DATE 1830',
+      '0 @I2@ INDI',
+      '1 NAME Anna /Test/',
+      '1 _RESN privacy',
+      '1 DEAT',
+      '2 DATE 1895',
+      '0 @I3@ INDI',
+      '1 NAME Karel /Test/',
+      '1 _PRIV N',
+      '1 DEAT',
+      '2 DATE 1895',
+      '0 TRLR',
+    ].join('\n'),
+  )
+  assert.equal(restricted(input.byId.get('@I1@')), true)
+  assert.equal(restricted(input.byId.get('@I2@')), true)
+  assert.equal(restricted(input.byId.get('@I3@')), false)
+  assert.throws(
+    () => splitPerson(input, '@I1@', 'Tweede /Test/', new Set([1])),
+    hasDiagnostic('invalid-split-fields'),
+  )
+  const after = splitPerson(input, '@I1@', 'Tweede /Test/', new Set([2]))
+  assert.equal(restricted(after.byId.get('@I1@')), true)
+  assert.equal(restricted(after.byId.get('@I4@')), true)
+})
+
+test('workshop preserves secondary SEX evidence, cloned privacy nodes, deep write guard, and synthetic line-0 IDs', () => {
+  const family = [
+    '0 HEAD',
+    '1 GEDC',
+    '2 VERS 7.0',
+    '0 @I1@ INDI',
+    '1 NAME Jan /Test/',
+    '1 SEX M',
+    '2 SOUR @S1@',
+    '0 @I2@ INDI',
+    '1 NAME Jan /Test/',
+    '1 SEX M',
+    '2 RESN CONFIDENTIAL',
+    '0 @S1@ SOUR',
+    '1 TITL Register',
+    '0 TRLR',
+  ].join('\n')
+  const merged = mergePeople(parse(family), '@I1@', '@I2@')
+  const sex = first(merged.byId.get('@I1@'), 'SEX')
+  assert.ok(sex?.children.some((c) => c.tag === 'SOUR'))
+  assert.ok(sex?.children.some((c) => c.tag === 'RESN'))
+
+  // splitPerson clones shared privacy nodes instead of aliasing object references.
+  const withPrivacy = parse(
+    '0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME A /B/\n1 RESN LOCKED\n1 BIRT\n2 DATE 1890\n0 TRLR',
+  )
+  const split = splitPerson(withPrivacy, '@I1@', 'C /D/', new Set([2]))
+  assert.notEqual(first(split.byId.get('@I1@'), 'RESN'), first(split.byId.get('@I2@'), 'RESN'))
+
+  // write() rejects depth > 99 that parse() cannot read back.
+  let deep = field('NOTE', 'leaf')
+  for (let i = 0; i < 100; i++) deep = field('NOTE', '', [deep])
+  assert.throws(() => write([field('HEAD'), deep, field('TRLR')]), hasDiagnostic('invalid-output-line'))
+
+  // convert() preserves restrictions attached under CONC/CONT instead of dropping them.
+  const withSub = parse(
+    '0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME A /B/\n1 NOTE Line\n2 CONT More\n3 RESN PRIVACY\n0 TRLR',
+  )
+  const converted = convert(withSub, '7.0')
+  assert.match(converted.text, /RESN PRIVACY/)
+
+  // bridge.ts assigns unique synthetic IDs to programmatic line-0 nodes.
+  const head = field('HEAD', '', [field('GEDC', '', [field('VERS', '7.0')])])
+  const p1 = field('INDI', '', [field('NAME', 'A /One/')])
+  const p2 = field('INDI', '', [field('NAME', 'B /Two/')])
+  const parsed = parse(
+    '0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME A /One/\n0 @I2@ INDI\n1 NAME B /Two/\n0 TRLR',
+  )
+  parsed.people[0].id = ''
+  parsed.people[0].line = 0
+  parsed.people[1].id = ''
+  parsed.people[1].line = 0
+  assert.ok(head && p1 && p2)
+  const bridged = readTree(parsed)
+  assert.equal(bridged.people.length, 2)
+  assert.notEqual(bridged.people[0].id, bridged.people[1].id)
+
+  // getHeader trims VERS trailing spaces and top-level 5.5.1 NOTE @handle@ is not treated as a pointer.
+  const trimmed = parse('0 HEAD\n1 GEDC\n2 VERS 7.0 \n0 @N1@ NOTE @handle@\n0 TRLR')
+  assert.equal(trimmed.version, '7.0')
+  const legacyNote = parse(
+    '0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME A /B/\n0 @N1@ NOTE @handle@\n0 TRLR',
+  )
+  assert.doesNotThrow(() => combine(legacyNote, legacyNote))
+  assert.match(convert(legacyNote, '5.5.1').text, /0 @N1@ NOTE @handle@/)
+  assert.match(convert(legacyNote, '7.0').text, /0 @N1@ SNOTE @@handle@/)
+})

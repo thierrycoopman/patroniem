@@ -24,12 +24,14 @@ export class ApiError extends Error {
 
 export async function apiResponse<T>(response: Response): Promise<T> {
   const type = response.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase()
+  const authHtml =
+    type === 'text/html' && (response.status < 400 || response.status === 401 || response.status === 403)
   if (
     response.status === 401 ||
     (response.status >= 300 && response.status < 400) ||
     response.type === 'opaqueredirect' ||
     response.redirected ||
-    type === 'text/html'
+    authHtml
   ) {
     throw new ApiError('session-expired', response.status, adminText.sessionExpired)
   }
@@ -51,18 +53,27 @@ export async function apiResponse<T>(response: Response): Promise<T> {
   throw new ApiError('request-failed', response.status, message)
 }
 
-async function request<T>(action: string, payload?: object, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/api/' + action, {
+export async function apiRequest<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST' | 'DELETE'; payload?: object; signal?: AbortSignal } = {},
+): Promise<T> {
+  const { payload, signal } = options
+  const method = options.method ?? (payload ? 'POST' : 'GET')
+  const response = await fetch(path, {
+    method,
+    cache: 'no-store',
     redirect: 'manual',
     signal,
     ...(payload && {
-      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     }),
   })
   return apiResponse<T>(response)
 }
+
+const request = <T>(action: string, payload?: object, signal?: AbortSignal) =>
+  apiRequest<T>('/api/' + action, { payload, signal })
 
 export const load = (signal?: AbortSignal) => request<State>('admin', undefined, signal)
 export const save = (tree: Tree, revision: number, label: string) =>

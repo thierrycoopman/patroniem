@@ -309,8 +309,10 @@ test('invite-only Pages uses the published projection for readers and preserves 
       .prepare('INSERT INTO sessions VALUES (?,?,?)')
       .run(createHash('sha256').update(value).digest('hex'), email, Date.now() + 60000)
   }
+  const { bucket: MEDIA } = media()
   const env: Environment = {
     DB,
+    MEDIA,
     AUTH_MODE: 'magic-link',
     SITE_URL: base,
     SITE_ACCESS: 'invite-only',
@@ -341,9 +343,20 @@ test('invite-only Pages uses the published projection for readers and preserves 
         status === 'deceased' && !restricted,
     ),
   )
-  assert.equal((await send('preview', 'a')).status, 401)
+  assert.equal((await send('preview', 'a')).status, 403)
   assert.equal((await send('archief', 'a')).status, 403)
-  assert.equal((await send('werkplaats', 'a')).status, 401)
+  assert.equal((await send('werkplaats', 'a')).status, 403)
+  assert.equal(
+    (
+      await send('media/', 'a', {
+        method: 'POST',
+        headers: { Origin: base },
+        body: new Uint8Array([1, 2, 3]),
+      })
+    ).status,
+    403,
+  )
+  assert.equal((await send('media/' + mediaKey, 'a')).status, 404)
   assert.equal((await send('werkplaats', 'b')).status, 200)
   const sessionHead = await send('session', 'b', { method: 'HEAD' })
   assert.equal(sessionHead.status, 200)
@@ -359,4 +372,76 @@ test('invite-only Pages uses the published projection for readers and preserves 
     local.prepare('SELECT actor FROM versions ORDER BY id DESC LIMIT 1').get()?.actor,
     'admin@example.test',
   )
+})
+
+test('Pages fails closed on invalid AUTH_MODE, SITE_ACCESS or SITE_URL and guards waitUntil rejections', async (t) => {
+  const { local, binding: DB } = database()
+  t.after(() => local.close())
+  local.exec(authSchema)
+  for (const extra of [
+    { SITE_ACCESS: 'invite_only' },
+    { SITE_ACCESS: 'private' },
+    { AUTH_MODE: 'cloudflare-access', SITE_ACCESS: 'Invite-Only' },
+    { AUTH_MODE: 'unknown' },
+    {
+      AUTH_MODE: 'magic-link',
+      SITE_URL: 'http://example.test',
+      SITE_ACCESS: 'public',
+      EMAIL_FROM: 'login@example.test',
+      EMAIL_API_TOKEN: 'fictional-token',
+      CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    },
+    {
+      AUTH_MODE: 'magic-link',
+      SITE_URL: 'not-a-url',
+      SITE_ACCESS: 'public',
+      EMAIL_FROM: 'login@example.test',
+      EMAIL_API_TOKEN: 'fictional-token',
+      CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    },
+    {
+      AUTH_MODE: 'magic-link',
+      SITE_URL: base,
+      SITE_ACCESS: 'invite_only',
+      EMAIL_FROM: 'login@example.test',
+      EMAIL_API_TOKEN: 'fictional-token',
+      CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    },
+  ]) {
+    const response = await onRequest({
+      request: request('tree'),
+      env: { DB, DEMO: '1', ...extra } as Environment,
+      waitUntil: () => {},
+    })
+    assert.equal(response.status, 503, JSON.stringify(extra))
+  }
+
+  const tasks: Promise<void>[] = []
+  const errorMock = t.mock.method(console, 'error', () => {})
+  const brokenDb = {
+    ...DB,
+    prepare() {
+      throw new Error('D1 transient failure')
+    },
+  } as unknown as D1Database
+  const res = await onRequest({
+    request: request('auth/request', {
+      method: 'POST',
+      headers: { Origin: base, 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.9' },
+      body: JSON.stringify({ email: 'reader@example.test' }),
+    }),
+    env: {
+      DB: brokenDb,
+      AUTH_MODE: 'magic-link',
+      SITE_URL: base,
+      SITE_ACCESS: 'invite-only',
+      EMAIL_FROM: 'login@example.test',
+      EMAIL_API_TOKEN: 'fictional-token',
+      CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    },
+    waitUntil: (p) => tasks.push(p),
+  })
+  assert.equal(res.status, 200)
+  await assert.doesNotReject(() => Promise.all(tasks))
+  assert.ok(errorMock.mock.callCount() >= 1)
 })

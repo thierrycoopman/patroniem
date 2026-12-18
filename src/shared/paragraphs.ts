@@ -2,6 +2,6 @@
 export function paragraphs(text: string) {
   return text
     .trim()
-    .split(/\r?\n(?:[ \t]*\r?\n)+/)
+    .split(/(?:\r\n|\r|\n)(?:[ \t]*(?:\r\n|\r|\n))+/)
     .filter(Boolean)
 }

@@ -1,20 +1,24 @@
 import { useDeferredValue, useId, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowRight, Search } from 'lucide-react'
-import { charts } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Person } from '../model'
+import { sourceUrl } from '../ui/familyPaths'
 import { Portrait } from '../ui/Portrait'
 import { PersonLink } from './common'
-import { fullName, lifespan, relation, searchText, type Graph } from './graph'
+import { fullName, lifespan, searchText, type Graph } from './graph'
+import { KinshipPath } from './KinshipPath'
 
 export function Kinship({
   person,
   graph,
   embedded = false,
+  showPortraits = true,
 }: {
   person: Person
   graph: Graph
   embedded?: boolean
+  showPortraits?: boolean
 }) {
   const id = useId()
   const [params, setParams] = useSearchParams()
@@ -70,16 +74,16 @@ export function Kinship({
 
   return (
     <section className="pf-kin">
-      <Heading>{charts.relationship}</Heading>
+      <Heading>{t.family.kinship.title}</Heading>
       {choosing ? (
         <>
-          <label htmlFor={id}>{charts.secondPerson(fullName(person))}</label>
+          <label htmlFor={id}>{t.family.kinship.choose(fullName(person))}</label>
           <div className="pf-kin-search">
             <Search size={20} />
             <input
               type="search"
               id={id}
-              placeholder={charts.query}
+              placeholder={t.family.kinship.searchPlaceholder}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value)
@@ -87,10 +91,10 @@ export function Kinship({
               }}
             />
           </div>
-          {!suggestions.length && <p role="status">{charts.noSuggestions}</p>}
+          {!suggestions.length && <p role="status">{t.family.kinship.noResults}</p>}
           {suggestions.slice(0, shown).map((candidate) => (
             <button type="button" key={candidate.id} className="person" onClick={() => choose(candidate)}>
-              <Portrait person={candidate} />
+              <Portrait person={candidate} show={showPortraits} />
               <span>
                 <strong>{fullName(candidate)}</strong>
                 <small>{[lifespan(candidate), candidate.birthPlace].filter(Boolean).join(' · ')}</small>
@@ -100,43 +104,33 @@ export function Kinship({
           ))}
           {suggestions.length > shown && (
             <button type="button" className="link" onClick={() => setShown(shown + 8)}>
-              {charts.morePeople}
+              {t.family.kinship.morePeople}
             </button>
           )}
         </>
       ) : (
         <>
           <div className="pf-toolbar">
-            <p>{charts.pair(fullName(person), fullName(target))}</p>
+            <p>{t.family.kinship.pair(fullName(person), fullName(target))}</p>
             <button type="button" className="link pf-screen" onClick={reset}>
-              {charts.chooseAnother}
+              {t.family.kinship.chooseOther}
             </button>
           </div>
           {path.length ? (
-            <ol>
-              {path.map((member, index) => (
-                <li key={member.id}>
-                  {index > 0 && (
-                    <span>
-                      {charts.memberRelation(relation(path[index - 1], member), fullName(path[index - 1]))}
-                    </span>
-                  )}
-                  <PersonLink person={member} from={person} />
-                </li>
-              ))}
-            </ol>
+            <KinshipPath
+              path={path}
+              renderMember={(member) => (
+                <PersonLink person={member} from={person} showPortrait={showPortraits} />
+              )}
+            />
           ) : (
-            <p role="status">{charts.disconnected(limit)}</p>
+            <p role="status">{t.family.kinship.noPath(limit)}</p>
           )}
           {evidence.length > 0 && (
             <section>
-              <Subheading>{charts.mentionedTogether}</Subheading>
+              <Subheading>{t.family.kinship.sharedDocuments}</Subheading>
               {evidence.map((source) => (
-                <Link
-                  className="link"
-                  key={source.id}
-                  to={'/bron/' + encodeURIComponent(source.id) + '?van=' + encodeURIComponent(person.id)}
-                >
+                <Link className="link" key={source.id} to={sourceUrl(source.id, person.id)}>
                   {source.title}
                   <ArrowRight size={17} />
                 </Link>
@@ -145,7 +139,7 @@ export function Kinship({
           )}
           {!path.length && limit < 16 && (
             <button type="button" className="btn" onClick={() => setLimit(16)}>
-              {charts.searchWithin}
+              {t.family.kinship.searchFurther}
             </button>
           )}
         </>

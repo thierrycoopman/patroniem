@@ -1,3 +1,4 @@
+import { bytesToHex, sha256Hex } from '../src/shared/hash.ts'
 import { privateHeaders as headers } from './http.ts'
 
 export interface AuthDB {
@@ -29,37 +30,38 @@ export function normalizeEmail(s: string): string {
   return email
 }
 
-function hex(bytes: Uint8Array) {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-}
 function secret() {
-  return hex(crypto.getRandomValues(new Uint8Array(32)))
+  return bytesToHex(crypto.getRandomValues(new Uint8Array(32)))
 }
 async function digest(value: string) {
-  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))))
+  return sha256Hex(new TextEncoder().encode(value))
 }
 
 async function field(request: Request, key: string): Promise<string> {
+  if (request.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json')
+    return ''
   const reader = request.body?.getReader()
   if (!reader) return ''
-  const decoder = new TextDecoder()
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false })
   let text = ''
   let size = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    size += value.length
-    if (size > 2048) {
-      await reader.cancel()
-      return ''
-    }
-    text += decoder.decode(value, { stream: true })
-  }
   try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.length
+      if (size > 2048) {
+        await reader.cancel()
+        return ''
+      }
+      text += decoder.decode(value, { stream: true })
+    }
     const result = JSON.parse(text + decoder.decode())?.[key]
     return typeof result === 'string' ? result : ''
   } catch {
     return ''
+  } finally {
+    reader.releaseLock()
   }
 }
 
@@ -84,7 +86,9 @@ async function reserve(db: AuthDB, key: string, shortLimit: number, dailyLimit: 
 
 async function requestLink(db: AuthDB, options: Options, email: string) {
   const now = Date.now()
-  if (!email || !(await reserve(db, 'ip:' + options.ip, 30, 200, now))) return
+  if (!email) return
+  if (options.ip && !(await reserve(db, 'ip:' + options.ip, 30, 200, now))) return
+  if (!options.ip) console.error('Missing client IP header for rate limiting')
   await db.run(
     'DELETE FROM login_attempts WHERE rowid IN (SELECT rowid FROM login_attempts WHERE created<=? LIMIT 100)',
     now - day,
@@ -150,7 +154,11 @@ export async function auth(
     if (method !== 'POST') return fail(405)
     const email = normalizeEmail(await field(request, 'email'))
     // Membership checks and delivery run after the same response for every address.
-    options.waitUntil(requestLink(db, options, email))
+    options.waitUntil(
+      Promise.resolve()
+        .then(() => requestLink(db, options, email))
+        .catch(() => console.error('Authentication task failed')),
+    )
     return Response.json({ ok: true }, { headers })
   }
   if (path === '/api/auth/verify') {

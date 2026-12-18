@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as api from '../adminApi'
 import { adminText, conflictText } from '../locales/nl/admin'
+import { canonicalEqual, canonicalStringify } from '../shared/equality'
 import type { Tree } from '../model'
 
 export function useAdminState() {
@@ -101,8 +102,8 @@ export function useAdminState() {
 export function changedSections(before: Tree, after: Tree) {
   const result: string[] = []
   for (const key of ['people', 'sources', 'stories'] as const) {
-    const older = new Map(before[key].map((record) => [record.id, JSON.stringify(record)]))
-    const newer = new Map(after[key].map((record) => [record.id, JSON.stringify(record)]))
+    const older = new Map(before[key].map((record) => [record.id, canonicalStringify(record)]))
+    const newer = new Map(after[key].map((record) => [record.id, canonicalStringify(record)]))
     let changed = 0
     let added = 0
     let removed = 0
@@ -114,9 +115,9 @@ export function changedSections(before: Tree, after: Tree) {
     if (added || changed || removed)
       result.push(conflictText[key] + ' · ' + conflictText.changes(added, changed, removed))
   }
-  if (JSON.stringify(before.site) !== JSON.stringify(after.site) || before.siteYaml !== after.siteYaml)
+  if (!canonicalEqual(before.site, after.site) || before.siteYaml !== after.siteYaml)
     result.push(conflictText.site)
   if (before.importYaml !== after.importYaml) result.push(conflictText.profile)
-  if (JSON.stringify(before.imports) !== JSON.stringify(after.imports)) result.push(conflictText.imports)
+  if (!canonicalEqual(before.imports, after.imports)) result.push(conflictText.imports)
   return result
 }

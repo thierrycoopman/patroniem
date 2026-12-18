@@ -68,9 +68,7 @@ export function sha256Fallback(input: Uint8Array) {
   return Array.from(hash, (word) => word.toString(16).padStart(8, '0')).join('')
 }
 
-export async function loadArchive(element: HTMLElement) {
-  const content = element.textContent
-  const expected = element.dataset.digest
+export async function decodeArchivePayload(content: string | null, expected: string | undefined) {
   const compressedLimit = maxGedcomBytes + 1024 * 1024
   if (
     !expected ||
@@ -119,7 +117,11 @@ export async function loadArchive(element: HTMLElement) {
   const bytes = joinBytes(chunks, length)
   const digest = globalThis.crypto?.subtle ? await sha256Hex(bytes) : sha256Fallback(bytes)
   if (digest !== expected) throw new GedcomError('invalid-archive')
-  const result = parse(decodeFile(bytes))
+  return parse(decodeFile(bytes))
+}
+
+export async function loadArchive(element: HTMLElement) {
+  const result = await decodeArchivePayload(element.textContent, element.dataset.digest)
   element.remove()
   return result
 }

@@ -1,16 +1,6 @@
 import { createHash } from 'node:crypto'
-import {
-  closeSync,
-  constants,
-  fstatSync,
-  linkSync,
-  mkdtempSync,
-  openSync,
-  readSync,
-  rmSync,
-  writeFileSync,
-  type Stats,
-} from 'node:fs'
+import { closeSync, linkSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
+import { readRegularFile } from './read-file.ts'
 import { dirname, join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { decodeInput, maxGedcomBytes, parse } from '../src/workshop/codec.ts'
@@ -23,31 +13,25 @@ const help = 'Gebruik: node scripts/pack-archive.ts <origineel.ged> <privéarchi
 class ArchiveError extends Error {}
 
 function originalFile(path: string) {
-  function checkFile(stat: Stats) {
-    if (!stat.isFile() || stat.size === 0 || stat.size > maxGedcomBytes)
-      throw new ArchiveError('Kies een gewoon GEDCOM-bestand van hoogstens 64 MiB.')
-  }
-
-  const source = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK)
+  let bytes: Buffer
   try {
-    const stat = fstatSync(source)
-    checkFile(stat)
-    const bytes = Buffer.alloc(stat.size + 1)
-    let offset = 0
-    while (offset < bytes.length) {
-      const count = readSync(source, bytes, offset, bytes.length - offset, null)
-      if (!count) break
-      offset += count
-    }
-    const final = fstatSync(source)
-    if (offset !== stat.size || final.size !== stat.size || final.mtimeMs !== stat.mtimeMs)
-      throw new ArchiveError('Het bronbestand is gewijzigd tijdens het lezen. Probeer het opnieuw.')
-    if (bytes[0] === 0x50 && bytes[1] === 0x4b)
-      throw new ArchiveError('Kies het oorspronkelijke GEDCOM-bestand uit het ZIP-archief.')
-    return bytes.subarray(0, offset)
-  } finally {
-    closeSync(source)
+    bytes = readRegularFile(path, {
+      maxBytes: maxGedcomBytes,
+      nonEmpty: true,
+      invalidMessage: 'Kies een gewoon GEDCOM-bestand van hoogstens 64 MiB.',
+      changedMessage: 'Het bronbestand is gewijzigd tijdens het lezen. Probeer het opnieuw.',
+    })
+  } catch (error) {
+    if (
+      (error instanceof Error && error.message.startsWith('Kies ')) ||
+      (error instanceof Error && error.message.startsWith('Het '))
+    )
+      throw new ArchiveError(error.message)
+    throw error
   }
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b)
+    throw new ArchiveError('Kies het oorspronkelijke GEDCOM-bestand uit het ZIP-archief.')
+  return bytes
 }
 
 const digestOf = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -120,7 +104,7 @@ function run(args: string[]) {
     console.log(help)
     return
   }
-  if (args.length !== 2 || args.some((arg) => !arg || arg.startsWith('--'))) throw new ArchiveError(help)
+  if (args.length !== 2 || args.some((arg) => !arg || arg.startsWith('-'))) throw new ArchiveError(help)
   const [input, output] = args
   saveArchive(output, archiveSql(originalFile(input)))
   console.log('Privéarchief verpakt. Bewaar het SQL-bestand op een veilige plaats.')

@@ -3,12 +3,13 @@ import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, GitFork } from 'lucide-react'
 import { fullName, lifespan } from '../family/graph'
-import { discovery } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 import type { Tree } from '../model'
-import { nl } from '../nl'
 import { formatNumber } from '../shared/format'
 import { safeImageUrl } from '../shared/urls'
-import { familyTree, profile } from '../ui/familyPaths'
+import { isPublished } from '../shared/visibility'
+import { familyTree, profile, storyUrl } from '../ui/familyPaths'
+import { usePreviewHref } from '../ui/preview'
 import { PageHead } from '../ui/PageHead'
 import { usePageTitle } from '../ui/PageTitle'
 import { Portrait } from '../ui/Portrait'
@@ -38,17 +39,19 @@ function useFigures(tree: Tree) {
 }
 
 export function Home({ tree }: { tree: Tree }) {
+  const href = usePreviewHref()
   const { site, stories } = tree
   const { graph, names, places } = useFigures(tree)
   const people = [...graph.people.values()].slice(0, 4)
   const root = people[0]
-  const featured = stories.find((story) => storyCover(story, tree))
+  const visibleStories = stories.filter(isPublished)
+  const featured = visibleStories.find((story) => storyCover(story, tree))
   const photo = featured && storyCover(featured, tree)
   const shortcuts = [
-    { label: nl.persons, to: '/zoeken', value: graph.people.size },
-    { label: nl.people, to: '/familienamen', value: names },
-    { label: nl.places, to: '/plaatsen', value: places },
-    { label: discovery.sources, to: '/collecties', value: graph.sources.size },
+    { label: t.common.persons, to: '/zoeken', value: graph.people.size },
+    { label: t.common.people, to: '/familienamen', value: names },
+    { label: t.common.places, to: '/plaatsen', value: places },
+    { label: t.common.sources, to: '/collecties', value: graph.sources.size },
   ]
   usePageTitle(undefined, site.title)
   return (
@@ -56,21 +59,21 @@ export function Home({ tree }: { tree: Tree }) {
       <section className={'welcome' + (!photo ? ' plain' : '')}>
         <div className="intro">
           <p className="eyebrow">{site.title}</p>
-          <h1>{site.home.find((block) => block.type === 'search')?.heading || discovery.who}</h1>
+          <h1>{site.home.find((block) => block.type === 'search')?.heading || t.site.home.heading}</h1>
           {site.introduction && <p className="introduction">{site.introduction}</p>}
           <SearchForm
             extra={
               root && (
-                <Link className="link" to={familyTree(root)}>
+                <Link className="link" to={href(familyTree(root))}>
                   <GitFork size={18} aria-hidden />
-                  {discovery.viewTree}
+                  {t.common.viewTree}
                 </Link>
               )
             }
           />
         </div>
         {featured && photo && (
-          <Link className="hero-photo" to={'/verhaal/' + encodeURIComponent(featured.id)}>
+          <Link className="hero-photo" to={href(storyUrl(featured.id))}>
             <img src={photo} alt="" />
             <span>
               {featured.title}
@@ -79,9 +82,9 @@ export function Home({ tree }: { tree: Tree }) {
           </Link>
         )}
       </section>
-      <nav className="figures" aria-label={discovery.figures}>
+      <nav className="figures" aria-label={t.site.content.figures}>
         {shortcuts.map(({ label, to, value }) => (
-          <Link key={to} to={to}>
+          <Link key={to} to={href(to)}>
             <strong>{formatNumber(value)}</strong> <span>{label}</span>
           </Link>
         ))}
@@ -94,16 +97,18 @@ export function Home({ tree }: { tree: Tree }) {
         <section className="shelf">
           <div className="section-title">
             <h2>
-              {site.charts.showPortraits && safeImageUrl(root.photo) ? nl.portrait : discovery.fromTree}
+              {site.charts.showPortraits && safeImageUrl(root.photo)
+                ? t.common.portrait
+                : t.site.home.fromTheTree}
             </h2>
-            <Link className="link" to="/zoeken">
-              {nl.all}
+            <Link className="link" to={href('/zoeken')}>
+              {t.common.all}
               <ArrowRight size={18} aria-hidden />
             </Link>
           </div>
           <div className="portraits">
             {people.map((person) => (
-              <Link className="person" key={person.id} to={profile(person)}>
+              <Link className="person" key={person.id} to={href(profile(person))}>
                 <Portrait person={person} className="avatar avatar-lg" show={site.charts.showPortraits} />
                 <span>
                   <strong>{fullName(person)}</strong>
@@ -125,29 +130,30 @@ export function Home({ tree }: { tree: Tree }) {
 }
 
 export function Statistics({ tree }: { tree: Tree }) {
+  const href = usePreviewHref()
   const { graph, names, places, centuries } = useFigures(tree)
   const maximum = Math.max(1, ...centuries.values())
-  usePageTitle(nl.statistics, tree.site.title)
+  usePageTitle(t.common.statistics, tree.site.title)
   return (
     <section className="directory">
-      <PageHead title={nl.statistics} lead={discovery.statsHelp} />
+      <PageHead title={t.common.statistics} lead={t.site.statistics.intro} />
       <div className="figures">
         {(
           [
-            ['/zoeken', nl.persons, graph.people.size],
-            ['/familienamen', nl.people, names],
-            ['/plaatsen', nl.places, places],
-            ['/takken', nl.branches, tree.site.branches?.length ?? 0],
+            ['/zoeken', t.common.persons, graph.people.size],
+            ['/familienamen', t.common.people, names],
+            ['/plaatsen', t.common.places, places],
+            ['/takken', t.common.branches, tree.site.branches?.length ?? 0],
           ] as const
         ).map(([url, label, count]) => (
-          <Link key={url} to={url} className="figure-reverse">
+          <Link key={url} to={href(url)} className="figure-reverse">
             <span>{label}</span> <strong>{formatNumber(count)}</strong>
           </Link>
         ))}
       </div>
       {!!centuries.size && (
         <section className="shelf">
-          <h2>{discovery.century}</h2>
+          <h2>{t.site.statistics.birthsPerCentury}</h2>
           <ul className="centuries">
             {[...centuries]
               .sort(([a], [b]) => a - b)

@@ -96,5 +96,40 @@ test('invite-only membership reviews pasted addresses, preserves roles and revok
     'disabled',
     'active',
   ])
+  const head = await membership(
+    new Request(origin + '/api/users', { method: 'HEAD', headers: { Origin: origin, Cookie: admin } }),
+    db,
+    options,
+  )
+  assert.ok(head instanceof Response && head.status === 200)
+  const unknownPath = await membership(
+    new Request(origin + '/api/users/nope', { method: 'POST', headers: { Origin: origin, Cookie: admin } }),
+    db,
+    options,
+  )
+  assert.ok(unknownPath instanceof Response && unknownPath.status === 404)
+  const badMethod = await membership(
+    new Request(origin + '/api/users/bulk', { method: 'GET', headers: { Origin: origin, Cookie: admin } }),
+    db,
+    options,
+  )
+  assert.ok(badMethod instanceof Response && badMethod.status === 405)
+  await assert.rejects(
+    () =>
+      membership(
+        new Request(origin + '/api/users/disable', {
+          method: 'POST',
+          headers: { Origin: origin, Cookie: admin, 'Content-Type': 'text/plain' },
+          body: '{}',
+        }),
+        db,
+        options,
+      ),
+    (error: unknown) => error instanceof Error && 'status' in error && error.status === 415,
+  )
+  assert.equal((await call('users/disable', admin, { email: 'not-an-email' })).status, 400)
+  assert.deepEqual(await (await call('users/bulk', admin, { mode: 'preview', text: 'bad' })).json(), {
+    rows: [{ line: 1, email: 'bad', status: 'invalid' }],
+  })
   sqlite.close()
 })

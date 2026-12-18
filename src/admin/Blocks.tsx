@@ -1,14 +1,88 @@
 import { adminCopy as copy } from '../locales/nl/admin'
-import { useId, useState } from 'react'
-import { ArrowDown, ArrowUp, X, Plus } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
+import { X, Plus } from 'lucide-react'
 import type { Block, BlockType, Site, Tree } from '../model'
-import { blocks, personTypes } from '../blocks'
+import { blocks } from '../blocks'
 import { PeoplePicker, Field } from './fields'
 import { ConfirmAction } from './ConfirmDialog'
+import { moveItem, ReorderControls } from './ReorderControls'
 import { adminText, settingsText } from '../locales/nl/admin'
 import { ContentBlocks } from '../visitors'
-import { project } from '../../server/publication'
+import { project } from '../shared/publication'
+import { isPublished } from '../shared/visibility'
 import * as t from '../locales/index.ts'
+
+type BlockContext = {
+  block: Block
+  name: string
+  tree: Tree
+  site: Site
+  page?: string
+  categoryId: string
+  set: (ref: string) => void
+}
+
+function renderPicker(
+  { name, block, set }: BlockContext,
+  options: ReadonlyArray<{ id: string; title: string; approved?: boolean; withdrawn?: boolean }>,
+) {
+  return (
+    <label className="ad-field">
+      {t.adminSite.blocks.choose(name)}
+      <select value={block.ref} onChange={(e) => set(e.target.value)}>
+        <option value="">{t.adminSite.blocks.chooseFromList}</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.title}
+            {'approved' in o && !isPublished({ approved: !!o.approved, withdrawn: o.withdrawn })
+              ? ' · ' + adminText.private
+              : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+const renderPerson = ({ tree, block, set }: BlockContext) => (
+  <PeoplePicker
+    people={tree.people}
+    title={copy.person}
+    selected={block.ref ? [block.ref] : []}
+    change={(ids) => set(ids.at(-1) ?? '')}
+  />
+)
+const renderText = ({ name, block, set }: BlockContext) => (
+  <Field label={name} rows={4} value={block.ref} onChange={set} />
+)
+const renderNone = () => null
+
+const blockEditors: Record<BlockType, (context: BlockContext) => ReactNode> = {
+  text: renderText,
+  quote: renderText,
+  latest: ({ block, set, categoryId }) => (
+    <Field label={copy.allStoryCategories} value={block.ref} onChange={set} list={categoryId} />
+  ),
+  story: (ctx) => renderPicker(ctx, ctx.tree.stories),
+  collection: (ctx) => renderPicker(ctx, ctx.site.collections),
+  branch: (ctx) => renderPicker(ctx, ctx.site.branches ?? []),
+  source: (ctx) => renderPicker(ctx, ctx.tree.sources),
+  page: (ctx) =>
+    renderPicker(
+      ctx,
+      ctx.site.pages.filter((p) => p.id !== ctx.page),
+    ),
+  person: renderPerson,
+  family: renderPerson,
+  tree: renderPerson,
+  timeline: renderPerson,
+  kinship: renderPerson,
+  branches: renderNone,
+  search: renderNone,
+  names: renderNone,
+  places: renderNone,
+  statistics: renderNone,
+}
 
 export function BlockEditor({
   items,
@@ -28,26 +102,9 @@ export function BlockEditor({
   const [type, choose] = useState<BlockType>('text')
   const categoryId = useId()
   const categories = [...new Set(tree.stories.flatMap(({ category }) => (category ? [category] : [])))]
-  function choices(key: string) {
-    switch (key) {
-      case 'story':
-        return tree.stories
-      case 'collection':
-        return site.collections
-      case 'branch':
-        return site.branches ?? []
-      case 'source':
-        return tree.sources
-      case 'page':
-        return site.pages.filter((p) => p.id !== page)
-      default:
-        return []
-    }
-  }
+
   function move(from: number, to: number) {
-    const result = items.slice()
-    result.splice(to, 0, ...result.splice(from, 1))
-    change(result)
+    change(moveItem(items, from, to))
   }
   const view = preview ? project({ ...tree, site: { ...site, highlights: items } }) : null
   return (
@@ -58,11 +115,10 @@ export function BlockEditor({
         ))}
       </datalist>
       {items.map((block, i) => {
-        const options = choices(block.type)
-        const name = blocks[block.type as keyof typeof blocks]
-        function set(ref: string) {
-          change(items.map((b, j) => (i === j ? { ...b, ref } : b)))
-        }
+        const blockType = block.type as BlockType
+        const name = blocks[blockType]
+        const set = (ref: string) => change(items.map((b, j) => (i === j ? { ...b, ref } : b)))
+        const renderField = blockEditors[blockType]
         return (
           <div
             className="block-row"
@@ -79,24 +135,7 @@ export function BlockEditor({
                 {i + 1}. {name}
               </strong>
               <div className="ad-tools">
-                <button
-                  type="button"
-                  className="ad-link"
-                  disabled={!i}
-                  aria-label={t.adminSite.order.moveUp(name)}
-                  onClick={() => move(i, i - 1)}
-                >
-                  <ArrowUp size={18} /> {t.adminSite.order.up}
-                </button>
-                <button
-                  type="button"
-                  className="ad-link"
-                  disabled={i === items.length - 1}
-                  aria-label={t.adminSite.order.moveDown(name)}
-                  onClick={() => move(i, i + 1)}
-                >
-                  <ArrowDown size={18} /> {t.adminSite.order.down}
-                </button>
+                <ReorderControls index={i} length={items.length} name={name} onMove={move} />
                 <ConfirmAction
                   className="ad-icon"
                   label={name + copy.removeSuffix}
@@ -109,31 +148,7 @@ export function BlockEditor({
                 </ConfirmAction>
               </div>
             </div>
-            {personTypes.includes(block.type) ? (
-              <PeoplePicker
-                people={tree.people}
-                title={copy.person}
-                selected={block.ref ? [block.ref] : []}
-                change={(ids) => set(ids.at(-1) ?? '')}
-              />
-            ) : ['text', 'quote'].includes(block.type) ? (
-              <Field label={name} rows={4} value={block.ref} onChange={set} />
-            ) : ['collection', 'source', 'story', 'branch', 'page'].includes(block.type) ? (
-              <label className="ad-field">
-                {t.adminSite.blocks.choose(name)}
-                <select value={block.ref} onChange={(e) => set(e.target.value)}>
-                  <option value="">{t.adminSite.blocks.chooseFromList}</option>
-                  {options.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.title}
-                      {'approved' in o && (!o.approved || o.withdrawn) ? ' · ' + adminText.private : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : block.type === 'latest' ? (
-              <Field label={copy.allStoryCategories} value={block.ref} onChange={set} list={categoryId} />
-            ) : null}
+            {renderField?.({ block, name, tree, site, page, categoryId, set })}
           </div>
         )
       })}

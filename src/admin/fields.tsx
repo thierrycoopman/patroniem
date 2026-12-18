@@ -37,6 +37,7 @@ type FieldProps = {
   list?: string
   invalid?: boolean
   error?: string
+  maxLength?: number
 }
 export function Field({
   label,
@@ -49,6 +50,7 @@ export function Field({
   list,
   invalid,
   error,
+  maxLength,
 }: FieldProps) {
   const id = useId()
   const descriptions = [hint && id + '-hint', error && id + '-error'].filter(Boolean).join(' ')
@@ -57,6 +59,7 @@ export function Field({
     value: value ?? '',
     required,
     placeholder,
+    maxLength,
     'aria-invalid': invalid || undefined,
     'aria-describedby': descriptions || undefined,
     onChange: (event: { target: { value: string } }) => onChange(event.target.value),
@@ -74,6 +77,43 @@ export function Field({
           {error}
         </small>
       )}
+    </div>
+  )
+}
+
+export function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  hint,
+  disabled,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  options: ReadonlyArray<{ value: string; label: string }>
+  hint?: string
+  disabled?: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="ad-field">
+      <label htmlFor={id}>{label}</label>
+      {hint && <small id={id + '-hint'}>{hint}</small>}
+      <select
+        id={id}
+        value={value}
+        disabled={disabled}
+        aria-describedby={hint ? id + '-hint' : undefined}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }

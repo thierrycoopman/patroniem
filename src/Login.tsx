@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { TreeDeciduous } from 'lucide-react'
 import * as t from './locales/index.ts'
+import { clearSavedDrafts } from './ui/drafts'
 
 const copy = t.login
 export type Session = {
@@ -14,8 +15,7 @@ export type Session = {
 export async function logout() {
   const response = await fetch('/api/session', { method: 'DELETE' })
   if (!response.ok) throw Error()
-  for (const key of Object.keys(sessionStorage))
-    if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
+  clearSavedDrafts()
   location.replace('/')
 }
 export function Login({ token, embedded = false }: { token: string | null; embedded?: boolean }) {

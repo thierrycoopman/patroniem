@@ -3,7 +3,7 @@ import * as t from '../locales/index.ts'
 import { rich } from '../locales/rich.tsx'
 import { Users as UserManagement } from './Users'
 import { Guide } from './Guide'
-import { MediaLibrary } from './Editorial'
+import { MediaLibrary } from './MediaLibrary'
 import { Images, BookOpenCheck, Archive } from 'lucide-react'
 import { Inbox } from '../Corrections'
 import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react'
@@ -28,11 +28,11 @@ import {
   X,
 } from 'lucide-react'
 import * as api from '../adminApi'
-import { nl } from '../nl'
 import { adminText, conflictText, editorText, publicationText } from '../locales/nl/admin'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { InMast } from '../ui/InMast'
 import { ConfirmAction } from './ConfirmDialog'
+import { SessionExpiredAlert } from './SessionExpiredAlert'
 import { Dashboard, History as HistoryPanel, Publication, type Section } from './AdministrationSections'
 import { groups, Records } from './Records'
 import { changedSections, useAdminState } from './useAdminState'
@@ -68,60 +68,53 @@ function SectionChanges({ title, items }: { title: string; items: string[] }) {
   )
 }
 
-const help: Record<string, string> = {
-  website: 'pagina',
-  bronnen: 'media',
-  media: 'media',
-  werkplaats: 'inlezen',
-  geschiedenis: 'herstellen',
-  personen: 'personen',
-  verhalen: 'verhalen',
-  publiceren: 'publiceren',
-  inlezen: 'inlezen',
-  meldingen: 'meldingen',
-  reservekopie: 'reservekopie',
+interface AdminSection {
+  path: string
+  label: string
+  icon: typeof LayoutGrid
+  help?: string
+  heading?: string
+  adminOnly?: boolean
+  usersOnly?: boolean
 }
-const sections = [
+
+const sections: readonly AdminSection[] = [
   { path: '', label: copy.overview, icon: LayoutGrid },
   { path: 'handleiding', label: copy.guide, icon: BookOpenCheck },
-  { path: 'personen', label: nl.persons, icon: Users },
-  { path: 'inlezen', label: copy.importFile, icon: Upload },
-  { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench },
-  { path: 'verhalen', label: nl.stories, icon: BookOpen },
-  { path: 'media', label: t.admin.nav.media, icon: Images },
-  { path: 'bronnen', label: copy.sources, icon: FileText },
-  { path: 'website', label: copy.website, icon: Globe2 },
-  { path: 'gebruikers', label: t.users.title, icon: Users },
-  { path: 'meldingen', label: copy.inbox, icon: Shield },
-  { path: 'geschiedenis', label: t.admin.nav.versions, icon: History },
-  { path: 'reservekopie', label: copy.backups, icon: Archive },
-  { path: 'publiceren', label: copy.publish, icon: Send },
+  { path: 'personen', label: t.common.persons, icon: Users, help: 'personen', heading: t.common.tree },
+  { path: 'inlezen', label: copy.importFile, icon: Upload, help: 'inlezen' },
+  { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench, help: 'inlezen' },
+  { path: 'verhalen', label: t.common.stories, icon: BookOpen, help: 'verhalen', heading: copy.content },
+  { path: 'media', label: t.admin.nav.media, icon: Images, help: 'media' },
+  { path: 'bronnen', label: copy.sources, icon: FileText, help: 'media' },
+  { path: 'website', label: copy.website, icon: Globe2, help: 'pagina', heading: copy.websiteAndAdmin },
+  { path: 'gebruikers', label: t.users.title, icon: Users, adminOnly: true, usersOnly: true },
+  { path: 'meldingen', label: copy.inbox, icon: Shield, help: 'meldingen', adminOnly: true },
+  { path: 'geschiedenis', label: t.admin.nav.versions, icon: History, help: 'herstellen' },
+  { path: 'reservekopie', label: copy.backups, icon: Archive, help: 'reservekopie', adminOnly: true },
+  { path: 'publiceren', label: copy.publish, icon: Send, help: 'publiceren' },
 ]
-const headings: Record<string, string> = {
-  personen: nl.tree,
-  verhalen: copy.content,
-  website: copy.websiteAndAdmin,
-}
 
 function AdminNavigation({
   section,
+  routeKey,
   administrator,
   usersEnabled,
   clearFeedback,
 }: {
   section: string
+  routeKey: string
   administrator: boolean
   usersEnabled?: boolean
   clearFeedback: () => void
 }) {
-  const [expanded, setExpanded] = useState(false)
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const expanded = openAt === routeKey
   const toggle = useRef<HTMLButtonElement>(null)
   const navigation = useRef<HTMLDivElement>(null)
   const navigationId = useId()
   const available = sections.filter(
-    ({ path }) =>
-      (administrator || !['reservekopie', 'meldingen'].includes(path)) &&
-      (path !== 'gebruikers' || (administrator && usersEnabled)),
+    ({ adminOnly, usersOnly }) => (!adminOnly || administrator) && (!usersOnly || usersEnabled),
   )
   const current = available.find(({ path }) => path === section)?.label ?? t.admin.shell.unknownScreen
 
@@ -136,7 +129,7 @@ function AdminNavigation({
         !button?.getClientRects().length
       )
         return
-      setExpanded(false)
+      setOpenAt(null)
       button.focus()
     }
     document.addEventListener('keydown', closeOnEscape)
@@ -153,17 +146,21 @@ function AdminNavigation({
           aria-expanded={expanded}
           aria-controls={navigationId}
           aria-label={t.admin.shell.mobileMenu}
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => setOpenAt(expanded ? null : routeKey)}
         >
           {expanded ? <X size={19} aria-hidden /> : <Menu size={19} aria-hidden />}
           {t.site.shell.menu}
         </button>
         <span>{current}</span>
       </div>
-      <nav id={navigationId} aria-label={nl.admin} className={expanded ? 'ad-nav ad-nav-open' : 'ad-nav'}>
-        {available.map(({ path, label, icon: Icon }) => (
+      <nav
+        id={navigationId}
+        aria-label={t.common.admin}
+        className={expanded ? 'ad-nav ad-nav-open' : 'ad-nav'}
+      >
+        {available.map(({ path, label, icon: Icon, heading }) => (
           <Fragment key={path}>
-            {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
+            {heading && <strong className="menu-heading">{heading}</strong>}
             <NavLink end={!path} to={path ? '/beheer/' + path : '/beheer'} onClick={clearFeedback}>
               <Icon size={20} aria-hidden />
               {label}
@@ -244,14 +241,12 @@ export default function Admin({
       <div className="admin">
         <AdminHead signOut={signOut} leaving={leaving} />
         {error ? (
-          <div role="alert">
-            <p>{error.message}</p>
+          <div>
             {error.code === 'session-expired' ? (
-              <a className="btn" href="/beheer" target="_blank" rel="noopener">
-                {adminText.signIn}
-                <span className="sr-only"> {t.common.newTab}</span>
-              </a>
-            ) : null}
+              <SessionExpiredAlert message={error.message} />
+            ) : (
+              <p role="alert">{error.message}</p>
+            )}
             <button type="button" className="btn" disabled={busy} onClick={() => void inspectLatest()}>
               {adminText.retry}
             </button>
@@ -285,7 +280,7 @@ export default function Admin({
           target="_blank"
           rel="noopener"
           aria-label={t.admin.shell.helpForScreen + ' ' + t.common.newTab}
-          to={'/beheer/handleiding/' + (help[section] ?? 'begin')}
+          to={'/beheer/handleiding/' + (sections.find((entry) => entry.path === section)?.help ?? 'begin')}
         >
           <BookOpenCheck size={18} aria-hidden />
           <span className="ad-help-full">{t.admin.shell.helpForScreen}</span>
@@ -299,21 +294,19 @@ export default function Admin({
       </AdminHead>
       <div className="ad-layout">
         <AdminNavigation
-          key={location.key}
           section={section}
+          routeKey={location.key}
           administrator={administrator}
           usersEnabled={usersEnabled}
           clearFeedback={clearFeedback}
         />
         <div className="ad-main">
           {error && (
-            <div role="alert">
-              <p>{error.message}</p>
-              {error.code === 'session-expired' && (
-                <a className="btn" href="/beheer" target="_blank" rel="noopener">
-                  {adminText.signIn}
-                  <span className="sr-only"> {t.common.newTab}</span>
-                </a>
+            <div>
+              {error.code === 'session-expired' ? (
+                <SessionExpiredAlert message={error.message} />
+              ) : (
+                <p role="alert">{error.message}</p>
               )}
               {error.code === 'conflict' && (
                 <div>
@@ -387,7 +380,7 @@ export default function Admin({
                     />
                   </EditorSection>
                 ) : (
-                  <p role="alert">{nl.missing}</p>
+                  <p role="alert">{t.common.missing}</p>
                 )
               }
             />
@@ -452,7 +445,7 @@ export default function Admin({
             <Route
               path="meldingen"
               element={
-                administrator ? <Inbox people={state.draft.people} /> : <p role="alert">{nl.missing}</p>
+                administrator ? <Inbox people={state.draft.people} /> : <p role="alert">{t.common.missing}</p>
               }
             />
             <Route

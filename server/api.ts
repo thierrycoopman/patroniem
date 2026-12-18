@@ -1,23 +1,25 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import type { Revision, Tree } from '../src/model.ts'
 import { readConfiguration, ValidationError, validateTree } from '../src/shared/validate.ts'
+import { safeMediaKey } from '../src/shared/urls.ts'
 import { errorResponse, methodNotAllowed, privateHeaders, readObject, reply } from './http.ts'
+import type { PublicMedia } from './media.ts'
 import { project } from './publication.ts'
 import { snapshotLimit } from './snapshot.ts'
 export type { Revision } from '../src/model.ts'
 
 export interface Actor {
   email: string
-  role: 'admin' | 'editor'
+  role: 'admin' | 'editor' | 'reader'
 }
 
 export type History = { id: number; label: string; date: string; actor?: string }[]
-export interface Store {
+export interface RevisionStore {
   read(id?: number): Promise<Revision | undefined>
   history(): Promise<History>
   insert(row: Revision): Promise<boolean>
-  isPublicMedia(key: string): Promise<boolean>
 }
+export interface Store extends RevisionStore, PublicMedia {}
 
 const reads = new Set(['admin', 'preview', 'tree'])
 const writes = new Set(['save', 'restore', 'publish', 'import-backup'])
@@ -41,16 +43,29 @@ function retainProjectionRestrictions(tree: Tree, current: Tree, live: Tree) {
     const restored = afterPeople.get(person.id)?.photo
     if (restored && restored !== beforePeople.get(person.id)?.photo) delete person.photo
   }
+  const currentSources = new Map(current.sources.map((entry) => [entry.id, entry]))
   for (const source of tree.sources) {
     const restored = afterSources.get(source.id)
-    if (!restored) continue
     const previous = beforeSources.get(source.id)
     const previousViews = new Set(previous?.files?.map(({ view }) => view))
     const revived = new Set(
-      restored.files?.filter(({ view }) => !previousViews.has(view)).map(({ view }) => view),
+      restored?.files?.filter(({ view }) => !previousViews.has(view)).map(({ view }) => view),
     )
     if (revived.size) source.files = source.files?.filter(({ view }) => !revived.has(view))
-    if (source.image === restored.image && restored.image !== previous?.image) delete source.image
+    if (source.image) {
+      const currentImage = currentSources.get(source.id)?.image
+      const imageKey = safeMediaKey(source.image)
+      const wasExposed =
+        previous?.image === source.image || (imageKey !== undefined && previousViews.has(imageKey))
+      const revivedImage = imageKey !== undefined && revived.has(imageKey)
+      if (
+        revivedImage ||
+        (!wasExposed && currentImage !== source.image) ||
+        (restored && source.image === restored.image && restored.image !== previous?.image)
+      ) {
+        delete source.image
+      }
+    }
   }
   for (const story of tree.stories) {
     const restored = afterStories.get(story.id)?.image
@@ -144,6 +159,7 @@ export async function api(request: Request, store: Store, actor?: Actor) {
   if (reading ? request.method !== 'GET' && request.method !== 'HEAD' : request.method !== 'POST')
     return methodNotAllowed(reading ? ['GET', 'HEAD'] : ['POST'])
   if (action !== 'tree' && !actor) return reply(401, serverText.adminSignIn)
+  if (action !== 'tree' && actor?.role === 'reader') return reply(403, serverText.adminAction)
   if (!reading && action !== 'save' && actor?.role !== 'admin') return reply(403, serverText.adminAction)
 
   try {

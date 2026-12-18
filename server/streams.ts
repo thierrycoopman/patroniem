@@ -1,3 +1,5 @@
+export const d1PartLimit = 1_800_000
+
 export class CapacityError extends Error {
   constructor() {
     super('Byte limit exceeded')
@@ -15,17 +17,20 @@ export function byteLimit<T extends Uint8Array = Uint8Array>(limit: number) {
   })
 }
 
-export function streamFrom<T>(iterator: Iterator<T> | AsyncIterator<T>) {
-  return new ReadableStream<T>({
-    async pull(controller) {
-      const result = await iterator.next()
-      if (result.done) controller.close()
-      else controller.enqueue(result.value)
+export function streamFrom<T>(iterator: Iterator<T> | AsyncIterator<T>, strategy?: QueuingStrategy<T>) {
+  return new ReadableStream<T>(
+    {
+      async pull(controller) {
+        const result = await iterator.next()
+        if (result.done) controller.close()
+        else controller.enqueue(result.value)
+      },
+      async cancel() {
+        await iterator.return?.()
+      },
     },
-    async cancel() {
-      await iterator.return?.()
-    },
-  })
+    strategy,
+  )
 }
 
 export async function collect(stream: ReadableStream<Uint8Array>, limit: number) {
@@ -70,4 +75,18 @@ export function base64(bytes: Uint8Array) {
   return btoa(parts.join(''))
 }
 
-export const fromBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
+export function fromBase64(value: string) {
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value))
+    throw new Error('Invalid base64 payload')
+  const bytes = Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
+  if (value.endsWith('==') && bytes.length >= 1 && value.at(-3) && 'AQgw'.includes(value.at(-3)!) === false)
+    throw new Error('Noncanonical base64 padding')
+  if (
+    value.endsWith('=') &&
+    !value.endsWith('==') &&
+    value.at(-2) &&
+    'AEIMQUYcgkosw048'.includes(value.at(-2)!) === false
+  )
+    throw new Error('Noncanonical base64 padding')
+  return bytes
+}

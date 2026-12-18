@@ -3,17 +3,19 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ChevronRight, LockKeyhole, Plus } from 'lucide-react'
 import { simplify } from '../shared/format'
-import { nl } from '../nl'
-import { ContentEditor, PersonEditor } from './Edit'
+import * as t from '../locales/index.ts'
+import { isPublished } from '../shared/visibility'
+import { ContentEditor } from './ContentEditor'
+import { PersonEditor } from './PersonEditor'
 import { findPeople, individualName, lifetime, SearchBox, showable } from './fields'
 import type { Section } from './AdministrationSections'
 
 type Category = 'people' | 'sources' | 'stories'
 
 export const groups = {
-  people: { base: '/beheer/personen', title: nl.persons, add: copy.addPerson },
+  people: { base: '/beheer/personen', title: t.common.persons, add: copy.addPerson },
   sources: { base: '/beheer/bronnen', title: copy.sources, add: copy.addSource },
-  stories: { base: '/beheer/verhalen', title: nl.stories, add: copy.writeStory },
+  stories: { base: '/beheer/verhalen', title: t.common.stories, add: copy.writeStory },
 }
 
 export function Records({ kind, state, busy, save }: Section & { kind: Category }) {
@@ -53,12 +55,14 @@ export function Records({ kind, state, busy, save }: Section & { kind: Category 
       ? findPeople(state.draft.people, query)
       : state.draft[kind].filter((item) => simplify(item.title).includes(simplify(query)))
   const rows = filtered.filter((item) => {
-    const visible = 'first' in item ? showable(item) : item.approved && !item.withdrawn
+    const visible = 'first' in item ? showable(item) : isPublished(item)
     return filter === 'all' || (filter === 'public' ? visible : !visible)
   })
   function change(name: string, value: string) {
-    params.set(name, value)
-    navigate(base + '?' + params, { replace: true })
+    if (value) params.set(name, value)
+    else params.delete(name)
+    const next = params.toString()
+    navigate(next ? base + '?' + next : base, { replace: true })
     setLimit(pageSize)
   }
   return (
@@ -92,7 +96,7 @@ export function Records({ kind, state, busy, save }: Section & { kind: Category 
       <div className="ad-records">
         {rows.slice(0, limit).map((item) => {
           const isPerson = 'first' in item
-          const visible = isPerson ? showable(item) : item.approved && !item.withdrawn
+          const visible = isPerson ? showable(item) : isPublished(item)
           return (
             <Link className="ad-record" key={item.id} to={base + '/' + encodeURIComponent(item.id) + search}>
               <span>
@@ -101,7 +105,7 @@ export function Records({ kind, state, busy, save }: Section & { kind: Category 
                   {isPerson
                     ? [lifetime(item), item.birthPlace].filter(Boolean).join(' · ')
                     : 'place' in item
-                      ? [item.date, item.place].join(' · ')
+                      ? [item.date, item.place].filter(Boolean).join(' · ')
                       : ''}
                 </small>
               </span>
@@ -116,7 +120,7 @@ export function Records({ kind, state, busy, save }: Section & { kind: Category 
         })}
       </div>
       {limit < rows.length && (
-        <button className="btn" onClick={() => setLimit(limit + pageSize)}>
+        <button type="button" className="btn" onClick={() => setLimit(limit + pageSize)}>
           {copy.more}
         </button>
       )}

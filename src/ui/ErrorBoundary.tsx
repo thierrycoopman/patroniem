@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react'
-import { visitor } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
 
 type BoundaryProps = {
   children: ReactNode
@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 
   render() {
-    if (this.state.failed) return this.props.fallback ?? <p role="alert">{visitor.unexpectedError}</p>
+    if (this.state.failed) return this.props.fallback ?? <p role="alert">{t.site.shell.unexpectedError}</p>
     return this.props.children
   }
 }

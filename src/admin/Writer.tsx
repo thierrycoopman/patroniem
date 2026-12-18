@@ -29,7 +29,7 @@ function plainDocument(contents: string) {
     type: 'doc',
     content: contents
       .replace(/\r\n?/g, '\n')
-      .split(/\n\n+/)
+      .split(/\n(?:[ \t]*\n)+/)
       .map((part) => {
         const lines = part
           .split('\n')
@@ -84,6 +84,7 @@ export default function Writer({
           label={t.admin.writer.category}
           placeholder={t.admin.writer.categoryPlaceholder}
           value={story.category}
+          maxLength={120}
           onChange={(category) => change({ category })}
         />
         <label className="ad-field">

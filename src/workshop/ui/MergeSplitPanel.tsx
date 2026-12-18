@@ -4,10 +4,10 @@ import { all, content, first, isPointer, type Dataset, type Field } from '../cod
 import { mergePeople, splitPerson } from '../operations.ts'
 import { MatchList } from './MatchList.tsx'
 import { displayName, PeopleList, PersonCard, RawField } from './PeopleList.tsx'
+import { isPrivacyTag } from '../privacy.ts'
 import type { Apply } from './types.ts'
 
 const copy = workshop.identity
-const privateTags = new Set(['_LIVING', '_LIV', '_PRIVATE', 'RESN', '_RESN'])
 
 function personFieldSummary(field: Field, tree: Dataset) {
   const title = copy.fields[field.tag as keyof typeof copy.fields] ?? copy.unrecognisedField
@@ -24,7 +24,7 @@ function personFieldSummary(field: Field, tree: Dataset) {
   } else if (isPointer(field.value)) {
     const target = tree.byId.get(field.value)
     value = target?.tag === 'INDI' ? displayName(target, tree) : content(first(target, 'TITL'), tree.version)
-  } else if (!privateTags.has(field.tag)) {
+  } else if (!isPrivacyTag(field.tag)) {
     value = [
       content(field, tree.version),
       content(first(field, 'DATE'), tree.version),
@@ -140,7 +140,7 @@ function SplitPerson({
         </label>
         <p>{copy.splitExplanation}</p>
         {person.children.map((item, index) => {
-          const locked = privateTags.has(item.tag) || item === primaryName
+          const locked = isPrivacyTag(item.tag) || item === primaryName
           return (
             <div className="wk-split-field" key={item.tag + ':' + item.line + ':' + index}>
               <label className="wk-check">

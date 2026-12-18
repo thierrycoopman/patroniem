@@ -1,8 +1,7 @@
 import { Search as Lens, SlidersHorizontal } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { discovery } from '../locales/nl/visitor'
-import { nl } from '../nl'
+import * as t from '../locales/index.ts'
 
 export function SearchForm({ advanced = false, extra }: { advanced?: boolean; extra?: ReactNode }) {
   const [params] = useSearchParams()
@@ -27,27 +26,27 @@ export function SearchForm({ advanced = false, extra }: { advanced?: boolean; ex
       <div className="query">
         <Lens size={20} aria-hidden />
         <input
-          aria-label={discovery.name}
+          aria-label={t.site.searchForm.nameLabel}
           name="q"
           defaultValue={params.get('q') || ''}
-          placeholder={nl.placeholder}
+          placeholder={t.common.placeholder}
         />
         <button type="submit" className="btn primary">
-          {nl.search}
+          {t.common.search}
         </button>
       </div>
       {advanced ? (
         <div className="criteria">
           <label>
-            {discovery.place}
+            {t.site.searchForm.place}
             <input name="plaats" defaultValue={params.get('plaats') || ''} />
           </label>
           <label>
-            {discovery.bornNear}
+            {t.site.searchForm.birthYear}
             <input name="jaar" type="number" defaultValue={params.get('jaar') || ''} />
           </label>
           <label>
-            {discovery.relative}
+            {t.site.searchForm.relative}
             <input name="familie" defaultValue={params.get('familie') || ''} />
           </label>
         </div>
@@ -55,7 +54,7 @@ export function SearchForm({ advanced = false, extra }: { advanced?: boolean; ex
         <div className="finder-links">
           <Link className="link" to={preview ? '/zoeken?preview=1' : '/zoeken'}>
             <SlidersHorizontal size={18} aria-hidden />
-            {nl.more}
+            {t.common.more}
           </Link>
           {extra}
         </div>

@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { FileText } from 'lucide-react'
-import { discoveries as copy } from '../locales/nl/discoveries'
-import { family } from '../locales/nl/visitor'
+import * as t from '../locales/index.ts'
+const copy = t.discoveries
 import type { Person } from '../model'
 import { safeImageUrl } from '../shared/urls'
 import { profile } from '../ui/familyPaths'
 import { familyTime, participants, type life } from './discoveries'
 import { sourcePath } from './Evidence'
-import { fullName, type Graph } from './graph'
+import { fullName, lifespan, type Graph } from './graph'
 import './discoveries.css'
 
 function status(span: ReturnType<typeof life>, year: number) {
   if (!span) return copy.uncertain
   if (span.birth > year) return copy.before
   if (span.death < year) return copy.after
-  if (span.birth === year && span.death !== year) return family.born
-  if (span.death === year && span.birth !== year) return family.deceased
+  if (span.birth === year && span.death !== year) return t.family.household.born
+  if (span.death === year && span.birth !== year) return t.family.household.died
   return copy.alive
 }
 
@@ -44,7 +44,7 @@ export function FamilyTime({ graph, person }: { graph: Graph; person: Person }) 
   const source = current?.source
   const image = safeImageUrl(source?.image)
   const roles = source && participants(graph, source)
-  const position = (value: number) => ((value - start) / Math.max(end - start, 1)) * 100 + '%'
+  const position = (value: number) => (end === start ? '50%' : ((value - start) / (end - start)) * 100 + '%')
   const shown = rows.filter(
     ({ person: member }, index) => index < limit || member === person || roles?.has(member),
   )
@@ -118,25 +118,15 @@ export function FamilyTime({ graph, person }: { graph: Graph; person: Person }) 
         <span>{end}</span>
         <span>{copy.inYear(year)}</span>
       </div>
-      <div role="list" aria-label={copy.inYear(year)}>
+      <ul className="pf-life-list" aria-label={copy.inYear(year)}>
         {shown.map(({ person: member, span: dates }) => {
           const active = dates && dates.birth <= year && year <= dates.death
           const labels = roles?.get(member)
           return (
-            <div
-              key={member.id}
-              role="listitem"
-              className="pf-life"
-              data-active={!!active}
-              data-named={!!labels}
-            >
+            <li key={member.id} className="pf-life" data-active={!!active} data-named={!!labels}>
               <Link to={profile(member) + '?van=' + encodeURIComponent(person.id)}>
                 <strong>{fullName(member)}</strong>
-                <small>
-                  {dates
-                    ? dates.birth + ' – ' + dates.death
-                    : [member.birth || '?', member.death || '?'].join(' – ')}
-                </small>
+                <small>{dates ? dates.birth + ' – ' + dates.death : lifespan(member)}</small>
               </Link>
               <div className="pf-track" aria-hidden="true">
                 {dates && (
@@ -158,10 +148,10 @@ export function FamilyTime({ graph, person }: { graph: Graph; person: Person }) 
                   </strong>
                 )}
               </div>
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
       <p role="status">{copy.yearSummary(year, count)}</p>
       {shown.length < rows.length && (
         <button className="btn" type="button" onClick={() => setLimit(limit + 10)}>

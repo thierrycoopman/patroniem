@@ -1,11 +1,10 @@
-import { serverText } from './nl.ts'
+import { server as serverText } from '../src/locales/nl/server.ts'
 import { audit, methodNotAllowed, privateHeaders, reply } from './http.ts'
 import type { Actor } from './api.ts'
 import type { Sql } from './sql.ts'
-import { byteLimit, CapacityError, fromBase64, streamFrom, utf8 } from './streams.ts'
+import { byteLimit, CapacityError, d1PartLimit, fromBase64, streamFrom, utf8 } from './streams.ts'
 
 const archiveLimit = 64 * 1024 * 1024
-const encodedPartLimit = 1_800_000
 const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 export const archiveMarker = '<!--PATRONIEM_ARCHIVE-->'
 
@@ -13,7 +12,7 @@ type ArchiveDatabase = Pick<Sql, 'first' | 'all'>
 
 function base64Part(value: string) {
   if (
-    value.length > encodedPartLimit ||
+    value.length > d1PartLimit ||
     value.length % 4 !== 0 ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(value) ||
     value.trim() !== value
@@ -68,9 +67,13 @@ export async function archiveChunks(db: ArchiveDatabase) {
   return { manifest, chunks }
 }
 
-export async function archivePage(db: ArchiveDatabase, html: string) {
+function markerIndex(html: string) {
   const position = html.indexOf(archiveMarker)
   if (position < 0) throw new Error('Missing workshop archive marker')
+  return position
+}
+
+export async function archivePage(db: ArchiveDatabase, html: string, position = markerIndex(html)) {
   const { manifest, chunks } = await archiveChunks(db)
   async function* page() {
     yield* utf8(html.slice(0, position))
@@ -138,6 +141,7 @@ export async function workshop(
   const site = request.headers.get('Sec-Fetch-Site')
   if (site === 'cross-site' || site === 'same-site') return reply(403, serverText.noAccess)
   if (!actor) return reply(401, serverText.signIn)
+  if (actor.role === 'reader') return reply(403, serverText.noAccess)
   const parameters = new URL(request.url).searchParams
   const containsArchive = parameters.has('archief')
   if (containsArchive && actor.role !== 'admin') return reply(403, serverText.noAccess)
@@ -149,10 +153,16 @@ export async function workshop(
     headers.set('Content-Disposition', 'attachment; filename="Patroniem-werkplaats.html"')
   try {
     const html = await load()
-    if (!html.includes(archiveMarker)) throw new Error('Missing workshop archive marker')
+    const position = markerIndex(html)
     if (request.method === 'HEAD') return new Response(null, { headers })
     if (!containsArchive) return new Response(html, { headers })
-    const body = await archivePage(db!, html)
+    const body = (await archivePage(db!, html, position)).pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        flush() {
+          audit('archive-export-complete')
+        },
+      }),
+    )
     audit('archive-export-start')
     return new Response(body, { headers })
   } catch (error) {

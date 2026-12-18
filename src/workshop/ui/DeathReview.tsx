@@ -28,15 +28,24 @@ export function DeathReview({ dataset, people }: { dataset: Dataset; people: Rea
     setParams(next, { replace: true })
     setLimit(25)
   }
+  const counts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const item of results) map.set(item.group, (map.get(item.group) ?? 0) + 1)
+    return map
+  }, [results])
+  const indexed = useMemo(
+    () =>
+      results.flatMap((item) => {
+        const person = people.get(item.id)
+        return person ? [{ item, person, key: simplify(fullName(person) + ' ' + item.id) }] : []
+      }),
+    [results, people],
+  )
   const needle = simplify(query.trim())
-  const matches = results.filter((item) => {
-    const person = people.get(item.id)
-    return (
-      person &&
-      item.group === group &&
-      (!needle || simplify(fullName(person) + ' ' + item.id).includes(needle))
-    )
-  })
+  const matches = useMemo(
+    () => indexed.filter(({ item, key }) => item.group === group && (!needle || key.includes(needle))),
+    [indexed, group, needle],
+  )
   return (
     <section className="wk-deaths">
       <h2>{copy.title}</h2>
@@ -92,7 +101,7 @@ export function DeathReview({ dataset, people }: { dataset: Dataset; people: Rea
               <select value={group} onChange={(e) => change('group', e.target.value)}>
                 {groups.map((key) => (
                   <option key={key} value={key}>
-                    {copy.labels[key]} ({formatNumber(results.filter((r) => r.group === key).length)})
+                    {copy.labels[key]} ({formatNumber(counts.get(key) ?? 0)})
                   </option>
                 ))}
               </select>
@@ -103,16 +112,13 @@ export function DeathReview({ dataset, people }: { dataset: Dataset; people: Rea
             </label>
           </div>
           <p role="status">{copy.shown(Math.min(limit, matches.length), matches.length)}</p>
-          {matches.slice(0, limit).map((item) => {
-            const person = people.get(item.id)!
-            return (
-              <Link key={item.id} className="wk-row" to={profile(person)}>
-                <strong>{fullName(person)}</strong>
-                <span>{[copy.reason[group], ...item.evidence.map(formatDate)].join(' · ')}</span>
-                <small>{item.id}</small>
-              </Link>
-            )
-          })}
+          {matches.slice(0, limit).map(({ item, person }) => (
+            <Link key={item.id} className="wk-row" to={profile(person)}>
+              <strong>{fullName(person)}</strong>
+              <span>{[copy.reason[group], ...item.evidence.map(formatDate)].join(' · ')}</span>
+              <small>{item.id}</small>
+            </Link>
+          ))}
           {limit < matches.length && (
             <button className="btn" type="button" onClick={() => setLimit(limit + 25)}>
               {copy.more}

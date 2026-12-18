@@ -3,10 +3,9 @@ import { lazy, Suspense } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, BookOpen, CalendarDays, GitFork, MapPin, Route, Users } from 'lucide-react'
 import { Suggestion } from '../Corrections'
-import { discovery, family } from '../locales/nl/visitor'
 import type { Tree } from '../model'
-import { nl } from '../nl'
-import { familyTree, kinship, profile } from '../ui/familyPaths'
+import { branchLabel, branchUrl, familyTree, kinship, profile } from '../ui/familyPaths'
+import { usePreviewHref } from '../ui/preview'
 import { Missing } from '../ui/Missing'
 import { usePageTitle } from '../ui/PageTitle'
 import { Portrait } from '../ui/Portrait'
@@ -43,20 +42,27 @@ export default function Family({
   const subpage = splat.replace(/\/+$/, '')
   const section = treeRoute ? 'tree' : kinshipRoute ? 'kinship' : subpage
   const bySection = {
-    '': family.household,
-    levensloop: family.timeline,
-    tree: nl.tree,
-    kinship: family.kinship,
-    bronnen: discovery.sources,
+    '': t.family.tabs.household,
+    levensloop: t.family.tabs.timeline,
+    tree: t.common.tree,
+    kinship: t.family.tabs.kinship,
+    bronnen: t.common.sources,
   }
   const activeSection = sourceRoute
     ? undefined
     : Object.hasOwn(bySection, section)
       ? bySection[section as keyof typeof bySection]
       : undefined
+  const href = usePreviewHref()
   const view = params.get('weergave')
-  const chartTitle =
-    view === 'kwartierstaat' ? t.family.tree.pedigree : view === 'waaier' ? t.family.tree.fan : undefined
+  const descendants = params.get('richting') === 'nakomelingen'
+  const chartTitle = descendants
+    ? t.family.tree.descendants
+    : view === 'kwartierstaat'
+      ? t.family.tree.pedigree
+      : view === 'waaier'
+        ? t.family.tree.fan
+        : undefined
   usePageTitle(
     source?.title ||
       (person && activeSection
@@ -73,6 +79,7 @@ export default function Family({
         source={source}
         graph={graph}
         from={from}
+        showPortraits={tree.site.charts.showPortraits}
         key={id}
       />
     ) : (
@@ -82,11 +89,11 @@ export default function Family({
   if (!person || !activeSection) return <Missing site={tree.site.title} embedded={embedded} />
   const root = profile(person)
   const sections = [
-    { id: '', path: root, label: family.household, icon: Users },
-    { id: 'levensloop', path: root + '/levensloop', label: family.timeline, icon: CalendarDays },
-    { id: 'tree', path: familyTree(person), label: nl.tree, icon: GitFork },
-    { id: 'kinship', path: kinship(person), label: family.kinship, icon: Route },
-    { id: 'bronnen', path: root + '/bronnen', label: discovery.sources, icon: BookOpen },
+    { id: '', path: root, label: t.family.tabs.household, icon: Users },
+    { id: 'levensloop', path: root + '/levensloop', label: t.family.tabs.timeline, icon: CalendarDays },
+    { id: 'tree', path: familyTree(person), label: t.common.tree, icon: GitFork },
+    { id: 'kinship', path: kinship(person), label: t.family.tabs.kinship, icon: Route },
+    { id: 'bronnen', path: root + '/bronnen', label: t.common.sources, icon: BookOpen },
   ]
   const back = from ? (treeRoute ? familyTree(from) : profile(from)) : '/zoeken'
   const Heading = embedded ? 'h2' : 'h1'
@@ -94,7 +101,7 @@ export default function Family({
   return (
     <article className="pf-family" key={id}>
       <div className="pf-toolbar pf-screen">
-        <Link to={back} className="back">
+        <Link to={href(back)} className="back">
           <ArrowLeft size={18} aria-hidden />
           {from ? t.family.backTo(fullName(from)) : t.common.findPeople}
         </Link>
@@ -122,32 +129,44 @@ export default function Family({
               .map((branch) => (
                 <span key={branch.id}>
                   <GitFork size={18} aria-hidden />
-                  <Link to={'/takken/' + encodeURIComponent(branch.id)}>
-                    {[branch.title, branch.place].filter(Boolean).join(' · ')}
-                  </Link>
+                  <Link to={href(branchUrl(branch.id))}>{branchLabel(branch)}</Link>
                 </span>
               ))}
           </div>
         </div>
       </header>
-      <nav className="pf-tabs pf-screen" aria-label={family.tabs}>
+      <nav className="pf-tabs pf-screen" aria-label={t.family.tabs.label}>
         {sections.map(({ id, path, label, icon: Icon }) => (
           <Link
             key={path}
-            to={path + (from ? '?van=' + encodeURIComponent(from.id) : '')}
+            to={href(path + (from ? '?van=' + encodeURIComponent(from.id) : ''))}
             aria-current={section === id ? 'page' : undefined}
           >
             <Icon size={18} aria-hidden /> {label}
           </Link>
         ))}
       </nav>
-      <Suspense fallback={<p role="status">{nl.waiting}</p>}>
+      <Suspense fallback={<p role="status">{t.common.waiting}</p>}>
         {section === '' && <Household person={person} graph={graph} tree={tree} embedded={embedded} />}
-        {section === 'levensloop' && <Timeline person={person} graph={graph} embedded={embedded} />}
+        {section === 'levensloop' && (
+          <Timeline
+            person={person}
+            graph={graph}
+            embedded={embedded}
+            showPortraits={tree.site.charts.showPortraits}
+          />
+        )}
         {section === 'tree' && (
           <BranchExplorer person={person} graph={graph} settings={tree.site.charts} embedded={embedded} />
         )}
-        {section === 'kinship' && <Kinship person={person} graph={graph} embedded={embedded} />}
+        {section === 'kinship' && (
+          <Kinship
+            person={person}
+            graph={graph}
+            embedded={embedded}
+            showPortraits={tree.site.charts.showPortraits}
+          />
+        )}
         {section === 'bronnen' && <Sources person={person} graph={graph} embedded={embedded} />}
       </Suspense>
       {!workspace && <Suggestion person={person} />}

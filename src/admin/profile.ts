@@ -10,14 +10,26 @@ import {
 } from '../workshop/codec.ts'
 import { formatDate } from '../workshop/bridge.ts'
 import type { Person } from '../model.ts'
-import { validateImportProfile, type ImportProfile } from '../shared/validate.ts'
+import { type ImportProfile } from '../shared/validate.ts'
 import { adminText, importText } from '../locales/nl/admin.ts'
 import { readYaml } from './config.ts'
 
+export const defaultImportProfileYaml = `version: 1
+name: Oud familiearchief
+dialect: '5.5.1'
+encoding: detect
+matchHints:
+  - RFN
+rules:
+  - path: INDI.CHR._WITN
+    suggest: witness
+  - path: INDI.ALIA
+    suggest: alternate-name
+    when: text
+`
+
 export function profileFrom(text: string): ImportProfile {
-  const profile: unknown = readYaml(text, 'profile').toJS()
-  validateImportProfile(profile)
-  return profile
+  return readYaml(text, 'profile').toJS() as ImportProfile
 }
 
 interface Entry {
@@ -141,10 +153,15 @@ export function applyRules(people: Person[], options: Option[]) {
       } else if (option.rule.suggest === 'occupation') {
         if (value && !current.occupation) matching.set(person.id, { ...current, occupation: value })
       } else {
-        matching.set(person.id, {
-          ...current,
-          events: [...current.events, { type: option.label, description: value, date, place }],
-        })
+        const candidate = { type: option.label, description: value, date, place }
+        const duplicate = current.events.some(
+          (event) =>
+            event.type === candidate.type &&
+            (event.description ?? '') === candidate.description &&
+            event.date === candidate.date &&
+            event.place === candidate.place,
+        )
+        if (!duplicate) matching.set(person.id, { ...current, events: [...current.events, candidate] })
       }
     }
   }

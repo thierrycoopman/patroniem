@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 import { Check, LockKeyhole } from 'lucide-react'
 import type { Tree } from '../model'
 import { readTree } from '../workshop/bridge'
-import { parse, readInput } from '../workshop/codec'
+import { readInput } from '../workshop/browser'
+import { parse } from '../workshop/codec'
 import { sha256Hex } from '../shared/hash'
 import * as t from '../locales/index.ts'
 import { rich } from '../locales/rich.tsx'
@@ -171,7 +172,9 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
               accept=".ged,.gedcom,.gdz,.zip"
               disabled={reading}
               onChange={(e) => {
-                if (e.target.files?.[0]) setFile(e.target.files[0])
+                const picked = e.target.files?.[0]
+                e.target.value = ''
+                if (picked) setFile(picked)
               }}
             />
           </label>
@@ -201,7 +204,12 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
               {t.adminSite.importer.start.useProfile}
             </label>
           )}
-          <button className="btn primary" disabled={!file || reading} onClick={() => void inspect()}>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={!file || reading}
+            onClick={() => void inspect()}
+          >
             {reading ? t.adminSite.importer.start.reading : t.adminSite.importer.start.check}
           </button>
           {!file && <small>{t.adminSite.importer.start.chooseFirst}</small>}

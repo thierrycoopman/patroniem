@@ -23,9 +23,7 @@ export function Branches({ tree, site, update }: Props) {
           update({ branches: site.branches!.map((v, n) => (n === i ? { ...v, ...patch } : v)) })
         return (
           <details key={b.id}>
-            <summary>
-              {b.title} · {b.place}
-            </summary>
+            <summary>{[b.title, b.place].filter(Boolean).join(' · ')}</summary>
             <Field label={copy.title} value={b.title} onChange={(title) => change({ title })} />
             <Field label={copy.place} value={b.place} onChange={(place) => change({ place })} />
             <Field
@@ -121,6 +119,7 @@ export function Pages({ tree, site, update }: Props) {
         )
       })}
       <button
+        type="button"
         className="btn"
         onClick={() => {
           const id = 'pagina-' + crypto.randomUUID().slice(0, 8)
@@ -187,6 +186,7 @@ export function Collections({ tree, site, update }: Props) {
         </div>
       ))}
       <button
+        type="button"
         className="btn"
         onClick={() =>
           update({
