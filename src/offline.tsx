@@ -7,10 +7,9 @@ import './styles.css'
 import { workshop } from './locales/nl/workshop'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import Workshop from './workshop/Workshop'
-import { readSizePreference, readThemePreference } from './ui/preferences'
+import { applyPreferences, readSizePreference, readThemePreference } from './ui/preferences'
 
-document.documentElement.dataset.theme = readThemePreference() || 'linde'
-document.documentElement.dataset.textSize = readSizePreference()
+applyPreferences(readThemePreference(), readSizePreference())
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <div className="shell">

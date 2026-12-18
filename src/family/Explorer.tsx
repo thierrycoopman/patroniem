@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Crosshair, GitFork, List, Maximize, Minus, Plus } from 'lucide-react'
 import * as t from '../locales/index.ts'
@@ -9,14 +9,10 @@ import { Portrait } from '../ui/Portrait'
 import { branchLayout, type Branch } from './branchLayout'
 import { fullName, lifespan, relation, type Graph } from './graph'
 import { Pedigree } from './Pedigree'
+import { useDiagramViewport } from './useDiagramViewport'
 import './family.css'
 
 export { Kinship } from './Kinship'
-
-type ChartAnchor =
-  | { kind: 'zoom'; ratio: number; left: number; top: number }
-  | { kind: 'node'; id: string; left: number; top: number }
-  | { kind: 'origin' }
 
 export function BranchExplorer({
   person,
@@ -34,27 +30,8 @@ export function BranchExplorer({
   const descendants = params.get('richting') === 'nakomelingen'
   const view = params.get('weergave')
   const pedigree = !descendants && (view === 'kwartierstaat' || view === 'waaier')
-  const [isList, setList] = useState(
-    () =>
-      settings.mobile === 'list' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(max-width: 700px)').matches,
-  )
-  useEffect(() => {
-    if (settings.mobile !== 'list' || typeof window.matchMedia !== 'function') return
-    const query = window.matchMedia('(max-width: 700px)')
-    const listener = (event: MediaQueryListEvent) => setList(event.matches)
-    query.addEventListener('change', listener)
-    return () => query.removeEventListener('change', listener)
-  }, [settings.mobile])
-  const [zoom, setZoom] = useState(1)
-  const zoomPercent = formatNumber(Math.round(zoom * 100)) + '%'
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [limits, setLimits] = useState<Record<string, number>>({})
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  const container = useRef<HTMLDivElement>(null)
-  const chart = useRef<HTMLDivElement>(null)
-  const anchor = useRef<ChartAnchor | null>(null)
   const start = graph.people.get(params.get('van') ?? '')?.id || person.id
   const layout = useMemo(
     () =>
@@ -68,56 +45,18 @@ export function BranchExplorer({
       }),
     [person, graph, descendants, settings.initialGenerations, expanded, limits],
   )
-  const isDiagram = !isList && !pedigree
+  const { isList, setList, isDiagram, zoom, size, container, chart, changeZoom, fit, resetOrigin, keepAnchored } =
+    useDiagramViewport({ mobileMode: settings.mobile, pedigree, scope, layout })
+  const zoomPercent = formatNumber(Math.round(zoom * 100)) + '%'
   const relatives = descendants ? t.family.household.children : t.family.household.parents
   const Heading = embedded ? 'h3' : 'h2'
-
-  useLayoutEffect(() => {
-    const element = chart.current
-    if (!isDiagram || !element) return
-    const resize = new ResizeObserver(() => {
-      const width = element.offsetWidth
-      const height = element.offsetHeight
-      setSize((previous) =>
-        width === previous.width && height === previous.height ? previous : { width, height },
-      )
-    })
-    resize.observe(element)
-    return () => resize.disconnect()
-  }, [isDiagram])
-
-  useLayoutEffect(() => {
-    if (!isDiagram) {
-      anchor.current = null
-      return
-    }
-    const viewport = container.current
-    const change = anchor.current
-    if (!viewport || !change) return
-    const element = chart.current
-    if (!element || element.offsetWidth !== size.width || element.offsetHeight !== size.height) return
-    anchor.current = null
-    if (change.kind === 'origin') viewport.scrollTo(0, 0)
-    if (change.kind === 'zoom') {
-      viewport.scrollTo(
-        change.left * change.ratio - viewport.clientWidth / 2,
-        change.top * change.ratio - viewport.clientHeight / 2,
-      )
-    }
-    if (change.kind === 'node') {
-      const current = document.getElementById(change.id)?.getBoundingClientRect()
-      if (current) viewport.scrollBy(current.left - change.left, current.top - change.top)
-    }
-  }, [layout, zoom, isDiagram, size])
 
   function chooseDirection(toChildren: boolean) {
     const updated = new URLSearchParams(params)
     updated.set('richting', toChildren ? 'nakomelingen' : 'voorouders')
     updated.delete('weergave')
-    container.current?.scrollTo(0, 0)
-    anchor.current = { kind: 'origin' }
+    resetOrigin()
     setParams(updated)
-    setZoom(1)
   }
 
   function showPedigree(mode: string) {
@@ -125,38 +64,6 @@ export function BranchExplorer({
     updated.delete('richting')
     updated.set('weergave', mode)
     setParams(updated)
-  }
-
-  function changeZoom(next: number, fit = false) {
-    const viewport = container.current
-    if (!viewport) return
-    if (fit) {
-      viewport.scrollTo(0, 0)
-      anchor.current = next === zoom ? null : { kind: 'origin' }
-    } else if (next !== zoom) {
-      anchor.current = {
-        kind: 'zoom',
-        ratio: next / zoom,
-        left: viewport.scrollLeft + viewport.clientWidth / 2,
-        top: viewport.scrollTop + viewport.clientHeight / 2,
-      }
-    }
-    setZoom(Math.round(next * 100) / 100)
-  }
-
-  function fit() {
-    if (!chart.current || !container.current) return
-    changeZoom(
-      Math.max(0.35, Math.min(1, (container.current.clientWidth - 8) / chart.current.offsetWidth)),
-      true,
-    )
-  }
-
-  function keepAnchored(key: string) {
-    if (!isDiagram) return
-    const id = scope + '-' + key
-    const card = document.getElementById(id)?.getBoundingClientRect()
-    if (card) anchor.current = { kind: 'node', id, left: card.left, top: card.top }
   }
 
   function showMore(node: Branch) {

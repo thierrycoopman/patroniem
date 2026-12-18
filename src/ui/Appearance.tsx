@@ -2,19 +2,29 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as t from '../locales/index.ts'
 import { ALargeSmall, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { readSizePreference, type PreferredTheme, type TextSize } from './preferences'
+import {
+  persistPreferences,
+  readSizePreference,
+  sizeValues,
+  themeValues,
+  type PreferredTheme,
+  type TextSize,
+} from './preferences'
 
-const sizes: ReadonlyArray<[TextSize, string]> = [
-  ['normal', t.site.appearance.sizeNormal],
-  ['large', t.site.appearance.sizeLarge],
-  ['extra-large', t.site.appearance.sizeExtraLarge],
-]
+const sizeLabels: Record<TextSize, string> = {
+  normal: t.site.appearance.sizeNormal,
+  large: t.site.appearance.sizeLarge,
+  'extra-large': t.site.appearance.sizeExtraLarge,
+}
 
-const themes: ReadonlyArray<[PreferredTheme, string]> = [
-  ['', t.site.appearance.themeDefault],
-  ['linde', t.site.appearance.themeLinde],
-  ['inkt', t.site.appearance.themeInkt],
-]
+const themeLabels: Record<PreferredTheme, string> = {
+  '': t.site.appearance.themeDefault,
+  linde: t.site.appearance.themeLinde,
+  inkt: t.site.appearance.themeInkt,
+}
+
+const sizes = sizeValues.map((value) => [value, sizeLabels[value]] as const)
+const themes = themeValues.map((value) => [value, themeLabels[value]] as const)
 
 export function Appearance({
   theme,
@@ -34,12 +44,7 @@ export function Appearance({
       mounted.current = true
       return
     }
-    try {
-      localStorage.setItem('lettergrootte', size)
-      localStorage.setItem('thema', theme)
-    } catch {
-      // Preferences still apply for the current page.
-    }
+    persistPreferences(theme, size)
   }, [size, theme])
 
   return (

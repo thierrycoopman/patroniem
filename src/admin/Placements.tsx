@@ -3,6 +3,8 @@ import type { Tree, Story, Placement } from '../model'
 import { paragraphs } from '../shared/paragraphs'
 import { simplify } from '../shared/format'
 import { placementText as t } from '../locales/nl/admin'
+import { updateAt } from './editModel'
+import { moveItem } from './ReorderControls'
 
 export function Placements({
   story,
@@ -45,13 +47,11 @@ export function Placements({
     )
   }
   function replace(index: number, item: Placement) {
-    change({ placements: entries.map((v, i) => (index === i ? item : v)) })
+    change({ placements: updateAt(entries, index, item) })
   }
   function move(index: number, offset: number) {
-    const next = entries.slice()
     const other = index + offset
-    ;[next[index], next[other]] = [next[other], next[index]]
-    change({ placements: next })
+    change({ placements: moveItem(entries, index, other) })
     setEditing(other)
   }
   return (

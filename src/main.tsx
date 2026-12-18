@@ -1,9 +1,10 @@
-import { Login, logout, type Session } from './Login'
+import { type Session } from './Login'
+import { LoginRedirect, SessionGate, useInitialSession } from './SessionGate'
 import { Appearance } from './ui/Appearance'
-import { clearSavedDrafts } from './ui/drafts'
 import { pageUrl } from './ui/familyPaths'
 import { withPreview } from './ui/preview'
-import { readThemePreference } from './ui/preferences'
+import { applyPreferences, defaultTheme, readThemePreference } from './ui/preferences'
+import { useRouteAnnouncement } from './ui/useRouteAnnouncement'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { usePageTitle } from './ui/PageTitle'
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -24,6 +25,7 @@ import { BookOpenText, Menu, TreeDeciduous, Settings2, X, LogOut, Search as Lens
 import './ui/fonts.css'
 import './styles.css'
 import { getPublic, preview } from './adminApi'
+import { logout } from './Login'
 import * as t from './locales/index.ts'
 import { rich } from './locales/rich.tsx'
 import { Home, Branches, Statistics, Search, IndexView, Reading, Missing } from './visitors'
@@ -31,151 +33,6 @@ import type { Tree } from './model'
 
 const Family = lazy(() => import('./family/Family'))
 import { MastContext } from './ui/mastContext'
-const Admin = lazy(() => import('./admin/Admin'))
-
-function Access({
-  initialSession,
-  onSessionChange,
-  onPublish,
-}: {
-  initialSession: Session | null | undefined
-  onSessionChange: (session: Session) => void
-  onPublish: () => void
-}) {
-  const [session, setSession] = useState<Session | undefined>(initialSession ?? undefined)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const pending = useRef<AbortController | null>(null)
-  const action = useRef(false)
-
-  const check = useCallback(
-    async (method: 'GET' | 'POST' | 'DELETE' = 'GET') => {
-      pending.current?.abort()
-      const controller = new AbortController()
-      pending.current = controller
-      try {
-        const response = await fetch('/api/session', { method, signal: controller.signal })
-        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
-          throw new Error(t.site.access.unavailable)
-        }
-        const result = (await response.json()) as Session
-        if (controller.signal.aborted) return false
-        setError('')
-        setSession(result)
-        onSessionChange(result)
-        return true
-      } catch {
-        if (!controller.signal.aborted) setError(t.site.access.unavailable)
-        return false
-      } finally {
-        if (pending.current === controller) pending.current = null
-      }
-    },
-    [onSessionChange],
-  )
-
-  useEffect(() => {
-    if (initialSession !== undefined && initialSession !== null) return
-    const start = new AbortController()
-    queueMicrotask(() => {
-      if (!start.signal.aborted) void check()
-    })
-    return () => {
-      start.abort()
-      pending.current?.abort()
-    }
-  }, [check, initialSession])
-
-  async function changeSession(method: 'POST' | 'DELETE') {
-    if (action.current) return
-    action.current = true
-    setBusy(true)
-    setError('')
-    try {
-      if ((await check(method)) && method === 'DELETE') window.location.assign('/')
-    } finally {
-      action.current = false
-      setBusy(false)
-    }
-  }
-
-  function signOut() {
-    if (session?.magic) {
-      if (action.current) return
-      action.current = true
-      setBusy(true)
-      void logout().catch(() => {
-        setError(t.login.error)
-        action.current = false
-        setBusy(false)
-      })
-      return
-    }
-    clearSavedDrafts()
-    if (session?.local) void changeSession('DELETE')
-    else window.location.assign('/cdn-cgi/access/logout')
-  }
-
-  if (!session) {
-    return error ? (
-      <section className="entry card">
-        <p role="alert">{error}</p>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setError('')
-            void check()
-          }}
-        >
-          {t.site.shell.retry}
-        </button>
-      </section>
-    ) : (
-      <p role="status">{t.common.waiting}</p>
-    )
-  }
-
-  if (session.magic && session.role !== 'admin') {
-    return session.authenticated ? <p role="alert">{t.login.denied}</p> : <Login token={null} embedded />
-  }
-  if (!session.authenticated) {
-    return (
-      <section className="entry card">
-        <Settings2 />
-        <h1>{t.site.access.title}</h1>
-        {session.local ? (
-          <>
-            <p>{t.site.access.localIntro}</p>
-            <button
-              type="button"
-              className="btn primary"
-              disabled={busy}
-              onClick={() => void changeSession('POST')}
-            >
-              {t.site.access.openLocal}
-            </button>
-          </>
-        ) : (
-          <p>{t.site.access.adminsOnly}</p>
-        )}
-        {error && <p role="alert">{error}</p>}
-      </section>
-    )
-  }
-  return (
-    <>
-      <Admin
-        onPublish={onPublish}
-        archive={session.archive}
-        usersEnabled={session.magic}
-        signOut={signOut}
-        leaving={busy}
-      />
-      {error && <p role="alert">{error}</p>}
-    </>
-  )
-}
 
 type LoadResult = { key: string; tree: Tree } | { key: string; error: string }
 
@@ -186,30 +43,12 @@ const loginToken =
 if (loginToken) window.history.replaceState(window.history.state, '', '/aanmelden')
 
 function Entry() {
-  const { pathname } = useLocation()
-  const [session, setSession] = useState<Session | null>()
-  useEffect(() => {
-    if (loginToken) return
-    const controller = new AbortController()
-    void fetch('/api/session', { signal: controller.signal })
-      .then(async (response) =>
-        response.ok && response.headers.get('content-type')?.includes('application/json')
-          ? ((await response.json()) as Session)
-          : null,
-      )
-      .then((result) => {
-        if (!controller.signal.aborted) setSession(result)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setSession(null)
-      })
-    return () => controller.abort()
-  }, [])
-  if (loginToken) return <Login token={loginToken} />
-  if (session?.magic && !session.authenticated && (session.inviteOnly || pathname === '/aanmelden'))
-    return <Login token={null} />
-  if (session?.magic && session.authenticated && pathname === '/aanmelden') return <Navigate to="/" replace />
-  return <App session={session} onSessionChange={setSession} />
+  const [session, setSession] = useInitialSession(!!loginToken)
+  return (
+    <LoginRedirect session={session} loginToken={loginToken}>
+      <App session={session} onSessionChange={setSession} />
+    </LoginRedirect>
+  )
 }
 
 function App({
@@ -235,16 +74,15 @@ function App({
   const [trail, setTrail] = useState<HTMLElement | null>(null)
   const mastSlots = useMemo(() => ({ lead, trail }), [lead, trail])
   const main = useRef<HTMLElement>(null)
-  const previousPath = useRef(pathname)
-  const [announcement, setAnnouncement] = useState('')
   const [logoutError, setLogoutError] = useState(false)
   const loadKey = (draft ? 'preview-' : 'live-') + attempt
   const current = result?.key === loadKey ? result : undefined
   const tree = current && 'tree' in current ? current.tree : undefined
   const error = current && 'error' in current ? current.error : undefined
   const open = menuRoute === route
-  const effectiveTheme = (!draft && theme) || tree?.site.theme || 'linde'
+  const effectiveTheme = (!draft && theme) || tree?.site.theme || defaultTheme
   const siteTitle = tree?.site.title || t.site.shell.defaultTitle
+  const announcement = useRouteAnnouncement({ main, pathname, hash, navigation, admin, siteTitle })
 
   const ready = session !== undefined
   const refresh = useCallback(() => setAttempt((value) => value + 1), [])
@@ -265,40 +103,12 @@ function App({
 
   useEffect(() => {
     const root = document.documentElement
-    root.dataset.theme = effectiveTheme
+    applyPreferences(effectiveTheme)
     root.lang = tree?.site.language || 'nl'
     const color = window.getComputedStyle(root).getPropertyValue('--brand').trim()
     if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
   }, [effectiveTheme, tree?.site.language])
   usePageTitle(undefined, siteTitle, !admin && !tree)
-
-  useEffect(() => {
-    if (previousPath.current === pathname) return
-    previousPath.current = pathname
-    if (hash) return
-    main.current?.focus({ preventScroll: true })
-    if (navigation !== 'POP') window.scrollTo(0, 0)
-  }, [hash, navigation, pathname])
-
-  useEffect(() => {
-    const content = main.current
-    if (!content) return
-    let announced = false
-    const reveal = () => {
-      const heading = content.querySelector(admin ? 'h2' : 'h1')
-      const title = heading?.textContent?.trim()
-      if (admin) document.title = [title, t.common.admin, siteTitle].filter(Boolean).join(' · ')
-      if (!announced && title && document.activeElement === content) {
-        announced = true
-        setAnnouncement(t.common.pageOpened(title))
-        if (!admin) observer.disconnect()
-      }
-    }
-    const observer = new MutationObserver(reveal)
-    observer.observe(content, { childList: true, subtree: true, characterData: true })
-    reveal()
-    return () => observer.disconnect()
-  }, [admin, pathname, siteTitle])
 
   useEffect(() => {
     if (!open) return
@@ -470,7 +280,11 @@ function App({
                   <Route
                     path="/beheer/*"
                     element={
-                      <Access initialSession={session} onSessionChange={onSessionChange} onPublish={refresh} />
+                      <SessionGate
+                        initialSession={session}
+                        onSessionChange={onSessionChange}
+                        onPublish={refresh}
+                      />
                     }
                   />
                 </Routes>

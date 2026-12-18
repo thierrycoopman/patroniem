@@ -3,7 +3,7 @@ import * as t from '../locales/index.ts'
 import { rich } from '../locales/rich.tsx'
 import { Users as UserManagement } from './Users'
 import { Guide } from './Guide'
-import { MediaLibrary } from './Editorial'
+import { MediaLibrary } from './MediaLibrary'
 import { Images, BookOpenCheck, Archive } from 'lucide-react'
 import { Inbox } from '../Corrections'
 import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react'
@@ -68,40 +68,32 @@ function SectionChanges({ title, items }: { title: string; items: string[] }) {
   )
 }
 
-const help: Record<string, string> = {
-  website: 'pagina',
-  bronnen: 'media',
-  media: 'media',
-  werkplaats: 'inlezen',
-  geschiedenis: 'herstellen',
-  personen: 'personen',
-  verhalen: 'verhalen',
-  publiceren: 'publiceren',
-  inlezen: 'inlezen',
-  meldingen: 'meldingen',
-  reservekopie: 'reservekopie',
+interface AdminSection {
+  path: string
+  label: string
+  icon: typeof LayoutGrid
+  help?: string
+  heading?: string
+  adminOnly?: boolean
+  usersOnly?: boolean
 }
-const sections = [
+
+const sections: readonly AdminSection[] = [
   { path: '', label: copy.overview, icon: LayoutGrid },
   { path: 'handleiding', label: copy.guide, icon: BookOpenCheck },
-  { path: 'personen', label: t.common.persons, icon: Users },
-  { path: 'inlezen', label: copy.importFile, icon: Upload },
-  { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench },
-  { path: 'verhalen', label: t.common.stories, icon: BookOpen },
-  { path: 'media', label: t.admin.nav.media, icon: Images },
-  { path: 'bronnen', label: copy.sources, icon: FileText },
-  { path: 'website', label: copy.website, icon: Globe2 },
-  { path: 'gebruikers', label: t.users.title, icon: Users },
-  { path: 'meldingen', label: copy.inbox, icon: Shield },
-  { path: 'geschiedenis', label: t.admin.nav.versions, icon: History },
-  { path: 'reservekopie', label: copy.backups, icon: Archive },
-  { path: 'publiceren', label: copy.publish, icon: Send },
+  { path: 'personen', label: t.common.persons, icon: Users, help: 'personen', heading: t.common.tree },
+  { path: 'inlezen', label: copy.importFile, icon: Upload, help: 'inlezen' },
+  { path: 'werkplaats', label: 'GEDCOM-werkplaats', icon: Wrench, help: 'inlezen' },
+  { path: 'verhalen', label: t.common.stories, icon: BookOpen, help: 'verhalen', heading: copy.content },
+  { path: 'media', label: t.admin.nav.media, icon: Images, help: 'media' },
+  { path: 'bronnen', label: copy.sources, icon: FileText, help: 'media' },
+  { path: 'website', label: copy.website, icon: Globe2, help: 'pagina', heading: copy.websiteAndAdmin },
+  { path: 'gebruikers', label: t.users.title, icon: Users, adminOnly: true, usersOnly: true },
+  { path: 'meldingen', label: copy.inbox, icon: Shield, help: 'meldingen', adminOnly: true },
+  { path: 'geschiedenis', label: t.admin.nav.versions, icon: History, help: 'herstellen' },
+  { path: 'reservekopie', label: copy.backups, icon: Archive, help: 'reservekopie', adminOnly: true },
+  { path: 'publiceren', label: copy.publish, icon: Send, help: 'publiceren' },
 ]
-const headings: Record<string, string> = {
-  personen: t.common.tree,
-  verhalen: copy.content,
-  website: copy.websiteAndAdmin,
-}
 
 function AdminNavigation({
   section,
@@ -122,9 +114,7 @@ function AdminNavigation({
   const navigation = useRef<HTMLDivElement>(null)
   const navigationId = useId()
   const available = sections.filter(
-    ({ path }) =>
-      (administrator || !['reservekopie', 'meldingen'].includes(path)) &&
-      (path !== 'gebruikers' || (administrator && usersEnabled)),
+    ({ adminOnly, usersOnly }) => (!adminOnly || administrator) && (!usersOnly || usersEnabled),
   )
   const current = available.find(({ path }) => path === section)?.label ?? t.admin.shell.unknownScreen
 
@@ -168,9 +158,9 @@ function AdminNavigation({
         aria-label={t.common.admin}
         className={expanded ? 'ad-nav ad-nav-open' : 'ad-nav'}
       >
-        {available.map(({ path, label, icon: Icon }) => (
+        {available.map(({ path, label, icon: Icon, heading }) => (
           <Fragment key={path}>
-            {headings[path] && <strong className="menu-heading">{headings[path]}</strong>}
+            {heading && <strong className="menu-heading">{heading}</strong>}
             <NavLink end={!path} to={path ? '/beheer/' + path : '/beheer'} onClick={clearFeedback}>
               <Icon size={20} aria-hidden />
               {label}
@@ -290,7 +280,7 @@ export default function Admin({
           target="_blank"
           rel="noopener"
           aria-label={t.admin.shell.helpForScreen + ' ' + t.common.newTab}
-          to={'/beheer/handleiding/' + (help[section] ?? 'begin')}
+          to={'/beheer/handleiding/' + (sections.find((entry) => entry.path === section)?.help ?? 'begin')}
         >
           <BookOpenCheck size={18} aria-hidden />
           <span className="ad-help-full">{t.admin.shell.helpForScreen}</span>
