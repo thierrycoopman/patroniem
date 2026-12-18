@@ -8,7 +8,9 @@ import { discovery, visitor } from '../locales/nl/visitor'
 import type { Block, Story, Tree } from '../model'
 import { nl } from '../nl'
 import { safeImageUrl } from '../shared/urls'
+import { isPublished } from '../shared/visibility'
 import { kinship, profile } from '../ui/familyPaths'
+import { usePreviewHref } from '../ui/preview'
 import { BranchCards } from './Branches'
 import { Collection } from './Collection'
 import { personPlaces, useVisitorGraph } from './graph'
@@ -28,10 +30,12 @@ function storyTeaser(story: Story) {
           .replace(/[\x60*_~]/g, '')
       : story.text
   const teaser = text.replace(/\s+/g, ' ').trim()
-  return teaser.length > 150 ? teaser.slice(0, 150).replace(/\s+\S*$/, '') + '…' : teaser
+  const points = Array.from(teaser)
+  return points.length > 150 ? points.slice(0, 150).join('').replace(/\s+\S*$/, '') + '…' : teaser
 }
 
 export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
+  const href = usePreviewHref()
   const graph = useVisitorGraph(tree)
   return (
     <div
@@ -46,7 +50,7 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
         function link(url: string, title: string, detail?: string, image?: string) {
           const photo = safeImageUrl(image)
           return (
-            <Link className="content-link" key={index} to={url}>
+            <Link className="content-link" key={index} to={href(url)}>
               {photo && <img loading="lazy" src={photo} alt="" />}
               <span>
                 <strong>{title}</strong>
@@ -69,7 +73,7 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
         if (type === 'search') return <SearchForm key={index} />
         if (type === 'latest') {
           const articles = tree.stories
-            .filter((story) => !ref || story.category === ref)
+            .filter((story) => isPublished(story) && (!ref || story.category === ref))
             .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
             .slice(0, 4)
           return articles.length ? (
@@ -77,7 +81,7 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
               <h2>{ref || discovery.recent}</h2>
               {articles.map((story) => (
                 <p key={story.id}>
-                  <Link to={'/verhaal/' + encodeURIComponent(story.id)}>{story.title}</Link>
+                  <Link to={href('/verhaal/' + encodeURIComponent(story.id))}>{story.title}</Link>
                 </p>
               ))}
             </div>
@@ -108,7 +112,7 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
           )
         }
         if (type === 'story') {
-          const story = tree.stories.find((item) => item.id === ref)
+          const story = tree.stories.find((item) => item.id === ref && isPublished(item))
           return (
             story &&
             link(
@@ -148,7 +152,7 @@ export function ContentBlocks({ tree, items }: { tree: Tree; items: Block[] }) {
           path,
           blocks[type as keyof typeof blocks] + ' · ' + fullName(person),
           detail,
-          person.photo,
+          tree.site.charts.showPortraits ? person.photo : undefined,
         )
       })}
     </div>

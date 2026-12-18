@@ -4,6 +4,7 @@ import { fullName, lifespan } from '../family/graph'
 import { discovery, visitor } from '../locales/nl/visitor'
 import type { Person } from '../model'
 import { profile } from '../ui/familyPaths'
+import { usePreviewHref } from '../ui/preview'
 import { Portrait } from '../ui/Portrait'
 import type { Graph } from '../family/graph'
 
@@ -13,11 +14,14 @@ export function Results({
   people,
   graph,
   embedded = false,
+  showPortraits = true,
 }: {
   people: Person[]
   graph: Graph
   embedded?: boolean
+  showPortraits?: boolean
 }) {
+  const href = usePreviewHref()
   const [params, setParams] = useSearchParams()
   const pageCount = Math.ceil(people.length / pageSize)
   const page = Math.max(1, Math.min(pageCount, Math.floor(Number(params.get('pagina')) || 1)))
@@ -35,12 +39,11 @@ export function Results({
   }
 
   if (!people.length) {
+    const isPreview = params.get('preview') === '1'
     return (
       <p>
         {discovery.noPeople}{' '}
-        <Link to={params.get('preview') === '1' ? '/zoeken?preview=1' : '/zoeken'}>
-          {discovery.clearFilters}
-        </Link>
+        <Link to={isPreview ? '?preview=1' : '.'}>{discovery.clearFilters}</Link>
       </p>
     )
   }
@@ -54,7 +57,7 @@ export function Results({
         <div className="comparison">
           {chosen.map((person) => (
             <div key={person.id} className="card">
-              <Link className="link" to={profile(person)}>
+              <Link className="link" to={href(profile(person))}>
                 {fullName(person)}
               </Link>
               {[person.birth, person.birthPlace].some(Boolean) && (
@@ -96,8 +99,8 @@ export function Results({
           const selected = picked.includes(person.id)
           return (
             <div key={person.id}>
-              <Link className="person" to={profile(person)}>
-                <Portrait person={person} />
+              <Link className="person" to={href(profile(person))}>
+                <Portrait person={person} show={showPortraits} />
                 <span>
                   <strong>{fullName(person)}</strong>
                   <small>{lifespan(person)}</small>

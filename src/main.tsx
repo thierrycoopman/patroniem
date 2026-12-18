@@ -1,5 +1,7 @@
 import { Login, logout, type Session } from './Login'
 import { Appearance } from './ui/Appearance'
+import { clearSavedDrafts } from './ui/drafts'
+import { withPreview } from './ui/preview'
 import { readThemePreference } from './ui/preferences'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { usePageTitle } from './ui/PageTitle'
@@ -32,36 +34,49 @@ const Family = lazy(() => import('./family/Family'))
 import { MastContext } from './ui/mastContext'
 const Admin = lazy(() => import('./admin/Admin'))
 
-function Access({ onPublish }: { onPublish: () => void }) {
-  const [session, setSession] = useState<Session>()
+function Access({
+  initialSession,
+  onSessionChange,
+  onPublish,
+}: {
+  initialSession: Session | null | undefined
+  onSessionChange: (session: Session) => void
+  onPublish: () => void
+}) {
+  const [session, setSession] = useState<Session | undefined>(initialSession ?? undefined)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const action = useRef(false)
 
-  const check = useCallback(async (method: 'GET' | 'POST' | 'DELETE' = 'GET') => {
-    pending.current?.abort()
-    const controller = new AbortController()
-    pending.current = controller
-    try {
-      const response = await fetch('/api/session', { method, signal: controller.signal })
-      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
-        throw new Error(visitor.adminError)
+  const check = useCallback(
+    async (method: 'GET' | 'POST' | 'DELETE' = 'GET') => {
+      pending.current?.abort()
+      const controller = new AbortController()
+      pending.current = controller
+      try {
+        const response = await fetch('/api/session', { method, signal: controller.signal })
+        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+          throw new Error(visitor.adminError)
+        }
+        const result = (await response.json()) as Session
+        if (controller.signal.aborted) return false
+        setError('')
+        setSession(result)
+        onSessionChange(result)
+        return true
+      } catch {
+        if (!controller.signal.aborted) setError(visitor.adminError)
+        return false
+      } finally {
+        if (pending.current === controller) pending.current = null
       }
-      const result = (await response.json()) as Session
-      if (controller.signal.aborted) return false
-      setError('')
-      setSession(result)
-      return true
-    } catch {
-      if (!controller.signal.aborted) setError(visitor.adminError)
-      return false
-    } finally {
-      if (pending.current === controller) pending.current = null
-    }
-  }, [])
+    },
+    [onSessionChange],
+  )
 
   useEffect(() => {
+    if (initialSession !== undefined && initialSession !== null) return
     const start = new AbortController()
     queueMicrotask(() => {
       if (!start.signal.aborted) void check()
@@ -70,7 +85,7 @@ function Access({ onPublish }: { onPublish: () => void }) {
       start.abort()
       pending.current?.abort()
     }
-  }, [check])
+  }, [check, initialSession])
 
   async function changeSession(method: 'POST' | 'DELETE') {
     if (action.current) return
@@ -97,13 +112,7 @@ function Access({ onPublish }: { onPublish: () => void }) {
       })
       return
     }
-    try {
-      for (const key of Object.keys(sessionStorage)) {
-        if (key.startsWith('patroniem-draft-')) sessionStorage.removeItem(key)
-      }
-    } catch {
-      // Signing out also works when storage is disabled.
-    }
+    clearSavedDrafts()
     if (session?.local) void changeSession('DELETE')
     else window.location.assign('/cdn-cgi/access/logout')
   }
@@ -201,10 +210,16 @@ function Entry() {
   if (session?.magic && !session.authenticated && (session.inviteOnly || pathname === '/aanmelden'))
     return <Login token={null} />
   if (session?.magic && session.authenticated && pathname === '/aanmelden') return <Navigate to="/" replace />
-  return <App session={session} />
+  return <App session={session} onSessionChange={setSession} />
 }
 
-function App({ session }: { session: Session | null | undefined }) {
+function App({
+  session,
+  onSessionChange,
+}: {
+  session: Session | null | undefined
+  onSessionChange: (session: Session) => void
+}) {
   const { pathname, search, hash } = useLocation()
   const navigation = useNavigationType()
   const [params] = useSearchParams()
@@ -277,6 +292,7 @@ function App({ session }: { session: Session | null | undefined }) {
       if (!announced && title && document.activeElement === content) {
         announced = true
         setAnnouncement(t.common.pageOpened(title))
+        if (!admin) observer.disconnect()
       }
     }
     const observer = new MutationObserver(reveal)
@@ -366,7 +382,7 @@ function App({ session }: { session: Session | null | undefined }) {
             </>
           ) : (
             <>
-              <Link to="/" className="wordmark">
+              <Link to={withPreview('/', draft)} className="wordmark">
                 <TreeDeciduous strokeWidth={1.6} size={30} />
                 {tree?.site.brand || tree?.site.title || t.site.shell.defaultTitle}
               </Link>
@@ -377,7 +393,7 @@ function App({ session }: { session: Session | null | undefined }) {
                       <NavLink
                         end={routes[key][0] === '/'}
                         key={key}
-                        to={routes[key][0]}
+                        to={withPreview(routes[key][0], draft)}
                         onClick={() => setMenuRoute('')}
                       >
                         {routes[key][1]}
@@ -385,7 +401,7 @@ function App({ session }: { session: Session | null | undefined }) {
                     ),
                 )}
                 {!nav.includes('search') && (
-                  <NavLink className="only-menu" to="/zoeken" onClick={() => setMenuRoute('')}>
+                  <NavLink className="only-menu" to={withPreview('/zoeken', draft)} onClick={() => setMenuRoute('')}>
                     {t.common.findPeople}
                   </NavLink>
                 )}
@@ -397,12 +413,16 @@ function App({ session }: { session: Session | null | undefined }) {
           )}
           <div className="mast-tools">
             {!admin && !nav.includes('search') && (
-              <Link className="mast-tool mast-search" to="/zoeken" aria-label={t.common.findPeople}>
+              <Link
+                className="mast-tool mast-search"
+                to={withPreview('/zoeken', draft)}
+                aria-label={t.common.findPeople}
+              >
                 <Lens size={20} />
                 <span>{t.common.search}</span>
               </Link>
             )}
-            <Appearance theme={theme} onTheme={setTheme} />
+            <Appearance theme={theme} onTheme={setTheme} preview={draft} />
             {session?.magic && !admin && session.authenticated && (
               <button
                 type="button"
@@ -432,7 +452,14 @@ function App({ session }: { session: Session | null | undefined }) {
       <p className="sr-only" role="status">
         {announcement}
       </p>
-      {logoutError && <p role="alert">{t.login.error}</p>}
+      {logoutError && (
+        <div role="alert" className="wrap">
+          <p>{t.login.error}</p>
+          <button type="button" className="btn" onClick={() => setLogoutError(false)}>
+            {visitor.close}
+          </button>
+        </div>
+      )}
       <main className="wrap" id="inhoud" ref={main} tabIndex={-1}>
         <ErrorBoundary resetKey={route + ':' + attempt}>
           <Suspense fallback={<p role="status">{nl.waiting}</p>}>
@@ -441,7 +468,12 @@ function App({ session }: { session: Session | null | undefined }) {
             ) : admin ? (
               <MastContext value={mastSlots}>
                 <Routes>
-                  <Route path="/beheer/*" element={<Access onPublish={refresh} />} />
+                  <Route
+                    path="/beheer/*"
+                    element={
+                      <Access initialSession={session} onSessionChange={onSessionChange} onPublish={refresh} />
+                    }
+                  />
                 </Routes>
               </MastContext>
             ) : workshop ? (
@@ -460,7 +492,7 @@ function App({ session }: { session: Session | null | undefined }) {
           </span>
           <nav aria-label={t.site.shell.footerNavigation}>
             {!admin && tree && !nav.includes('statistics') && (
-              <Link to="/statistieken">{t.common.statistics}</Link>
+              <Link to={withPreview('/statistieken', draft)}>{t.common.statistics}</Link>
             )}
             {!admin && (!session?.magic || session.role === 'admin') && (
               <Link to="/beheer">

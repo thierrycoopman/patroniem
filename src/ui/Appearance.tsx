@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import * as t from '../locales/index.ts'
 import { ALargeSmall, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { visitor } from '../locales/nl/visitor'
 import { readSizePreference, type PreferredTheme, type TextSize } from './preferences'
 
@@ -20,14 +20,21 @@ const themes: ReadonlyArray<[PreferredTheme, string]> = [
 export function Appearance({
   theme,
   onTheme,
+  preview = false,
 }: {
   theme: PreferredTheme
   onTheme: (value: PreferredTheme) => void
+  preview?: boolean
 }) {
   const [size, setSize] = useState(readSizePreference)
+  const mounted = useRef(false)
 
   useEffect(() => {
     document.documentElement.dataset.textSize = size
+    if (!mounted.current) {
+      mounted.current = true
+      return
+    }
     try {
       localStorage.setItem('lettergrootte', size)
       localStorage.setItem('thema', theme)
@@ -71,7 +78,7 @@ export function Appearance({
               </label>
             ))}
           </fieldset>
-          <fieldset>
+          <fieldset disabled={preview}>
             <legend>{visitor.theme}</legend>
             {themes.map(([value, label]) => (
               <label key={value}>

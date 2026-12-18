@@ -9,7 +9,17 @@ import { Place } from './common'
 import { Evidence, sourcePath } from './Evidence'
 import { timelineOrder, type Graph } from './graph'
 
-export function Timeline({ person, graph, embedded }: { person: Person; graph: Graph; embedded: boolean }) {
+export function Timeline({
+  person,
+  graph,
+  embedded,
+  showPortraits = true,
+}: {
+  person: Person
+  graph: Graph
+  embedded: boolean
+  showPortraits?: boolean
+}) {
   const [open, setOpen] = useState<number>()
   const { hash } = useLocation()
   const entries = useMemo(() => {
@@ -47,7 +57,7 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
     <div className={'pf-timeline' + (selected ? ' pf-with-source' : '')}>
       <section>
         <Heading>{family.timeline}</Heading>
-        <FamilyTime key={hash} graph={graph} person={person} />
+        <FamilyTime key={person.id} graph={graph} person={person} />
         {!entries.length ? (
           <p>{family.noEvents}</p>
         ) : (
@@ -95,6 +105,7 @@ export function Timeline({ person, graph, embedded }: { person: Person; graph: G
             key={selected.id}
             source={selected}
             graph={graph}
+            showPortraits={showPortraits}
             headingLevel={embedded ? 4 : 3}
           />
         </aside>

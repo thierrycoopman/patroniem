@@ -32,15 +32,18 @@ export function Evidence({
   source,
   graph,
   focus,
+  showPortraits = true,
   headingLevel = 3,
 }: {
   source: Source
   graph: Graph
   focus?: Person
+  showPortraits?: boolean
   headingLevel?: 2 | 3 | 4
 }) {
   const [enlarged, setEnlarged] = useState(false)
   const [failedUrl, setFailedUrl] = useState<string>()
+  const [failedFiles, setFailedFiles] = useState<ReadonlySet<string>>(() => new Set())
   const image = safeImageUrl(source.image)
   const Heading = headingLevel === 2 ? 'h2' : headingLevel === 3 ? 'h3' : 'h4'
   return (
@@ -76,10 +79,16 @@ export function Evidence({
             </a>
           )
         }
-        if (image === url) return file.caption ? <p key={index}>{file.caption}</p> : null
+        if (image === url) return file.caption ? <p key={file.view}>{file.caption}</p> : null
+        if (failedFiles.has(url)) return <p key={file.view}>{family.imageError}</p>
         return (
-          <figure key={index} className="pf-file">
-            <img loading="lazy" src={url} alt={file.caption || source.title} />
+          <figure key={file.view} className="pf-file">
+            <img
+              loading="lazy"
+              src={url}
+              alt={file.caption || source.title}
+              onError={() => setFailedFiles((prev) => new Set(prev).add(url))}
+            />
             {file.caption && <figcaption>{file.caption}</figcaption>}
           </figure>
         )
@@ -102,11 +111,26 @@ export function Evidence({
           <Heading>{family.mentioned}</Heading>
           {source.participants.map(({ personId, role }, index) => {
             const member = graph.people.get(personId)
-            return member && <PersonLink key={index} person={member} role={role} />
+            return (
+              member && (
+                <PersonLink
+                  key={`${personId}:${role}:${index}`}
+                  person={member}
+                  role={role}
+                  showPortrait={showPortraits}
+                />
+              )
+            )
           })}
         </section>
       )}
-      <SourceDiscoveries key={source.id} source={source} graph={graph} focus={focus} />
+      <SourceDiscoveries
+        key={source.id}
+        source={source}
+        graph={graph}
+        focus={focus}
+        showPortraits={showPortraits}
+      />
     </>
   )
 }
@@ -117,12 +141,14 @@ export function SourcePage({
   from,
   offline,
   embedded,
+  showPortraits = true,
 }: {
   source: Source
   graph: Graph
   from?: Person
   offline: boolean
   embedded: boolean
+  showPortraits?: boolean
 }) {
   const [params] = useSearchParams()
   const position = params.get('feit')
@@ -158,7 +184,13 @@ export function SourcePage({
         )}
       </div>
       <div className="pf-source-body">
-        <Evidence source={source} graph={graph} focus={from} headingLevel={embedded ? 3 : 2} />
+        <Evidence
+          source={source}
+          graph={graph}
+          focus={from}
+          showPortraits={showPortraits}
+          headingLevel={embedded ? 3 : 2}
+        />
       </div>
     </article>
   )

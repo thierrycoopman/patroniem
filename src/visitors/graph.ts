@@ -20,7 +20,7 @@ export function personPlaces(person: Person, graph: Graph) {
     person.birthPlace,
     person.deathPlace,
     ...person.events
-      .filter(({ sourceId }) => !sourceId || graph.sources.has(sourceId))
+      .filter(({ sourceId }) => graph.isPrivate || !sourceId || graph.sources.has(sourceId))
       .map(({ place }) => place),
   ].filter(Boolean)
 }

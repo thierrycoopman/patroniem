@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Crosshair, GitFork, List, Maximize, Minus, Plus } from 'lucide-react'
 import { charts, family } from '../locales/nl/visitor'
@@ -36,8 +36,18 @@ export function BranchExplorer({
   const view = params.get('weergave')
   const pedigree = !descendants && (view === 'kwartierstaat' || view === 'waaier')
   const [isList, setList] = useState(
-    () => settings.mobile === 'list' && window.matchMedia('(max-width: 700px)').matches,
+    () =>
+      settings.mobile === 'list' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 700px)').matches,
   )
+  useEffect(() => {
+    if (settings.mobile !== 'list' || typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(max-width: 700px)')
+    const listener = (event: MediaQueryListEvent) => setList(event.matches)
+    query.addEventListener('change', listener)
+    return () => query.removeEventListener('change', listener)
+  }, [settings.mobile])
   const [zoom, setZoom] = useState(1)
   const zoomPercent = formatNumber(Math.round(zoom * 100)) + '%'
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -78,6 +88,10 @@ export function BranchExplorer({
   }, [isDiagram])
 
   useLayoutEffect(() => {
+    if (!isDiagram) {
+      anchor.current = null
+      return
+    }
     const viewport = container.current
     const change = anchor.current
     if (!viewport || !change) return
@@ -128,7 +142,7 @@ export function BranchExplorer({
         top: viewport.scrollTop + viewport.clientHeight / 2,
       }
     }
-    setZoom(next)
+    setZoom(Math.round(next * 100) / 100)
   }
 
   function fit() {
@@ -153,7 +167,10 @@ export function BranchExplorer({
         className="link pf-screen"
         onClick={() => {
           keepAnchored(node.key)
-          setLimits((previous) => ({ ...previous, [node.key]: node.branches.length + 6 }))
+          setLimits((previous) => ({
+            ...previous,
+            [node.key]: (previous[node.key] ?? node.branches.length) + 6,
+          }))
         }}
       >
         {t.family.tree.showMore(Math.min(6, node.remaining))}
@@ -249,10 +266,10 @@ export function BranchExplorer({
     <section className="pf-explorer">
       <div className="pf-toolbar pf-screen">
         <div className="pf-switch">
-          <button aria-pressed={!descendants && !pedigree} onClick={() => chooseDirection(false)}>
+          <button type="button" aria-pressed={!descendants && !pedigree} onClick={() => chooseDirection(false)}>
             {t.family.tree.ancestors}
           </button>
-          <button aria-pressed={descendants} onClick={() => chooseDirection(true)}>
+          <button type="button" aria-pressed={descendants} onClick={() => chooseDirection(true)}>
             {t.family.tree.descendants}
           </button>
           <button
@@ -262,7 +279,7 @@ export function BranchExplorer({
           >
             {t.family.tree.pedigree}
           </button>
-          <button aria-pressed={pedigree && view === 'waaier'} onClick={() => showPedigree('waaier')}>
+          <button type="button" aria-pressed={pedigree && view === 'waaier'} onClick={() => showPedigree('waaier')}>
             {t.family.tree.fan}
           </button>
         </div>
@@ -300,7 +317,7 @@ export function BranchExplorer({
                 </button>
               </>
             )}
-            <button className="link" onClick={() => setList(!isList)}>
+            <button type="button" className="link" onClick={() => setList(!isList)}>
               {isList ? (
                 <>
                   <GitFork size={18} />

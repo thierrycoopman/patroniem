@@ -13,7 +13,9 @@ export function Portrait({
 }) {
   const [failedUrl, setFailedUrl] = useState<string>()
   const url = show ? safeImageUrl(person.photo) : undefined
-  const initials = (person.first[0] || '') + (person.last.trim().split(/\s+/).at(-1)?.[0] || '')
+  const firstChar = (value: string) => Array.from(value.trim())[0] || ''
+  const lastWord = person.last.trim().split(/\s+/).at(-1) || ''
+  const initials = firstChar(person.first) + firstChar(lastWord)
 
   return (
     <span className={className} aria-hidden="true">

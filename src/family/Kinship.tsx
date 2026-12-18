@@ -11,10 +11,12 @@ export function Kinship({
   person,
   graph,
   embedded = false,
+  showPortraits = true,
 }: {
   person: Person
   graph: Graph
   embedded?: boolean
+  showPortraits?: boolean
 }) {
   const id = useId()
   const [params, setParams] = useSearchParams()
@@ -90,7 +92,7 @@ export function Kinship({
           {!suggestions.length && <p role="status">{charts.noSuggestions}</p>}
           {suggestions.slice(0, shown).map((candidate) => (
             <button type="button" key={candidate.id} className="person" onClick={() => choose(candidate)}>
-              <Portrait person={candidate} />
+              <Portrait person={candidate} show={showPortraits} />
               <span>
                 <strong>{fullName(candidate)}</strong>
                 <small>{[lifespan(candidate), candidate.birthPlace].filter(Boolean).join(' · ')}</small>
@@ -121,7 +123,7 @@ export function Kinship({
                       {charts.memberRelation(relation(path[index - 1], member), fullName(path[index - 1]))}
                     </span>
                   )}
-                  <PersonLink person={member} from={person} />
+                  <PersonLink person={member} from={person} showPortrait={showPortraits} />
                 </li>
               ))}
             </ol>

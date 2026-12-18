@@ -4,6 +4,7 @@ import { discovery, family } from '../locales/nl/visitor'
 import type { Person, Tree } from '../model'
 import { nl } from '../nl'
 import { safeImageUrl } from '../shared/urls'
+import { isPublished } from '../shared/visibility'
 import { profile } from '../ui/familyPaths'
 import { PeopleList, PersonLink, Place } from './common'
 import { SourceLink } from './Evidence'
@@ -16,9 +17,7 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
   const siblings = graph.siblingsOf(person)
   const families = graph.households(person)
   const partners = graph.partnersOf(person)
-  const stories = tree.stories.filter(
-    (story) => story.approved && !story.withdrawn && story.people.includes(person.id),
-  )
+  const stories = tree.stories.filter((story) => isPublished(story) && story.people.includes(person.id))
   const sources = graph.sourcesOf(person)
   const Heading = embedded ? 'h3' : 'h2'
   const Subheading = embedded ? 'h4' : 'h3'
@@ -103,13 +102,23 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
           {parents.length > 0 && (
             <section>
               <Heading>{discovery.parents}</Heading>
-              <PeopleList members={parents} from={person} graph={graph} />
+              <PeopleList
+                members={parents}
+                from={person}
+                graph={graph}
+                showPortraits={tree.site.charts.showPortraits}
+              />
             </section>
           )}
           {siblings.length > 0 && (
             <section>
               <Heading>{family.siblings}</Heading>
-              <PeopleList members={siblings} from={person} graph={graph} />
+              <PeopleList
+                members={siblings}
+                from={person}
+                graph={graph}
+                showPortraits={tree.site.charts.showPortraits}
+              />
             </section>
           )}
         </aside>
@@ -122,13 +131,19 @@ export function Household({ person, graph, tree, embedded }: HouseholdProps) {
               key={adult.id}
               person={adult}
               from={person}
+              showPortrait={tree.site.charts.showPortraits}
               role={partners.includes(adult) ? discovery.partner : family.coParent}
             />
           ))}
           {adults.length > 0 && children.length > 0 && (
             <Subheading className="pf-sub">{discovery.children}</Subheading>
           )}
-          <PeopleList members={children} from={person} graph={graph} />
+          <PeopleList
+            members={children}
+            from={person}
+            graph={graph}
+            showPortraits={tree.site.charts.showPortraits}
+          />
         </section>
       ))}
       {!!stories.length && (

@@ -1,11 +1,17 @@
 import { Link } from 'react-router'
 import { effectiveCollectionId } from '../shared/collections'
 import { safeImageUrl } from '../shared/urls'
+import { usePreviewHref } from '../ui/preview'
 import type { Tree } from '../model'
+import { useVisitorGraph } from './graph'
 
 export function Collection({ tree, id, titled = true }: { tree: Tree; id: string; titled?: boolean }) {
+  const href = usePreviewHref()
+  const graph = useVisitorGraph(tree)
   const group = tree.site.collections.find((item) => item.id === id)
-  const items = tree.sources.filter((source) => effectiveCollectionId(source, tree.site.collections) === id)
+  const items = [...graph.sources.values()].filter(
+    (source) => effectiveCollectionId(source, tree.site.collections) === id,
+  )
   if (!items.length || !group) return null
   return (
     <section className={titled ? 'shelf' : undefined}>
@@ -15,7 +21,7 @@ export function Collection({ tree, id, titled = true }: { tree: Tree; id: string
           const image = group.layout === 'gallery' ? safeImageUrl(source.image) : undefined
           const detail = [source.date, source.place].filter(Boolean).join(' · ')
           return (
-            <Link key={source.id} to={'/bron/' + encodeURIComponent(source.id)}>
+            <Link key={source.id} to={href('/bron/' + encodeURIComponent(source.id))}>
               {image && <img src={image} alt="" loading="lazy" />}
               <strong>{source.title}</strong>
               {detail && <small>{detail}</small>}

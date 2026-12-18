@@ -5,6 +5,8 @@ import { Link } from 'react-router'
 import { Fragment } from 'react'
 import { paragraphs } from './shared/paragraphs'
 import { safeImageUrl } from './shared/urls'
+import { isPublished } from './shared/visibility'
+import { usePreviewHref } from './ui/preview'
 const articleElements = [
   'p',
   'h1',
@@ -27,28 +29,35 @@ const articleElements = [
 ]
 
 function Insert({ entry, tree }: { entry: Placement; tree: Tree }) {
+  const href = usePreviewHref()
   if (entry.type === 'story') {
-    const target = tree.stories.find((s) => s.id === entry.ref)
+    const target = tree.stories.find((s) => s.id === entry.ref && isPublished(s))
     return (
       target && (
-        <Link className="article-reference" to={'/verhaal/' + encodeURIComponent(target.id)}>
+        <Link className="article-reference" to={href('/verhaal/' + encodeURIComponent(target.id))}>
           {target.title}
           <ArrowRight size={17} aria-hidden="true" />
         </Link>
       )
     )
   }
-  const source = tree.sources.find((s) => s.id === entry.ref)
-  const detail = entry.detail ? tree.sources.find((s) => s.id === entry.detail) : source
+  const source = tree.sources.find((s) => s.id === entry.ref && isPublished(s))
+  const detail = entry.detail
+    ? tree.sources.find((s) => s.id === entry.detail && isPublished(s))
+    : source
   if (!source || !detail) return null
   const file = detail.files?.find((f) => !f.view.endsWith('.pdf'))
   const image = safeImageUrl(file ? '/api/media/' + file.view : detail.image) ?? safeImageUrl(source.image)
+  const caption =
+    detail !== source
+      ? file?.caption.trim() || detail.title
+      : source.files?.find((f) => !f.view.endsWith('.pdf'))?.caption.trim() || source.title
   return (
     <figure className="article-media">
-      <Link to={'/bron/' + encodeURIComponent(detail.id)}>
+      <Link to={href('/bron/' + encodeURIComponent(detail.id))}>
         {image && <img loading="lazy" decoding="async" src={image} alt="" />}
         <span>
-          {source.files?.[0]?.caption.trim() || source.title} <ArrowUpRight size={16} aria-hidden="true" />
+          {caption} <ArrowUpRight size={16} aria-hidden="true" />
         </span>
       </Link>
     </figure>
@@ -70,7 +79,12 @@ export function Article({ story, tree }: { story: Story; tree: Tree }) {
     <div className="article-copy">
       {(story.date || story.category) && (
         <small className="article-meta">
-          {[story.category, story.date && story.date.split('-').reverse().join('-')]
+          {[
+            story.category,
+            story.date && /^\d{4}-\d{2}-\d{2}$/.test(story.date)
+              ? story.date.split('-').reverse().join('-')
+              : story.date,
+          ]
             .filter(Boolean)
             .join(' · ')}
         </small>

@@ -74,6 +74,12 @@
 .pf-time-source {
   margin-bottom: var(--space-4);
 }
+.pf-life-list,
+.pf-route {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .pf-life,
 .pf-life-axis {
   display: grid;

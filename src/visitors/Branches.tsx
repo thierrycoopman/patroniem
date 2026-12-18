@@ -5,7 +5,9 @@ import { fullName, lifespan, searchText } from '../family/graph'
 import { discovery, visitor } from '../locales/nl/visitor'
 import type { Person, Tree } from '../model'
 import { nl } from '../nl'
+import { isPublished } from '../shared/visibility'
 import { familyTree } from '../ui/familyPaths'
+import { usePreviewHref } from '../ui/preview'
 import { Missing } from '../ui/Missing'
 import { PageHead } from '../ui/PageHead'
 import { usePageTitle } from '../ui/PageTitle'
@@ -30,9 +32,10 @@ function useBranchMembers(tree: Tree) {
 }
 
 export function BranchCards({ tree, compact = false }: { tree: Tree; compact?: boolean }) {
+  const href = usePreviewHref()
   const [filter, setFilter] = useState('')
   const deferred = useDeferredValue(filter)
-  const query = searchText(deferred)
+  const words = useMemo(() => searchText(deferred).split(/\s+/).filter(Boolean), [deferred])
   const { graph, members } = useBranchMembers(tree)
   const indexed = useMemo(
     () =>
@@ -46,16 +49,17 @@ export function BranchCards({ tree, compact = false }: { tree: Tree; compact?: b
     () =>
       indexed.filter(
         (branch) =>
-          branch.search.includes(query) || members.get(branch.id)?.some(({ name }) => name.includes(query)),
+          words.every((word) => branch.search.includes(word)) ||
+          members.get(branch.id)?.some(({ name }) => words.every((word) => name.includes(word))),
       ),
-    [indexed, members, query],
+    [indexed, members, words],
   )
   return (
     <section className={compact ? 'shelf' : 'directory'}>
       {compact ? (
         <div className="section-title">
           <h2>{discovery.discoverBranch}</h2>
-          <Link className="link" to="/takken">
+          <Link className="link" to={href('/takken')}>
             {discovery.branches(indexed.length)} <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
@@ -75,7 +79,7 @@ export function BranchCards({ tree, compact = false }: { tree: Tree; compact?: b
         {cards.slice(0, compact ? 3 : cards.length).map((branch) => {
           const root = graph.people.get(branch.root ?? '')
           return (
-            <Link key={branch.id} to={'/takken/' + encodeURIComponent(branch.id)}>
+            <Link key={branch.id} to={href('/takken/' + encodeURIComponent(branch.id))}>
               <span className="branch-label">{branch.title}</span>
               <strong>
                 {branch.place ||
@@ -98,6 +102,7 @@ export function BranchCards({ tree, compact = false }: { tree: Tree; compact?: b
 }
 
 export function Branches({ tree }: { tree: Tree }) {
+  const href = usePreviewHref()
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
   const filter = params.get('naam') ?? ''
@@ -115,7 +120,7 @@ export function Branches({ tree }: { tree: Tree }) {
   if (!id) return <BranchCards tree={tree} />
   if (!branch) return <Missing site={tree.site.title} />
   const root = graph.people.get(branch.root ?? '')
-  const stories = tree.stories.filter((story) => story.branches?.includes(id))
+  const stories = tree.stories.filter((story) => isPublished(story) && story.branches?.includes(id))
   return (
     <section className="directory">
       <PageHead
@@ -126,7 +131,7 @@ export function Branches({ tree }: { tree: Tree }) {
       {root && (
         <div className="branch-root">
           <PersonRow person={root} showPortrait={tree.site.charts.showPortraits} large />
-          <Link className="btn primary" to={familyTree(root)}>
+          <Link className="btn primary" to={href(familyTree(root))}>
             <GitFork size={18} aria-hidden />
             {discovery.branchTree}
           </Link>
@@ -135,7 +140,7 @@ export function Branches({ tree }: { tree: Tree }) {
       {stories.length > 0 && (
         <p className="chips">
           {stories.map((story) => (
-            <Link className="btn" key={story.id} to={'/verhaal/' + encodeURIComponent(story.id)}>
+            <Link className="btn" key={story.id} to={href('/verhaal/' + encodeURIComponent(story.id))}>
               <BookOpen size={18} aria-hidden />
               {story.title}
             </Link>
@@ -156,7 +161,7 @@ export function Branches({ tree }: { tree: Tree }) {
           setParams(next, { replace: true })
         }}
       />
-      <Results key={id} people={people} graph={graph} />
+      <Results key={id} people={people} graph={graph} showPortraits={tree.site.charts.showPortraits} />
     </section>
   )
 }

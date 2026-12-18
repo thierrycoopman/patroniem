@@ -8,7 +8,9 @@ import type { Tree } from '../model'
 import { nl } from '../nl'
 import { formatNumber } from '../shared/format'
 import { safeImageUrl } from '../shared/urls'
+import { isPublished } from '../shared/visibility'
 import { familyTree, profile } from '../ui/familyPaths'
+import { usePreviewHref } from '../ui/preview'
 import { PageHead } from '../ui/PageHead'
 import { usePageTitle } from '../ui/PageTitle'
 import { Portrait } from '../ui/Portrait'
@@ -38,11 +40,13 @@ function useFigures(tree: Tree) {
 }
 
 export function Home({ tree }: { tree: Tree }) {
+  const href = usePreviewHref()
   const { site, stories } = tree
   const { graph, names, places } = useFigures(tree)
   const people = [...graph.people.values()].slice(0, 4)
   const root = people[0]
-  const featured = stories.find((story) => storyCover(story, tree))
+  const visibleStories = stories.filter(isPublished)
+  const featured = visibleStories.find((story) => storyCover(story, tree))
   const photo = featured && storyCover(featured, tree)
   const shortcuts = [
     { label: nl.persons, to: '/zoeken', value: graph.people.size },
@@ -61,7 +65,7 @@ export function Home({ tree }: { tree: Tree }) {
           <SearchForm
             extra={
               root && (
-                <Link className="link" to={familyTree(root)}>
+                <Link className="link" to={href(familyTree(root))}>
                   <GitFork size={18} aria-hidden />
                   {discovery.viewTree}
                 </Link>
@@ -70,7 +74,7 @@ export function Home({ tree }: { tree: Tree }) {
           />
         </div>
         {featured && photo && (
-          <Link className="hero-photo" to={'/verhaal/' + encodeURIComponent(featured.id)}>
+          <Link className="hero-photo" to={href('/verhaal/' + encodeURIComponent(featured.id))}>
             <img src={photo} alt="" />
             <span>
               {featured.title}
@@ -81,7 +85,7 @@ export function Home({ tree }: { tree: Tree }) {
       </section>
       <nav className="figures" aria-label={discovery.figures}>
         {shortcuts.map(({ label, to, value }) => (
-          <Link key={to} to={to}>
+          <Link key={to} to={href(to)}>
             <strong>{formatNumber(value)}</strong> <span>{label}</span>
           </Link>
         ))}
@@ -96,14 +100,14 @@ export function Home({ tree }: { tree: Tree }) {
             <h2>
               {site.charts.showPortraits && safeImageUrl(root.photo) ? nl.portrait : discovery.fromTree}
             </h2>
-            <Link className="link" to="/zoeken">
+            <Link className="link" to={href('/zoeken')}>
               {nl.all}
               <ArrowRight size={18} aria-hidden />
             </Link>
           </div>
           <div className="portraits">
             {people.map((person) => (
-              <Link className="person" key={person.id} to={profile(person)}>
+              <Link className="person" key={person.id} to={href(profile(person))}>
                 <Portrait person={person} className="avatar avatar-lg" show={site.charts.showPortraits} />
                 <span>
                   <strong>{fullName(person)}</strong>
@@ -125,6 +129,7 @@ export function Home({ tree }: { tree: Tree }) {
 }
 
 export function Statistics({ tree }: { tree: Tree }) {
+  const href = usePreviewHref()
   const { graph, names, places, centuries } = useFigures(tree)
   const maximum = Math.max(1, ...centuries.values())
   usePageTitle(nl.statistics, tree.site.title)
@@ -140,7 +145,7 @@ export function Statistics({ tree }: { tree: Tree }) {
             ['/takken', nl.branches, tree.site.branches?.length ?? 0],
           ] as const
         ).map(([url, label, count]) => (
-          <Link key={url} to={url} className="figure-reverse">
+          <Link key={url} to={href(url)} className="figure-reverse">
             <span>{label}</span> <strong>{formatNumber(count)}</strong>
           </Link>
         ))}

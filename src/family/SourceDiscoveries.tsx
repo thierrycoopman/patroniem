@@ -11,21 +11,26 @@ import { participants, relatedSources } from './discoveries'
 import { fullName, lifespan, relation, type Graph } from './graph'
 import './discoveries.css'
 
-type Props = { graph: Graph; source: Source; focus?: Person }
+type Props = { graph: Graph; source: Source; focus?: Person; showPortraits?: boolean }
 const recordLabel = (source: Source) => [source.date, source.title, source.place].filter(Boolean).join(' · ')
 
-export function SourceDiscoveries({ graph, source, focus }: Props) {
+export function SourceDiscoveries({ graph, source, focus, showPortraits = true }: Props) {
   const people = useMemo(() => participants(graph, source), [graph, source])
   if (!people.size) return null
   return (
     <>
-      <Comparison graph={graph} source={source} people={people} />
+      <Comparison graph={graph} source={source} people={people} showPortraits={showPortraits} />
       {people.size > 1 && <Connection graph={graph} people={[...people.keys()]} focus={focus} />}
     </>
   )
 }
 
-function Comparison({ source, graph, people }: Props & { people: ReturnType<typeof participants> }) {
+function Comparison({
+  source,
+  graph,
+  people,
+  showPortraits = true,
+}: Props & { people: ReturnType<typeof participants> }) {
   const options = useMemo(() => relatedSources(graph, source), [graph, source])
   const [id, setId] = useState('')
   const other = options.find((entry) => entry.id === id) ?? options[0]
@@ -69,7 +74,7 @@ function Comparison({ source, graph, people }: Props & { people: ReturnType<type
               {[...people.get(member)!].join(' · ') || copy.named}
             </span>
             <Link to={profile(member)}>
-              <Portrait person={member} />
+              <Portrait person={member} show={showPortraits} />
               {fullName(member)}
             </Link>
             <span>
@@ -91,17 +96,34 @@ function Connection({ graph, people, focus }: { graph: Graph; people: Person[]; 
   const others = people.filter((person) => person !== start)
   const end = others.find((person) => person.id === to) ?? others[0]
   const [open, setOpen] = useState(false)
-  const path = open ? graph.pathBetween(start, end, 8) : []
+  const path = useMemo(() => {
+    if (!open) return []
+    const first = people.find((person) => person.id === from) ?? people[0]
+    const remaining = people.filter((person) => person !== first)
+    const last = remaining.find((person) => person.id === to) ?? remaining[0]
+    return graph.pathBetween(first, last, 8)
+  }, [open, graph, people, from, to])
+  const optionLabel = (member: Person) => [fullName(member), lifespan(member)].filter(Boolean).join(' · ')
   return (
     <details className="pf-discovery pf-screen" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>{copy.connections}</summary>
       <div className="pf-pair">
         <label className="pf-choice">
           {copy.from}
-          <select value={start.id} onChange={(event) => setFrom(event.target.value)}>
+          <select
+            value={start.id}
+            onChange={(event) => {
+              const nextFrom = event.target.value
+              setFrom(nextFrom)
+              if (nextFrom === end.id) {
+                const nextOthers = people.filter((person) => person.id !== nextFrom)
+                setTo(nextOthers[0]?.id)
+              }
+            }}
+          >
             {people.map((member) => (
               <option key={member.id} value={member.id}>
-                {fullName(member)} · {lifespan(member)}
+                {optionLabel(member)}
               </option>
             ))}
           </select>
@@ -111,7 +133,7 @@ function Connection({ graph, people, focus }: { graph: Graph; people: Person[]; 
           <select value={end.id} onChange={(event) => setTo(event.target.value)}>
             {others.map((member) => (
               <option key={member.id} value={member.id}>
-                {fullName(member)} · {lifespan(member)}
+                {optionLabel(member)}
               </option>
             ))}
           </select>
@@ -120,9 +142,9 @@ function Connection({ graph, people, focus }: { graph: Graph; people: Person[]; 
       {open && (
         <div aria-live="polite">
           <p>{path.length ? copy.pathHint : copy.noPath}</p>
-          <div className="pf-route" role="list" aria-label={copy.connections}>
+          <ol className="pf-route" aria-label={copy.connections}>
             {path.map((member, index) => (
-              <div key={member.id} role="listitem">
+              <li key={member.id}>
                 {index > 0 && (
                   <span>
                     <ArrowDown size={18} aria-hidden />
@@ -130,9 +152,9 @@ function Connection({ graph, people, focus }: { graph: Graph; people: Person[]; 
                   </span>
                 )}
                 <Link to={profile(member)}>{fullName(member)}</Link>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
           <Link to={kinship(start) + '?met=' + encodeURIComponent(end.id)}>{copy.openPath}</Link>
         </div>
       )}
