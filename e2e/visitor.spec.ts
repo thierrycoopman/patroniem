@@ -154,8 +154,8 @@ test('a visitor correction reaches the signed-in inbox and can be resolved there
     'href',
     '/beheer/personen/marie',
   )
-  page.once('dialog', (dialog) => dialog.accept())
   await notification.getByRole('button', { name: 'Afgehandeld en verwijderen' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Afgehandeld en verwijderen' }).click()
   await expect(page.getByText('Er zijn geen openstaande meldingen.')).toBeVisible()
 })
 

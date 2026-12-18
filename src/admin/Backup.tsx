@@ -15,6 +15,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { downloadBlob } from './config'
 import type { Save } from './fields'
 import { mediaExtension, maxMediaBytes as mediaLimit } from '../shared/media'
+import { useUnsavedGuard } from './useUnsavedGuard'
 import { upload } from './media'
 
 function mediaKeys(tree: Tree) {
@@ -69,7 +70,8 @@ async function boundedBody(response: Response, limit: number) {
 
 async function readFile(url: string, limit: number) {
   const response = await fetch(url, { redirect: 'manual' })
-  if (!response.ok || response.headers.get('Content-Type')?.startsWith('text/html')) {
+  const type = response.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase()
+  if (!response.ok || type === 'text/html') {
     if (response.status === 404) throw Error(text.missingMedia)
     await apiResponse<never>(response)
   }
@@ -141,7 +143,10 @@ async function restore({ zip, tree, files }: PreparedBackup, notify: (message: s
     const bytes = await zip.read('media/' + key, mediaLimit)
     if ((await upload(new Blob([bytes]))) !== key) throw Error(text.mediaCheckFailed)
   }
-  if (!(await save(tree, text.restore))) throw Error(text.restoreFailed)
+  if (!(await save(tree, text.restore))) {
+    notify('')
+    return
+  }
   notify(text.restored)
 }
 
@@ -152,6 +157,7 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
   const [file, select] = useState<File>()
   const [prepared, prepare] = useState<PreparedBackup>()
   const running = useRef(false)
+  const guard = useUnsavedGuard(busy)
   const restored = prepared?.tree
   const different = restored && restored.site.title !== tree.site.title
   async function run(task: () => Promise<void>) {
@@ -172,6 +178,7 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
   }
   return (
     <>
+      {guard.dialog}
       <h2>{t.adminSite.backup.heading}</h2>
       <p>{t.adminSite.backup.intro}</p>
       <p>{t.adminSite.backup.habit}</p>
@@ -193,8 +200,9 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
         <div role="alert">
           <p>{error.message}</p>
           {error instanceof ApiError && error.code === 'session-expired' && (
-            <a className="btn" href={window.location.href}>
+            <a className="btn" href="/beheer" target="_blank" rel="noopener">
               {adminText.signIn}
+              <span className="sr-only"> {t.common.newTab}</span>
             </a>
           )}
         </div>
@@ -207,7 +215,9 @@ export function Backup({ tree, archive, save }: { tree: Tree; archive: boolean; 
         accept=".zip"
         disabled={busy}
         onChange={(e) => {
-          if (e.target.files?.[0]) select(e.target.files[0])
+          const picked = e.target.files?.[0]
+          e.target.value = ''
+          if (picked) select(picked)
         }}
       />
       <button

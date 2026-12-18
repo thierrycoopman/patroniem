@@ -26,6 +26,7 @@ const invalid = () => Error(text.invalidArchive)
 export class BackupWriter {
   readonly #chunks: BlobPart[] = []
   readonly #zip: Zip
+  readonly #names = new Set<string>()
   #count = 0
   #size = 0
   #error?: Error
@@ -43,8 +44,10 @@ export class BackupWriter {
   }
 
   add(name: string, bytes: Uint8Array, limit: number, compress = false) {
+    if (this.#names.has(name)) throw invalid()
     if (++this.#count > maxBackupEntries) throw Error(text.tooManyFiles)
     if (bytes.byteLength > limit) throw Error(text.fileTooLarge)
+    this.#names.add(name)
     const entry = compress ? new ZipDeflate(name) : new ZipPassThrough(name)
     this.#zip.add(entry)
     for (let offset = 0; offset < bytes.length; offset += 64 * 1024)
@@ -54,8 +57,8 @@ export class BackupWriter {
   }
 
   text(name: string, content: string, limit: number) {
-    if (content.length > limit) throw Error(text.fileTooLarge)
-    this.add(name, encoder.encode(content), limit, true)
+    const encoded = encoder.encode(content)
+    this.add(name, encoded, limit, true)
   }
 
   finish() {

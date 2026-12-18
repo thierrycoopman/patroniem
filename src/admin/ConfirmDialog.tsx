@@ -4,7 +4,7 @@ import { adminText } from '../locales/nl/admin'
 
 interface Confirmation {
   title: string
-  description: ReactNode
+  description?: ReactNode
   confirmLabel?: string
   cancelLabel?: string
   onConfirm: () => void
@@ -16,9 +16,13 @@ function ConfirmationContent({ title, description, confirmLabel, cancelLabel, on
       <Dialog.Overlay className="ad-dialog-overlay" />
       <Dialog.Content className="ad-dialog">
         <Dialog.Title>{title}</Dialog.Title>
-        <Dialog.Description asChild>
-          <div className="ad-dialog-description">{description}</div>
-        </Dialog.Description>
+        {description ? (
+          <Dialog.Description asChild>
+            <div className="ad-dialog-description">{description}</div>
+          </Dialog.Description>
+        ) : (
+          <Dialog.Description className="sr-only">{title}</Dialog.Description>
+        )}
         <div className="ad-actions">
           <Dialog.Close asChild>
             <button type="button" className="btn">

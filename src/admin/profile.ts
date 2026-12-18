@@ -141,10 +141,15 @@ export function applyRules(people: Person[], options: Option[]) {
       } else if (option.rule.suggest === 'occupation') {
         if (value && !current.occupation) matching.set(person.id, { ...current, occupation: value })
       } else {
-        matching.set(person.id, {
-          ...current,
-          events: [...current.events, { type: option.label, description: value, date, place }],
-        })
+        const candidate = { type: option.label, description: value, date, place }
+        const duplicate = current.events.some(
+          (event) =>
+            event.type === candidate.type &&
+            (event.description ?? '') === candidate.description &&
+            event.date === candidate.date &&
+            event.place === candidate.place,
+        )
+        if (!duplicate) matching.set(person.id, { ...current, events: [...current.events, candidate] })
       }
     }
   }

@@ -28,6 +28,8 @@ export function ContentEditor({
   const [status, setStatus] = useState('')
   const [pendingArticle, setPendingArticle] = useState<ReturnType<typeof readArticle>>()
   const running = useRef(false)
+  const deleteController = useRef<AbortController | null>(null)
+  useEffect(() => () => deleteController.current?.abort(), [])
   const storageKey = 'patroniem-draft-' + kind + '-' + (current?.id ?? 'nieuw')
   const [recovery, setRecovery] = useState(() => {
     try {
@@ -103,11 +105,53 @@ export function ContentEditor({
   function recover() {
     try {
       const value = JSON.parse(recovery ?? '')
+      const isStr = (v: unknown) => v === undefined || typeof v === 'string'
+      const isStrArray = (v: unknown) =>
+        v === undefined || (Array.isArray(v) && v.every((item) => typeof item === 'string'))
+      const validFiles =
+        value?.files === undefined ||
+        (Array.isArray(value.files) &&
+          value.files.every(
+            (f: unknown) =>
+              !!f &&
+              typeof f === 'object' &&
+              typeof (f as { view?: unknown }).view === 'string' &&
+              typeof (f as { caption?: unknown }).caption === 'string' &&
+              isStr((f as { original?: unknown }).original),
+          ))
+      const validPlacements =
+        value?.placements === undefined ||
+        (Array.isArray(value.placements) &&
+          value.placements.every(
+            (p: unknown) =>
+              !!p &&
+              typeof p === 'object' &&
+              ((p as { type?: unknown }).type === 'story' || (p as { type?: unknown }).type === 'source') &&
+              typeof (p as { ref?: unknown }).ref === 'string' &&
+              typeof (p as { after?: unknown }).after === 'number',
+          ))
       if (
         !value ||
         typeof value.title !== 'string' ||
         typeof value.text !== 'string' ||
-        (kind === 'stories' ? !Array.isArray(value.people) : !Array.isArray(value.participants))
+        !isStr(value.image) ||
+        !isStr(value.date) ||
+        !isStr(value.category) ||
+        (value.format !== undefined && value.format !== 'plain' && value.format !== 'markdown') ||
+        !isStrArray(value.branches) ||
+        !isStrArray(value.relatedSources) ||
+        !validFiles ||
+        !validPlacements ||
+        (kind === 'stories'
+          ? !Array.isArray(value.people) || !value.people.every((item: unknown) => typeof item === 'string')
+          : !Array.isArray(value.participants) ||
+            !value.participants.every(
+              (p: unknown) =>
+                !!p &&
+                typeof p === 'object' &&
+                typeof (p as { personId?: unknown }).personId === 'string' &&
+                typeof (p as { role?: unknown }).role === 'string',
+            ))
       )
         throw Error(text.invalidRecovery)
       setRecord({ ...value, id: record.id, approved: false, withdrawn: current?.withdrawn })
@@ -134,7 +178,18 @@ export function ContentEditor({
       const article = readArticle(await file.text(), tree)
       const { sanitizeMarkdown } = await import('./Writer')
       const candidate = { ...article, text: sanitizeMarkdown(article.text) }
-      if (record.title || record.text) setPendingArticle(candidate)
+      const hasContent =
+        Boolean(record.title || record.text || record.image) ||
+        ('people' in record &&
+          Boolean(
+            record.people.length ||
+              record.date ||
+              record.category ||
+              record.branches?.length ||
+              record.relatedSources?.length ||
+              record.placements?.length,
+          ))
+      if (hasContent) setPendingArticle(candidate)
       else adoptArticle(candidate)
     } catch (reason) {
       fileFailed(reason instanceof Error ? reason.message : copy.articleFailure)
@@ -181,7 +236,13 @@ export function ContentEditor({
         </div>
       )}
       <fieldset disabled={loading || !!recovery} className="ad-content">
-        <Field label={copy.title} value={record.title} required onChange={(title) => patch({ title })} />
+        <Field
+          label={copy.title}
+          value={record.title}
+          required
+          maxLength={kind === 'stories' ? 300 : undefined}
+          onChange={(title) => patch({ title })}
+        />
         {('people' in record || record.image) && (
           <Picture
             value={record.image}
@@ -296,13 +357,20 @@ export function ContentEditor({
                 key={p.personId}
                 label={copy.roleOf + (person ? individualName(person) : p.personId)}
                 value={p.role}
-                onChange={(role) =>
-                  patch({
-                    participants: record.participants.map((entry, i) =>
-                      index === i ? { ...entry, role } : entry,
-                    ),
-                  })
-                }
+                onChange={(role) => {
+                  setDirty(true)
+                  setRecord((previous) =>
+                    'participants' in previous
+                      ? {
+                          ...previous,
+                          approved: false,
+                          participants: previous.participants.map((entry, i) =>
+                            index === i ? { ...entry, role } : entry,
+                          ),
+                        }
+                      : previous,
+                  )
+                }}
               />
             )
           })}
@@ -323,24 +391,33 @@ export function ContentEditor({
         {current && (
           <Withdrawal
             withdrawn={record.withdrawn}
-            busy={busy}
+            busy={busy || loading}
             onWithdraw={async () => {
-              const updated =
-                'participants' in current
-                  ? {
-                      ...tree,
-                      sources: tree.sources.map((item) =>
-                        item.id === current.id ? { ...item, withdrawn: true } : item,
-                      ),
-                    }
-                  : {
-                      ...tree,
-                      stories: tree.stories.map((item) =>
-                        item.id === current.id ? { ...item, withdrawn: true } : item,
-                      ),
-                    }
-              if (await save(updated, text.withdrawn))
-                setRecord((previous) => ({ ...previous, withdrawn: true }))
+              if (running.current) return
+              running.current = true
+              try {
+                const updated =
+                  'participants' in current
+                    ? {
+                        ...tree,
+                        sources: tree.sources.map((item) =>
+                          item.id === current.id ? { ...item, withdrawn: true } : item,
+                        ),
+                      }
+                    : {
+                        ...tree,
+                        stories: tree.stories.map((item) =>
+                          item.id === current.id ? { ...item, withdrawn: true } : item,
+                        ),
+                      }
+                if (await save(updated, text.withdrawn)) {
+                  setRecord({ ...current, withdrawn: true })
+                  setDirty(false)
+                  clearDraft()
+                }
+              } finally {
+                running.current = false
+              }
             }}
           />
         )}
@@ -350,18 +427,29 @@ export function ContentEditor({
       {current && (
         <DeleteDraft
           busy={busy || loading || dirty || !!recovery}
-          onDelete={() =>
-            void deleteDraft(tree, kind, current.id, save)
+          onDelete={() => {
+            if (running.current) return
+            running.current = true
+            setLoading(true)
+            const controller = new AbortController()
+            deleteController.current = controller
+            void deleteDraft(tree, kind, current.id, save, controller.signal)
               .then((deleted) => {
                 if (deleted) {
                   clearDraft()
                   guard.leave(cancel)
                 }
               })
-              .catch((reason) =>
-                fileFailed(reason instanceof Error ? reason.message : adminText.requestFailed),
-              )
-          }
+              .catch((reason) => {
+                if (!controller.signal.aborted)
+                  fileFailed(reason instanceof Error ? reason.message : adminText.requestFailed)
+              })
+              .finally(() => {
+                running.current = false
+                if (!controller.signal.aborted) setLoading(false)
+                if (deleteController.current === controller) deleteController.current = null
+              })
+          }}
         />
       )}
       <FormActions busy={busy || loading || !!recovery} cancel={cancel} />

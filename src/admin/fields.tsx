@@ -37,6 +37,7 @@ type FieldProps = {
   list?: string
   invalid?: boolean
   error?: string
+  maxLength?: number
 }
 export function Field({
   label,
@@ -49,6 +50,7 @@ export function Field({
   list,
   invalid,
   error,
+  maxLength,
 }: FieldProps) {
   const id = useId()
   const descriptions = [hint && id + '-hint', error && id + '-error'].filter(Boolean).join(' ')
@@ -57,6 +59,7 @@ export function Field({
     value: value ?? '',
     required,
     placeholder,
+    maxLength,
     'aria-invalid': invalid || undefined,
     'aria-describedby': descriptions || undefined,
     onChange: (event: { target: { value: string } }) => onChange(event.target.value),

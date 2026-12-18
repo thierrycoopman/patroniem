@@ -43,6 +43,8 @@ function sequenceKeys(items: unknown[]) {
   for (const item of items) {
     if (typeof item === 'string') keys.push('text:' + item)
     else if (record(item) && typeof item.id === 'string') keys.push('id:' + item.id)
+    else if (record(item) && typeof item.type === 'string' && typeof item.ref === 'string')
+      keys.push('block:' + item.type + ':' + item.ref)
     else if (record(item) && item.type === 'search') keys.push('home:search')
     else if (record(item) && item.type === 'collection' && typeof item.collection === 'string')
       keys.push('home:collection:' + item.collection)

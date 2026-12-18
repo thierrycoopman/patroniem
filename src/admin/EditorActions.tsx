@@ -40,8 +40,10 @@ export async function deleteDraft(
   kind: 'people' | 'sources' | 'stories',
   id: string,
   save: Save,
+  signal?: AbortSignal,
 ) {
-  const current = await getPublic()
+  const current = await getPublic(signal)
+  if (signal?.aborted) return false
   if (current[kind].some((entry) => entry.id === id)) throw Error(text.liveRecord)
   return save(removeDraftRecord(tree, kind, id), text.deleteRecord)
 }

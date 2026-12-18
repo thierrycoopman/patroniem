@@ -1,5 +1,6 @@
 import type { ImportSnapshot, Person, Source, Tree } from '../model.ts'
 import { importText as text } from '../locales/nl/admin.ts'
+import { canonicalEqual } from '../shared/equality.ts'
 import { simplify } from '../shared/format.ts'
 import { ancestryCycle } from '../shared/validate.ts'
 
@@ -64,7 +65,7 @@ export function prepare(
   const hintTargets = new Map<string, Set<Person>>()
   if (prior?.hints && hints) {
     for (const [sourceId, keys] of Object.entries(prior.hints)) {
-      const target = local.get(prior.matches[sourceId])
+      const target = Object.hasOwn(prior.matches, sourceId) ? local.get(prior.matches[sourceId]) : undefined
       if (!target) continue
       for (const key of keys) {
         const group = hintTargets.get(key) ?? new Set<Person>()
@@ -89,7 +90,7 @@ export function prepare(
     const previous = baseline.get(person.id)
     const priorMatch =
       prior && Object.hasOwn(prior.matches, person.id) ? local.get(prior.matches[person.id]) : undefined
-    if (previous && priorMatch && JSON.stringify(person) === JSON.stringify(previous)) {
+    if (previous && priorMatch && canonicalEqual(person, previous)) {
       confirmed.set(person.id, priorMatch.id)
       continue
     }

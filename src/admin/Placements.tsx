@@ -21,6 +21,7 @@ export function Placements({
   const [ref, setRef] = useState('')
   const [after, setAfter] = useState(0)
   const parts = paragraphs(story.text)
+  const clampedAfter = Math.min(after, parts.length)
   const entries = story.placements ?? []
   const candidates = (kind === 'story' ? tree.stories : tree.sources).filter(
     (row) =>
@@ -97,14 +98,14 @@ export function Placements({
               ))}
             </select>
           </label>
-          {position(after, setAfter)}
+          {position(clampedAfter, setAfter)}
         </div>
         <button
           type="button"
           className="btn"
           disabled={!ref || entries.length >= 500}
           onClick={() => {
-            change({ placements: [...entries, { type: kind, ref, after: Math.min(after, parts.length) }] })
+            change({ placements: [...entries, { type: kind, ref, after: clampedAfter }] })
             setRef('')
           }}
         >
@@ -115,7 +116,7 @@ export function Placements({
             (row) => row.id === item.ref,
           )
           return (
-            <fieldset key={i}>
+            <fieldset key={`${item.type}:${item.ref}:${i}`}>
               <legend>
                 {i + 1}. {target?.title}
               </legend>

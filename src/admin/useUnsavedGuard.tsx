@@ -1,10 +1,17 @@
-import { useCallback, useRef } from 'react'
-import { useBeforeUnload, useBlocker } from 'react-router'
+import { useCallback, useEffect, useRef } from 'react'
+import { useBeforeUnload, useBlocker, useLocation } from 'react-router'
 import { adminText } from '../locales/nl/admin'
 import { ConfirmDialog } from './ConfirmDialog'
 
 export function useUnsavedGuard(dirty: boolean, onDiscard?: () => void) {
-  const allow = useRef(false)
+  const location = useLocation()
+  const currentKey = location.pathname + location.search
+  const allowedFrom = useRef<string | null>(null)
+  useEffect(() => {
+    if (!dirty || (allowedFrom.current !== null && allowedFrom.current !== currentKey)) {
+      allowedFrom.current = null
+    }
+  }, [currentKey, dirty])
   useBeforeUnload(
     useCallback(
       (event) => {
@@ -18,15 +25,16 @@ export function useUnsavedGuard(dirty: boolean, onDiscard?: () => void) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty &&
-      !allow.current &&
+      allowedFrom.current !== currentLocation.pathname + currentLocation.search &&
       (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
   )
   function leave(action: () => void) {
-    allow.current = true
+    allowedFrom.current = currentKey
     try {
       action()
-    } finally {
-      allow.current = false
+    } catch (error) {
+      allowedFrom.current = null
+      throw error
     }
   }
   return {

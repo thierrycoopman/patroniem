@@ -99,6 +99,11 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
       setSection(next)
       setChecked(false)
     } catch (reason) {
+      if (section === 'yaml' && next !== 'yaml') {
+        setSection(next)
+        report(reason)
+        return
+      }
       report(reason)
     }
   }
@@ -106,10 +111,16 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
     if (busy || running.current) return
     running.current = true
     try {
+      if (!submit && profileMode) {
+        if (profile.trim()) profileFrom(profile)
+        setError('')
+        setChecked(true)
+        return
+      }
       const siteYaml = section === 'yaml' ? yaml : generated()
       const valid = verify(siteYaml)
       const importYaml = profileDirty ? (profile.trim() ? profile : undefined) : tree.importYaml
-      if (importYaml !== undefined) profileFrom(importYaml)
+      if (submit && importYaml !== undefined) profileFrom(importYaml)
       setError('')
       setChecked(true)
       if (submit && (await save({ ...tree, site: valid, siteYaml, importYaml }, text.saved))) {
@@ -214,6 +225,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
           <div className="ad-grid">
             {(['linde', 'inkt'] as const).map((theme) => (
               <button
+                type="button"
                 key={theme}
                 className={'ad-theme ad-theme-' + theme}
                 aria-pressed={site.theme === theme}
@@ -282,6 +294,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 <span>{names[target]}</span>
                 <div className="ad-tools">
                   <button
+                    type="button"
                     className="ad-icon"
                     aria-label={names[target] + copy.raiseSuffix}
                     disabled={!i}
@@ -290,6 +303,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                     <ArrowUp size={18} /> {t.adminSite.order.up}
                   </button>
                   <button
+                    type="button"
                     className="ad-icon"
                     aria-label={names[target] + copy.lowerSuffix}
                     disabled={i === site.navigation.length - 1}
@@ -298,6 +312,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                     <ArrowDown size={18} /> {t.adminSite.order.down}
                   </button>
                   <button
+                    type="button"
                     className="ad-icon"
                     aria-label={t.adminSite.settings.menu.removeLabel(names[target])}
                     title={t.adminSite.settings.menu.removeTitle}
@@ -316,6 +331,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
               .filter((target) => !site.navigation.includes(target))
               .map((target) => (
                 <button
+                  type="button"
                   key={target}
                   className="btn"
                   onClick={() => update({ navigation: [...site.navigation, target] })}
@@ -344,6 +360,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 accept=".yml,.yaml"
                 onChange={async (event) => {
                   const file = event.target.files?.[0]
+                  event.target.value = ''
                   if (!file) return
                   try {
                     if (file.size > 200000) throw Error(copy.settingsLimit)
@@ -355,10 +372,11 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
               />
             </label>
             <div className="ad-tools">
-              <button className="btn" onClick={() => void check(false)}>
+              <button type="button" className="btn" onClick={() => void check(false)}>
                 {copy.validate}
               </button>
               <button
+                type="button"
                 className="btn"
                 onClick={() =>
                   downloadText(profileMode ? 'inleesprofiel.yaml' : 'site.yaml', profileMode ? profile : yaml)
@@ -371,6 +389,8 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
                 title={text.reset}
                 description={text.resetDetails}
                 onConfirm={() => {
+                  setError('')
+                  setChecked(false)
                   if (profileMode) setProfile(profileBase)
                   else {
                     const value = tree.site
@@ -390,7 +410,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
         )}
         <div className="ad-actions ad-sticky">
           {error && <p role="alert">{error}</p>}
-          <button className="btn primary" disabled={busy} onClick={() => void check(true)}>
+          <button type="button" className="btn primary" disabled={busy} onClick={() => void check(true)}>
             {copy.saveDraft}
           </button>
           <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">

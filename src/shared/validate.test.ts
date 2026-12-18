@@ -130,3 +130,27 @@ test('allow same-origin raster images and resolve collections from configured la
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
   )
 })
+
+test('align story validation with article schema, reject unknown keys, siteYaml drift and story placement cycles', () => {
+  const emptyTitle = demo()
+  emptyTitle.stories[0].title = '   '
+  assert.throws(() => validateTree(emptyTitle), ValidationError)
+  const badDate = demo()
+  badDate.stories[0].date = 'mei 1910'
+  assert.throws(() => validateTree(badDate), ValidationError)
+  const duplicatePeople = demo()
+  duplicatePeople.stories[0].people = ['marie', 'marie']
+  assert.throws(() => validateTree(duplicatePeople), ValidationError)
+  const extraKey = { ...demo(), unexpected: true }
+  assert.throws(() => validateTree(extraKey), ValidationError)
+  const drift = demo()
+  drift.siteYaml = JSON.stringify({ ...drift.site, title: 'Anders' })
+  assert.throws(() => validateTree(drift), ValidationError)
+  const selfPlacement = demo()
+  selfPlacement.stories[0].placements = [{ type: 'story', ref: selfPlacement.stories[0].id, after: 0 }]
+  assert.throws(() => validateTree(selfPlacement), ValidationError)
+  const cycle = demo()
+  cycle.stories[0].placements = [{ type: 'story', ref: cycle.stories[1].id, after: 0 }]
+  cycle.stories[1].placements = [{ type: 'story', ref: cycle.stories[0].id, after: 0 }]
+  assert.throws(() => validateTree(cycle), ValidationError)
+})

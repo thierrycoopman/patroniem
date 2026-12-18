@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import type { Story, Tree, MediaFile } from '../model'
@@ -37,6 +37,10 @@ export function Files({
 }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const latestFiles = useRef(files)
+  useEffect(() => {
+    latestFiles.current = files
+  }, [files])
   const running = useRef(false)
   async function select(selected: File[]) {
     if (!selected.length || loading || running.current) return
@@ -54,7 +58,7 @@ export function Files({
       setError(reason instanceof Error ? reason.message : text.decodeFailed)
       setMessage(completed.length ? text.partial : '')
     } finally {
-      if (completed.length) change([...files, ...completed])
+      if (completed.length) change([...latestFiles.current, ...completed])
       running.current = false
       setLoading(false)
     }
@@ -64,7 +68,7 @@ export function Files({
       <legend>{t.adminSite.media.filesLegend}</legend>
       <p>{t.adminSite.media.filesIntro}</p>
       {files.map((f, i) => (
-        <div className="ad-paired" key={i}>
+        <div className="ad-paired" key={f.view + '-' + (f.original ?? '') + '-' + i}>
           {isValidMediaKey(f.view) && !f.view.endsWith('.pdf') && (
             <img loading="lazy" width="125" src={'/api/media/' + f.view} alt={f.caption} />
           )}
@@ -125,11 +129,21 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
       </div>
       <p>{t.adminSite.media.intro}</p>
       <div className="ad-controls">
-        <SearchBox label={t.adminSite.media.searchByTitle} value={query} change={search} />
+        <SearchBox
+          label={t.adminSite.media.searchByTitle}
+          value={query}
+          change={(value) => {
+            search(value)
+            more(24)
+          }}
+        />
         <select
           aria-label={t.adminSite.media.collection}
           value={group}
-          onChange={(e) => select(e.target.value)}
+          onChange={(e) => {
+            select(e.target.value)
+            more(24)
+          }}
         >
           <option value="">{t.adminSite.media.allCollections}</option>
           {tree.site.collections.map((c) => (
@@ -140,7 +154,14 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
         </select>
       </div>
       <label className="ad-check">
-        <input type="checkbox" checked={privateOnly} onChange={(e) => filter(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={privateOnly}
+          onChange={(e) => {
+            filter(e.target.checked)
+            more(24)
+          }}
+        />
         {t.adminSite.media.privateOnly}
       </label>
       <p role="status">
@@ -164,7 +185,7 @@ export function MediaLibrary({ tree }: { tree: Tree }) {
         })}
       </div>
       {items.length > limit && (
-        <button className="btn" onClick={() => more(limit + 24)}>
+        <button type="button" className="btn" onClick={() => more(limit + 24)}>
           {t.adminSite.media.showNext(Math.min(24, items.length - limit))}
         </button>
       )}

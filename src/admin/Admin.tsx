@@ -105,16 +105,19 @@ const headings: Record<string, string> = {
 
 function AdminNavigation({
   section,
+  routeKey,
   administrator,
   usersEnabled,
   clearFeedback,
 }: {
   section: string
+  routeKey: string
   administrator: boolean
   usersEnabled?: boolean
   clearFeedback: () => void
 }) {
-  const [expanded, setExpanded] = useState(false)
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const expanded = openAt === routeKey
   const toggle = useRef<HTMLButtonElement>(null)
   const navigation = useRef<HTMLDivElement>(null)
   const navigationId = useId()
@@ -136,7 +139,7 @@ function AdminNavigation({
         !button?.getClientRects().length
       )
         return
-      setExpanded(false)
+      setOpenAt(null)
       button.focus()
     }
     document.addEventListener('keydown', closeOnEscape)
@@ -153,7 +156,7 @@ function AdminNavigation({
           aria-expanded={expanded}
           aria-controls={navigationId}
           aria-label={t.admin.shell.mobileMenu}
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => setOpenAt(expanded ? null : routeKey)}
         >
           {expanded ? <X size={19} aria-hidden /> : <Menu size={19} aria-hidden />}
           {t.site.shell.menu}
@@ -299,8 +302,8 @@ export default function Admin({
       </AdminHead>
       <div className="ad-layout">
         <AdminNavigation
-          key={location.key}
           section={section}
+          routeKey={location.key}
           administrator={administrator}
           usersEnabled={usersEnabled}
           clearFeedback={clearFeedback}

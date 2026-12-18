@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Person, Correction } from './model'
+import { ApiError, apiRequest } from './adminApi'
+import { ConfirmDialog } from './admin/ConfirmDialog'
 import { fullName } from './family/graph'
 import { visitor } from './locales/nl/visitor'
 import { nl } from './nl'
@@ -85,6 +87,7 @@ export function Inbox({ people }: { people: Person[] }) {
   const [items, setItems] = useState<Correction[]>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState<string>()
   const pending = useRef<AbortController | null>(null)
   const deleting = useRef(false)
 
@@ -93,24 +96,20 @@ export function Inbox({ people }: { people: Person[] }) {
     const controller = new AbortController()
     pending.current = controller
     try {
-      const response = await fetch('/api/corrections', {
+      const list = await apiRequest<Correction[]>('/api/corrections', {
+        method: id ? 'DELETE' : 'GET',
+        payload: id ? { id } : undefined,
         signal: controller.signal,
-        ...(id
-          ? {
-              method: 'DELETE',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ id }),
-            }
-          : {}),
       })
-      if (!response.ok) throw new Error(labels.loadError)
-      const list = (await response.json()) as Correction[]
       if (!controller.signal.aborted) {
         setError('')
         setItems(list)
       }
-    } catch {
-      if (!controller.signal.aborted) setError(id ? labels.removeError : labels.loadError)
+    } catch (reason) {
+      if (!controller.signal.aborted) {
+        if (reason instanceof ApiError && reason.code === 'session-expired') setError(reason.message)
+        else setError(id ? labels.removeError : labels.loadError)
+      }
     } finally {
       if (pending.current === controller) pending.current = null
     }
@@ -128,7 +127,7 @@ export function Inbox({ people }: { people: Person[] }) {
   }, [load])
 
   async function remove(id: string) {
-    if (deleting.current || !window.confirm(labels.confirm)) return
+    if (deleting.current) return
     deleting.current = true
     setBusy(true)
     setError('')
@@ -142,6 +141,17 @@ export function Inbox({ people }: { people: Person[] }) {
 
   return (
     <>
+      <ConfirmDialog
+        open={!!confirmRemove}
+        title={labels.confirm}
+        confirmLabel={labels.delete}
+        onCancel={() => setConfirmRemove(undefined)}
+        onConfirm={() => {
+          const id = confirmRemove
+          setConfirmRemove(undefined)
+          if (id) void remove(id)
+        }}
+      />
       <h2>{t.site.corrections.inbox.title}</h2>
       <p>{t.site.corrections.inbox.intro}</p>
       {error && <p role="alert">{error}</p>}
@@ -166,7 +176,9 @@ export function Inbox({ people }: { people: Person[] }) {
             <strong>
               {t.site.corrections.inbox.heading(
                 item.kind === 'Verwijdering',
-                new Date(item.date).toLocaleDateString('nl-BE', { dateStyle: 'long' }),
+                Number.isNaN(Date.parse(item.date))
+                  ? item.date
+                  : new Date(item.date).toLocaleDateString('nl-BE', { dateStyle: 'long' }),
               )}
             </strong>
             <p>
@@ -179,7 +191,7 @@ export function Inbox({ people }: { people: Person[] }) {
               )}
             </p>
             <p>{item.text}</p>
-            <button type="button" className="btn" disabled={busy} onClick={() => void remove(item.id)}>
+            <button type="button" className="btn" disabled={busy} onClick={() => setConfirmRemove(item.id)}>
               {labels.delete}
             </button>
           </article>

@@ -140,6 +140,7 @@ test('restoring otherwise public records cannot expose revoked media references'
   delete draft.people[0].photo
   delete draft.stories[0].image
   draft.site.charts.showPortraits = false
+  draft.siteYaml = '# A fictional site\n' + stringify(draft.site)
   assert.equal((await call('save', admin, { revision: 1, tree: draft, label: 'Afgeschermd' })).status, 200)
   assert.equal((await call('restore', admin, { revision: 2, id: 1 })).status, 200)
   const restored = revisions.at(-1)!.data

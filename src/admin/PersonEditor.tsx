@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Person } from '../model'
 import { ancestryCycle } from '../shared/validate'
@@ -21,6 +21,8 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
   const [dirty, setDirty] = useState(false)
   const guard = useUnsavedGuard(dirty || loading)
   const running = useRef(false)
+  const deleteController = useRef<AbortController | null>(null)
+  useEffect(() => () => deleteController.current?.abort(), [])
   const patch = (change: Partial<Person>) => {
     setDirty(true)
     setPerson((previous) => ({ ...previous, ...change }))
@@ -91,11 +93,16 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
               <input
                 type="checkbox"
                 checked={person.branches?.includes(b.id) ?? false}
-                onChange={(e) =>
-                  patch({ branches: updateLink(person.branches ?? [], b.id, e.target.checked) })
-                }
+                onChange={(e) => {
+                  const checked = e.target.checked
+                  setDirty(true)
+                  setPerson((previous) => ({
+                    ...previous,
+                    branches: updateLink(previous.branches ?? [], b.id, checked),
+                  }))
+                }}
               />
-              {b.title} · {b.place}
+              {[b.title, b.place].filter(Boolean).join(' · ')}
             </label>
           ))}
         </details>
@@ -221,7 +228,13 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
             <button
               type="button"
               className="ad-link"
-              onClick={() => patch({ events: person.events.filter((_, n) => n !== i) })}
+              onClick={() => {
+                setDirty(true)
+                setPerson((previous) => ({
+                  ...previous,
+                  events: previous.events.filter((_, n) => n !== i),
+                }))
+              }}
             >
               <Trash2 size={16} /> {copy.removeEvent}
             </button>
@@ -230,7 +243,13 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         <button
           className="btn"
           type="button"
-          onClick={() => patch({ events: [...person.events, { type: '', date: '', place: '' }] })}
+          onClick={() => {
+            setDirty(true)
+            setPerson((previous) => ({
+              ...previous,
+              events: [...previous.events, { type: '', date: '', place: '' }],
+            }))
+          }}
         >
           <Plus size={17} /> {copy.addEvent}
         </button>
@@ -261,13 +280,21 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
         {current && (
           <Withdrawal
             withdrawn={person.withdrawn}
-            busy={busy}
+            busy={busy || loading}
             onWithdraw={async () => {
-              const people = tree.people.map((item) =>
-                item.id === current.id ? { ...item, withdrawn: true } : item,
-              )
-              if (await save({ ...tree, people }, text.withdrawn))
-                setPerson((previous) => ({ ...previous, withdrawn: true }))
+              if (running.current) return
+              running.current = true
+              try {
+                const people = tree.people.map((item) =>
+                  item.id === current.id ? { ...item, withdrawn: true } : item,
+                )
+                if (await save({ ...tree, people }, text.withdrawn)) {
+                  setPerson({ ...current, withdrawn: true })
+                  setDirty(false)
+                }
+              } finally {
+                running.current = false
+              }
             }}
           />
         )}
@@ -275,13 +302,26 @@ export function PersonEditor({ tree, save, busy, cancel, current }: EditorProps 
       {current && (
         <DeleteDraft
           busy={busy || loading || dirty}
-          onDelete={() =>
-            void deleteDraft(tree, 'people', current.id, save)
+          onDelete={() => {
+            if (running.current) return
+            running.current = true
+            setLoading(true)
+            const controller = new AbortController()
+            deleteController.current = controller
+            void deleteDraft(tree, 'people', current.id, save, controller.signal)
               .then((deleted) => {
                 if (deleted) guard.leave(cancel)
               })
-              .catch((reason) => setError(reason instanceof Error ? reason.message : adminText.requestFailed))
-          }
+              .catch((reason) => {
+                if (!controller.signal.aborted)
+                  setError(reason instanceof Error ? reason.message : adminText.requestFailed)
+              })
+              .finally(() => {
+                running.current = false
+                if (!controller.signal.aborted) setLoading(false)
+                if (deleteController.current === controller) deleteController.current = null
+              })
+          }}
         />
       )}
       <FormActions busy={busy || loading} cancel={cancel} error={invalidName ? undefined : error} />

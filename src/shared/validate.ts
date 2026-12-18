@@ -3,6 +3,7 @@ import * as schemas from '../../build/validators.generated.js'
 import { personTypes } from '../blocks.ts'
 import { validationText as text } from '../locales/nl/validation.ts'
 import type { Person, Site, Tree } from '../model.ts'
+import { canonicalEqual } from './equality.ts'
 import { isCalendarDate } from './format.ts'
 import { isValidMediaKey, safeImageUrl } from './urls.ts'
 
@@ -81,8 +82,17 @@ const choice =
 const fields =
   (checks: Record<string, Check>): Check =>
   (value) =>
-    record(value) && Object.entries(checks).every(([key, check]) => check(value[key]))
+    record(value) &&
+    Object.keys(value).every((key) => Object.hasOwn(checks, key)) &&
+    Object.entries(checks).every(([key, check]) => check(value[key]))
 const ids = array(id)
+const uniqueIds = (max: number): Check => (value) =>
+  Array.isArray(value) && value.length <= max && value.every(id) && new Set(value).size === value.length
+const isoDate: Check = (value) =>
+  typeof value === 'string' && (value === '' || (/^\d{4}-\d{2}-\d{2}$/.test(value) && isCalendarDate(value)))
+const boundedText = (max: number): Check => (value) => typeof value === 'string' && value.length <= max
+const storyTitle: Check = (value) =>
+  typeof value === 'string' && value.length >= 1 && value.length <= 300 && /\S/.test(value)
 
 const person = fields({
   id,
@@ -125,14 +135,14 @@ const source = fields({
 })
 const story = fields({
   id,
-  title: string,
+  title: storyTitle,
   text: string,
   image: optional(picture),
-  date: optional(date),
-  category: optional(string),
+  date: optional(isoDate),
+  category: optional(boundedText(120)),
   format: optional(choice('plain', 'markdown')),
-  branches: optional(ids),
-  relatedSources: optional(ids),
+  branches: optional(uniqueIds(1000)),
+  relatedSources: optional(uniqueIds(1000)),
   placements: optional(
     (value) =>
       Array.isArray(value) &&
@@ -151,7 +161,7 @@ const story = fields({
           Object.keys(item).every((k) => ['type', 'ref', 'detail', 'after'].includes(k)),
       ),
   ),
-  people: ids,
+  people: uniqueIds(1000),
   approved: boolean,
   withdrawn: optional(boolean),
 })
@@ -245,11 +255,22 @@ export function checkReferences(site: Site, data?: Records) {
     for (const ref of row.people) check(people, ref, '/stories/people')
     for (const ref of row.branches ?? []) check(branches, ref, '/stories/branches')
     for (const entry of row.placements ?? []) {
+      if (entry.type === 'story' && entry.ref === row.id)
+        throw new ValidationError('/stories/placements', text.pageCycle)
       check(entry.type === 'source' ? sources : stories, entry.ref, '/stories/placements')
       if (entry.type === 'source' && entry.detail) check(sources, entry.detail, '/stories/placements')
     }
     for (const ref of row.relatedSources ?? []) check(sources, ref, '/stories/relatedSources')
   }
+  if (
+    graphCycle(
+      data.stories.map(({ id: key, placements }) => ({
+        id: key,
+        links: (placements ?? []).filter(({ type }) => type === 'story').map(({ ref }) => ref),
+      })),
+    )
+  )
+    throw new ValidationError('/stories/placements', text.pageCycle)
 }
 
 function graphCycle(rows: readonly { id: string; links: readonly string[] }[]) {
@@ -334,9 +355,14 @@ export function readConfiguration(raw: string, kind: keyof typeof schemas) {
   return document
 }
 
+const treeKeys = new Set(['people', 'sources', 'stories', 'site', 'imports', 'siteYaml', 'importYaml'])
+
 export function validateTree(value: unknown): asserts value is Tree {
   allowPlainData(value)
   if (!record(value)) throw new ValidationError('/')
+  for (const key of Object.keys(value)) {
+    if (!treeKeys.has(key)) throw new ValidationError('/' + key)
+  }
   for (const [key, check] of Object.entries({
     people: array(person),
     sources: array(source),
@@ -351,6 +377,9 @@ export function validateTree(value: unknown): asserts value is Tree {
   schemaCheck(tree.site, 'site')
   checkReferences(tree.site, tree)
   if (ancestryCycle(tree.people)) throw new ValidationError('/people', text.ancestryCycle)
-  if (tree.siteYaml !== undefined) readConfiguration(tree.siteYaml, 'site')
+  if (tree.siteYaml !== undefined) {
+    const parsedSite = readConfiguration(tree.siteYaml, 'site').toJS()
+    if (!canonicalEqual(tree.site, parsedSite)) throw new ValidationError('/siteYaml')
+  }
   if (tree.importYaml !== undefined) readConfiguration(tree.importYaml, 'profile')
 }
