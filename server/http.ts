@@ -29,10 +29,10 @@ export function methodNotAllowed(allow: readonly string[]) {
   return reply(405, serverText.notAllowed, { ...privateHeaders, Allow: allow.join(', ') })
 }
 
-export function errorResponse(error: unknown) {
-  if (error instanceof RequestError) return reply(error.status, error.message)
-  if (error instanceof CapacityError) return reply(413, serverText.sizeExceeded)
-  return reply(500, serverText.unavailableData)
+export function errorResponse(error: unknown, headers: HeadersInit = privateHeaders) {
+  if (error instanceof RequestError) return reply(error.status, error.message, headers)
+  if (error instanceof CapacityError) return reply(413, serverText.sizeExceeded, headers)
+  return reply(500, serverText.unavailableData, headers)
 }
 
 export async function readBody(request: Request, limit: number) {

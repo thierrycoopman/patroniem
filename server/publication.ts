@@ -72,9 +72,10 @@ export function project(tree: Tree, current: Tree = tree): Tree {
   })
   const ids = new Set(people.map(({ id }) => id))
   const blockedSources = new Set<string>()
+  const imageKey = (image: string) => (image.startsWith('/api/media/') ? image : image.toLowerCase())
   const blockedImages = new Set<string>()
   const hideImage = (image: string | undefined) => {
-    if (image) blockedImages.add(image)
+    if (image) blockedImages.add(imageKey(image))
   }
   for (const group of [tree.people, current.people]) {
     for (const person of group) {
@@ -130,7 +131,7 @@ export function project(tree: Tree, current: Tree = tree): Tree {
 
   function allowedImage(image: string | undefined) {
     const url = safeImageUrl(image)
-    return url && !blockedImages.has(url) ? url : undefined
+    return url && !blockedImages.has(imageKey(url)) ? url : undefined
   }
 
   const branchMembers = new Set(people.flatMap(({ branches }) => branches ?? []))

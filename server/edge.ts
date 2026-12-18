@@ -102,6 +102,7 @@ export function edgeStore(db: D1Database, sql: Sql, fictional: boolean) {
         id: 1,
         live: 1,
         date: new Date().toISOString(),
+        actor: 'system',
         label: serverText.demoLabel,
         data: demo(),
       })

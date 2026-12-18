@@ -44,7 +44,11 @@ function setup() {
     return auth(
       new Request(host + '/api/' + path, {
         method,
-        headers: { Origin: source, Cookie: cookie },
+        headers: {
+          Origin: source,
+          Cookie: cookie,
+          ...(value !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
         body: JSON.stringify(value),
       }),
       db,

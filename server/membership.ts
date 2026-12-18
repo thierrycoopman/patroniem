@@ -34,29 +34,26 @@ export async function membership(
     return result
   }
   if (!result && options.access === 'invite-only') return fail(401)
-  const actor: Actor | undefined =
-    result?.role === 'admin' ? { email: result.email, role: 'admin' } : undefined
+  const actor: Actor | undefined = result ? { email: result.email, role: result.role } : undefined
   if (path !== '/api/users' && !path.startsWith('/api/users/')) return { actor }
-  if (!actor) return fail(403)
-  if (path === '/api/users' && request.method === 'GET') {
+  if (actor?.role !== 'admin') return fail(403)
+  if (path === '/api/users') {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405)
     return json({ users: await db.all('SELECT email,role,status FROM users ORDER BY email') })
   }
-  if (request.method !== 'POST' || !request.headers.get('Content-Type')?.startsWith('application/json'))
-    return fail(400)
+  if (path !== '/api/users/disable' && path !== '/api/users/bulk') return fail(404)
+  if (request.method !== 'POST') return fail(405)
   const body = await readObject(request, 70000)
-  if (path === '/api/users/disable' && typeof body.email === 'string') {
+  if (path === '/api/users/disable') {
+    const email = typeof body.email === 'string' ? normalizeEmail(body.email) : ''
+    if (!email) return fail(400)
     const changed = await db.run(
       "UPDATE users SET status='disabled' WHERE email=? AND role='reader'",
-      normalizeEmail(body.email),
+      email,
     )
     return changed ? json({ ok: true }) : fail(404)
   }
-  if (
-    path !== '/api/users/bulk' ||
-    typeof body.text !== 'string' ||
-    (body.mode !== 'preview' && body.mode !== 'commit')
-  )
-    return fail(400)
+  if (typeof body.text !== 'string' || (body.mode !== 'preview' && body.mode !== 'commit')) return fail(400)
   if (new TextEncoder().encode(body.text).length > 32768) return fail(413)
   const rows = body.text
     .split(/\r\n?|\n/)
@@ -75,6 +72,7 @@ export async function membership(
     seen.add(email)
     row.status = 'new'
   }
+  if (seen.size === 0) return json({ rows })
   const addresses = JSON.stringify([...seen])
   const added =
     body.mode === 'commit'
@@ -113,7 +111,17 @@ export async function membershipRoute(request: Request, sql: Sql, options: Param
     )
     if (!(result instanceof Response)) return result
     const headers = new Headers(privateHeaders)
-    result.headers.forEach((value, name) => headers.set(name, value))
+    const seen = new Set<string>()
+    result.headers.forEach((value, name) => {
+      if (name.toLowerCase() === 'set-cookie') return
+      if (!seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase())
+        headers.set(name, value)
+      } else {
+        headers.append(name, value)
+      }
+    })
+    for (const cookie of result.headers.getSetCookie()) headers.append('Set-Cookie', cookie)
     if (request.method === 'HEAD') {
       await result.body?.cancel()
       return new Response(null, { status: result.status, headers })

@@ -16,6 +16,7 @@ type Routes = {
   session: Session
   store?: Store
   inbox?: InboxStore
+  allowCorrection?: (request: Request) => boolean | Promise<boolean>
   storage?: MediaStore
   archive?: Pick<Sql, 'first' | 'all'>
   workshop?: () => Promise<string>
@@ -79,12 +80,12 @@ export async function route(request: Request, routes: Routes): Promise<Response>
       } else if (path === '/api/archief') response = await downloadArchive(request, actor, routes.archive)
       else if (path === '/api/corrections')
         response = routes.inbox
-          ? await corrections(request, actor, routes.inbox)
+          ? await corrections(request, actor, routes.inbox, routes.allowCorrection)
           : reply(503, serverText.noDatabase)
       else if (routes.store)
         response =
           path === '/api/media' || path.startsWith('/api/media/')
-            ? await media(request, routes.store, !!actor, routes.storage)
+            ? await media(request, routes.store, actor, routes.storage)
             : await api(request, routes.store, actor)
       else response = reply(503, serverText.noDatabase)
     }

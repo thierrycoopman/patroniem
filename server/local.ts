@@ -1,6 +1,6 @@
 import { serverText } from './nl.ts'
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { createReadStream, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { rename, rm, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
@@ -17,6 +17,7 @@ import { smtpMailer } from './smtp.ts'
 import { demo } from './demo.ts'
 import { errorResponse, methodNotAllowed, reply } from './http.ts'
 import type { MediaStore } from './media.ts'
+import { createRateLimiter } from './rate-limit.ts'
 import { route } from './router.ts'
 import { sqlInbox, sqlStore, type Sql, type Statement } from './sql.ts'
 
@@ -40,31 +41,67 @@ function sqlite(db: DatabaseSync): Sql {
         db.exec('COMMIT')
         return results
       } catch (error) {
-        db.exec('ROLLBACK')
+        if (db.isTransaction) {
+          try {
+            db.exec('ROLLBACK')
+          } catch {
+            // Preserve the original failure when SQLite already rolled back.
+          }
+        }
         throw error
       }
     },
   }
 }
 
+const localMigrations = [
+  '0001_initial',
+  '0002_archive',
+  '0003_public_media_and_actor',
+  '0004_public_media_state',
+] as const
+
 function migrate(db: DatabaseSync) {
   function migration(name: string) {
     return readFileSync(new URL('../migrations/' + name + '.sql', import.meta.url), 'utf8')
   }
-  db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE')
+  db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE')
   try {
-    db.exec(migration('0001_initial'))
-    db.exec(migration('0002_archive'))
-    const actorMigration = migration('0003_public_media_and_actor')
+    db.exec(
+      'CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL)',
+    )
+    const applied = new Set(
+      db
+        .prepare('SELECT name FROM schema_migrations')
+        .all()
+        .map((row) => String(row.name)),
+    )
     const hasActor = db
       .prepare('PRAGMA table_info(versions)')
       .all()
       .some(({ name }) => name === 'actor')
-    db.exec(hasActor ? actorMigration.slice(actorMigration.indexOf(';') + 1) : actorMigration)
-    db.exec(migration('0004_public_media_state'))
+    const record = db.prepare('INSERT OR IGNORE INTO schema_migrations (name, applied_at) VALUES (?, ?)')
+    const now = new Date().toISOString()
+    for (const name of localMigrations) {
+      if (applied.has(name)) continue
+      const sql = migration(name)
+      if (name === '0003_public_media_and_actor' && hasActor) {
+        const statements = sql.split(';').filter((part) => part.trim() && !/ALTER TABLE versions/i.test(part))
+        if (statements.length) db.exec(statements.join(';') + ';')
+      } else {
+        db.exec(sql)
+      }
+      record.run(name, now)
+    }
     db.exec('COMMIT')
   } catch (error) {
-    db.exec('ROLLBACK')
+    if (db.isTransaction) {
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        // Preserve the original failure when SQLite already rolled back.
+      }
+    }
     throw error
   }
 }
@@ -175,10 +212,30 @@ function appPath(path: string) {
 
 function staticFile(request: Request, root: string): Response {
   if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed(['GET', 'HEAD'])
-  const { pathname } = new URL(request.url)
+  let pathname: string
+  try {
+    pathname = decodeURIComponent(new URL(request.url).pathname)
+  } catch {
+    return reply(400, serverText.invalidData)
+  }
+  let realRoot: string
+  try {
+    realRoot = realpathSync.native(root)
+  } catch {
+    return reply(503, serverText.unavailableWebsite)
+  }
   const path = resolve(root, '.' + pathname)
-  const type = types.get(extname(path))
-  const asset = path.startsWith(root + sep) && type && statSync(path, { throwIfNoEntry: false })?.isFile()
+  const type = types.get(extname(path).toLowerCase())
+  const exists = path.startsWith(root + sep) && type && statSync(path, { throwIfNoEntry: false })?.isFile()
+  const asset =
+    exists &&
+    (() => {
+      try {
+        return realpathSync.native(path).startsWith(realRoot + sep)
+      } catch {
+        return false
+      }
+    })()
   if (pathname === '/sitemap.xml' || (!asset && /\.php$/i.test(pathname))) return reply(404, null)
   const status = asset || appPath(pathname) ? 200 : 404
   const file = asset ? path : resolve(root, 'index.html')
@@ -188,6 +245,9 @@ function staticFile(request: Request, root: string): Response {
     'Content-Type': (asset && type) || 'text/html; charset=utf-8',
     'Content-Length': String(stat.size),
     'X-Content-Type-Options': 'nosniff',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "frame-ancestors 'none'",
     'Referrer-Policy': 'no-referrer',
     'X-Robots-Tag': 'noindex',
     'Cache-Control': 'private, no-store',
@@ -200,15 +260,13 @@ function staticFile(request: Request, root: string): Response {
 
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 
-function webRequest(req: IncomingMessage, hostedOrigin?: string) {
+function webRequest(req: IncomingMessage, hostedUrl?: URL) {
   const host = req.headers.host ?? ''
   const target = req.url ?? ''
   if (
-    (hostedOrigin
-      ? host !== new URL(hostedOrigin).host
-      : !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host)) ||
+    (hostedUrl ? host !== hostedUrl.host : !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host)) ||
     !loopback.has(req.socket.remoteAddress ?? '') ||
-    (!hostedOrigin && req.headers['x-forwarded-for'] !== undefined) ||
+    (!hostedUrl && req.headers['x-forwarded-for'] !== undefined) ||
     !target.startsWith('/') ||
     target.startsWith('//') ||
     target.includes('\\')
@@ -220,9 +278,9 @@ function webRequest(req: IncomingMessage, hostedOrigin?: string) {
     else for (const part of value ?? []) headers.append(name, part)
   }
   const method = req.method ?? 'GET'
-  const origin = hostedOrigin ?? 'http://' + host
+  const origin = hostedUrl?.origin ?? 'http://' + host
   const url = new URL(target, origin)
-  if (url.origin !== new URL(origin).origin) return
+  if (url.origin !== origin) return
   const hasBody =
     method !== 'GET' &&
     method !== 'HEAD' &&
@@ -250,7 +308,11 @@ function webRequest(req: IncomingMessage, hostedOrigin?: string) {
 
 async function writeResponse(response: Response, req: IncomingMessage, res: ServerResponse) {
   res.statusCode = response.status
-  response.headers.forEach((value, name) => res.setHeader(name, value))
+  response.headers.forEach((value, name) => {
+    if (name.toLowerCase() !== 'set-cookie') res.setHeader(name, value)
+  })
+  const cookies = response.headers.getSetCookie()
+  if (cookies.length) res.setHeader('Set-Cookie', cookies)
   if (response.status >= 400 && !req.complete) res.setHeader('Connection', 'close')
   if (req.method === 'HEAD' || !response.body) {
     res.end()
@@ -264,7 +326,7 @@ function hostedConfiguration() {
   if (!validateOrigin(origin) || !validateSiteAccess(access) || !smtp || !sender) {
     throw new Error('Hosted mode requires SITE_URL (HTTPS origin), SITE_ACCESS, SMTP_URL and EMAIL_FROM')
   }
-  return { origin, access, send: smtpMailer(smtp, sender) }
+  return { origin, url: new URL(origin), access, send: smtpMailer(smtp, sender) }
 }
 
 export async function createLocalHandler(
@@ -282,6 +344,7 @@ export async function createLocalHandler(
     const storage = localMedia(resolve(directory, 'media'), test)
     const store = sqlStore(sql)
     const inbox = sqlInbox(sql)
+    const allowCorrection = createRateLimiter()
     const sessions = localSessions()
     const root = resolve('dist')
     if (!hosted && !(await store.read()))
@@ -290,24 +353,27 @@ export async function createLocalHandler(
         live: 1,
         label: serverText.demoLabel,
         date: new Date().toISOString(),
+        actor: 'system',
         data: demo(),
       })
 
     return Object.assign(
       async (req: IncomingMessage, res: ServerResponse) => {
         try {
-          const request = webRequest(req, hosted?.origin)
+          const request = webRequest(req, hosted?.url)
           if (!request) {
             await writeResponse(reply(403, serverText.noAccess), req, res)
             return
           }
           const path = new URL(request.url).pathname
           const api = path.startsWith('/api/') || path === '/api'
+          const clientIp =
+            request.headers.get('x-real-ip')?.trim() || req.socket.remoteAddress || 'unknown'
           let actor: Actor | undefined
           if (api && hosted) {
             const result = await membershipRoute(request, sql, {
               ...hosted,
-              ip: request.headers.get('x-real-ip')?.trim() || req.socket.remoteAddress || 'unknown',
+              ip: clientIp,
               waitUntil: (work) => void work.catch(() => console.error('Authentication task failed')),
             })
             if (result instanceof Response) {
@@ -325,6 +391,7 @@ export async function createLocalHandler(
                 store,
                 storage,
                 inbox,
+                allowCorrection: () => allowCorrection(clientIp),
                 archive: test ? fixtures.archive : undefined,
                 workshop: async () => readFileSync('build/werkplaats.html', 'utf8'),
               })
@@ -346,12 +413,12 @@ export async function createLocalHandler(
 // Vite imports the middleware without opening the database at build time.
 let preview: ReturnType<typeof createLocalHandler> | undefined
 export async function handle(req: IncomingMessage, res: ServerResponse) {
+  let handler: Awaited<ReturnType<typeof createLocalHandler>> | undefined
   try {
-    await (
-      await (preview ??= createLocalHandler())
-    )(req, res)
+    handler = await (preview ??= createLocalHandler())
+    await handler(req, res)
   } catch (error) {
-    preview = undefined
+    if (!handler) preview = undefined
     await writeResponse(errorResponse(error), req, res)
   }
 }
@@ -360,11 +427,16 @@ async function main() {
   const hosted = process.argv.includes('--hosted') ? hostedConfiguration() : undefined
   const local = await createLocalHandler({}, hosted)
   const port = Number(process.env.PORT ?? 4173)
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    local.close()
+    throw new Error('PORT must be an integer between 0 and 65535')
+  }
   const server = createServer(local)
   const stop = () => {
     process.off('SIGINT', stop)
     process.off('SIGTERM', stop)
     server.close(() => local.close())
+    server.closeIdleConnections()
   }
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)

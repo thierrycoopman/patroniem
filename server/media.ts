@@ -1,4 +1,5 @@
 import { serverText } from './nl.ts'
+import type { Actor } from './api.ts'
 import { sha256Hex } from '../src/shared/hash.ts'
 import { maxMediaBytes, mediaExtension, mediaTypes } from '../src/shared/media.ts'
 import { safeMediaKey } from '../src/shared/urls.ts'
@@ -16,11 +17,12 @@ export { mediaExtension as extension } from '../src/shared/media.ts'
 export async function media(
   request: Request,
   store: PublicMedia,
-  authenticated: boolean,
+  actor: Actor | undefined,
   storage?: MediaStore,
 ) {
   const path = new URL(request.url).pathname
   const upload = path === '/api/media/' || path === '/api/media'
+  const staff = actor?.role === 'admin' || actor?.role === 'editor'
   const headers = {
     ...privateHeaders,
     'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
@@ -28,7 +30,8 @@ export async function media(
   const fail = (status = 404, message = serverText.unavailableMedia) => reply(status, message, headers)
   if (upload ? request.method !== 'POST' : request.method !== 'GET' && request.method !== 'HEAD')
     return methodNotAllowed(upload ? ['POST'] : ['GET', 'HEAD'])
-  if (upload && !authenticated) return fail(401)
+  if (upload && !actor) return fail(401)
+  if (upload && !staff) return fail(403)
   const key = upload ? undefined : safeMediaKey(path)
   if (!upload && !key) return fail()
   if (!storage) return fail(503, serverText.noMediaBinding)
@@ -37,7 +40,7 @@ export async function media(
     try {
       bytes = await readBody(request, maxMediaBytes)
     } catch (error) {
-      return errorResponse(error)
+      return errorResponse(error, headers)
     }
     const ext = mediaExtension(bytes)
     if (!ext) return fail(415, serverText.mediaFormat)
@@ -45,7 +48,7 @@ export async function media(
     await storage.put(id, bytes)
     return Response.json({ id }, { headers })
   }
-  if (!authenticated && !(await store.isPublicMedia(key))) return fail()
+  if (!staff && !(await store.isPublicMedia(key))) return fail()
   const bytes = await storage.get(key)
   if (!bytes) return fail()
   const ext = key.slice(key.lastIndexOf('.') + 1) as keyof typeof mediaTypes

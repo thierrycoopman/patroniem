@@ -9,7 +9,7 @@ export type { Revision } from '../src/model.ts'
 
 export interface Actor {
   email: string
-  role: 'admin' | 'editor'
+  role: 'admin' | 'editor' | 'reader'
 }
 
 export type History = { id: number; label: string; date: string; actor?: string }[]
@@ -158,6 +158,7 @@ export async function api(request: Request, store: Store, actor?: Actor) {
   if (reading ? request.method !== 'GET' && request.method !== 'HEAD' : request.method !== 'POST')
     return methodNotAllowed(reading ? ['GET', 'HEAD'] : ['POST'])
   if (action !== 'tree' && !actor) return reply(401, serverText.adminSignIn)
+  if (action !== 'tree' && actor?.role === 'reader') return reply(403, serverText.adminAction)
   if (!reading && action !== 'save' && actor?.role !== 'admin') return reply(403, serverText.adminAction)
 
   try {

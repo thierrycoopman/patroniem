@@ -138,6 +138,7 @@ export async function workshop(
   const site = request.headers.get('Sec-Fetch-Site')
   if (site === 'cross-site' || site === 'same-site') return reply(403, serverText.noAccess)
   if (!actor) return reply(401, serverText.signIn)
+  if (actor.role === 'reader') return reply(403, serverText.noAccess)
   const parameters = new URL(request.url).searchParams
   const containsArchive = parameters.has('archief')
   if (containsArchive && actor.role !== 'admin') return reply(403, serverText.noAccess)
@@ -152,7 +153,13 @@ export async function workshop(
     if (!html.includes(archiveMarker)) throw new Error('Missing workshop archive marker')
     if (request.method === 'HEAD') return new Response(null, { headers })
     if (!containsArchive) return new Response(html, { headers })
-    const body = await archivePage(db!, html)
+    const body = (await archivePage(db!, html)).pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        flush() {
+          audit('archive-export-complete')
+        },
+      }),
+    )
     audit('archive-export-start')
     return new Response(body, { headers })
   } catch (error) {

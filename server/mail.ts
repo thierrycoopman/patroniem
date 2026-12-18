@@ -2,9 +2,10 @@ import { loginMail } from '../src/locales/nl/login.ts'
 import { normalizeEmail } from './auth.ts'
 
 export function emailMessage(email: string, link: string, from: string) {
+  const to = normalizeEmail(email)
+  const sender = normalizeEmail(from)
   // Both providers accept address lists. A login link must have exactly one recipient.
-  if (!normalizeEmail(email) || !normalizeEmail(from) || !/^https?:\/\//.test(link))
-    throw new Error('Invalid login email')
+  if (!to || !sender || !/^https:\/\//.test(link)) throw new Error('Invalid login email')
   const { subject, instructions, action, ignore } = loginMail
   const href = link
     .replaceAll('&', '&amp;')
@@ -12,8 +13,8 @@ export function emailMessage(email: string, link: string, from: string) {
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
   return {
-    from,
-    to: email,
+    from: sender,
+    to,
     subject,
     text: `${instructions}\n\n${action}: ${link}\n\n${ignore}`,
     html: `<p>${instructions}</p><p><a href="${href}">${action}</a></p><p>${ignore}</p>`,
@@ -45,9 +46,12 @@ export function cloudflareMailer(config: {
           result?: { delivered?: string[]; queued?: string[] }
         }
         // A successful HTTP response can also report a permanent bounce or suppression.
+        const expected = normalizeEmail(email)
         if (
           success === true &&
-          [result?.delivered, result?.queued].some((list) => Array.isArray(list) && list.includes(email))
+          [result?.delivered, result?.queued].some(
+            (list) => Array.isArray(list) && list.some((entry) => normalizeEmail(String(entry)) === expected),
+          )
         )
           return
       }

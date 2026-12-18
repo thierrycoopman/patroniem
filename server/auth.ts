@@ -40,26 +40,30 @@ async function digest(value: string) {
 }
 
 async function field(request: Request, key: string): Promise<string> {
+  if (request.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json')
+    return ''
   const reader = request.body?.getReader()
   if (!reader) return ''
-  const decoder = new TextDecoder()
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false })
   let text = ''
   let size = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    size += value.length
-    if (size > 2048) {
-      await reader.cancel()
-      return ''
-    }
-    text += decoder.decode(value, { stream: true })
-  }
   try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.length
+      if (size > 2048) {
+        await reader.cancel()
+        return ''
+      }
+      text += decoder.decode(value, { stream: true })
+    }
     const result = JSON.parse(text + decoder.decode())?.[key]
     return typeof result === 'string' ? result : ''
   } catch {
     return ''
+  } finally {
+    reader.releaseLock()
   }
 }
 

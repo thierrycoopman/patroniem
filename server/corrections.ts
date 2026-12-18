@@ -1,4 +1,5 @@
 import { serverText } from './nl.ts'
+import { recordId } from '../src/shared/validate.ts'
 import type { Correction } from '../src/model.ts'
 import type { Actor } from './api.ts'
 import { audit, errorResponse, methodNotAllowed, privateHeaders, readObject, reply } from './http.ts'
@@ -9,7 +10,12 @@ export interface InboxStore {
   list(): Promise<Correction[]>
 }
 
-export async function corrections(request: Request, actor: Actor | undefined, store: InboxStore) {
+export async function corrections(
+  request: Request,
+  actor: Actor | undefined,
+  store: InboxStore,
+  allowPost?: (request: Request) => boolean | Promise<boolean>,
+) {
   if (!['GET', 'HEAD', 'POST', 'DELETE'].includes(request.method))
     return methodNotAllowed(['GET', 'HEAD', 'POST', 'DELETE'])
   if (request.method !== 'POST') {
@@ -20,14 +26,14 @@ export async function corrections(request: Request, actor: Actor | undefined, st
     if (request.method === 'HEAD')
       return reply(200, null, { ...privateHeaders, 'Content-Type': 'application/json' })
     if (request.method === 'POST') {
+      if (allowPost && !(await allowPost(request))) return reply(429, serverText.inboxFull)
       const body = await readObject(request, 8 * 1024)
       const personId = typeof body.personId === 'string' ? body.personId.trim() : ''
       const text = typeof body.text === 'string' ? body.text.trim() : ''
       const kind = body.kind
       if (
         !personId ||
-        personId.length > 150 ||
-        !/^[A-Za-z0-9_@:.-]+$/.test(personId) ||
+        !recordId.test(personId) ||
         text.length < 5 ||
         text.length > 1500 ||
         (kind !== 'Verbetering' && kind !== 'Verwijdering')

@@ -7,7 +7,7 @@ import { isCalendarDate } from './format.ts'
 import { isValidMediaKey, safeImageUrl } from './urls.ts'
 
 const reserved = new Set(['__proto__', 'constructor', 'prototype'])
-const recordId = /^(?![.]{1,2}$)[A-Za-z0-9_@:.-]{1,150}$/
+export const recordId = /^(?![.]{1,2}$)[A-Za-z0-9_@:.-]{1,150}$/
 
 export interface ImportProfile {
   version: 1

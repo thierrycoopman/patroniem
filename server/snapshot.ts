@@ -9,7 +9,14 @@ const packedLimit = Math.floor((encodedLimit - 'gzip:'.length) / 4) * 3
 export async function encodeSnapshot(tree: Tree) {
   const json = JSON.stringify(tree)
   if (json.length > snapshotLimit) throw new CapacityError()
-  if (json.length < 500_000 && new TextEncoder().encode(json).byteLength < 500_000) return json
+  if (json.length < 500_000) {
+    let bytes = 0
+    for (const chunk of utf8(json)) {
+      bytes += chunk.byteLength
+      if (bytes >= 500_000) break
+    }
+    if (bytes < 500_000) return json
+  }
   const stream = streamFrom(utf8(json))
     .pipeThrough(byteLimit<Uint8Array<ArrayBuffer>>(snapshotLimit))
     .pipeThrough(new CompressionStream('gzip'))

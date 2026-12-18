@@ -309,8 +309,10 @@ test('invite-only Pages uses the published projection for readers and preserves 
       .prepare('INSERT INTO sessions VALUES (?,?,?)')
       .run(createHash('sha256').update(value).digest('hex'), email, Date.now() + 60000)
   }
+  const { bucket: MEDIA } = media()
   const env: Environment = {
     DB,
+    MEDIA,
     AUTH_MODE: 'magic-link',
     SITE_URL: base,
     SITE_ACCESS: 'invite-only',
@@ -341,9 +343,20 @@ test('invite-only Pages uses the published projection for readers and preserves 
         status === 'deceased' && !restricted,
     ),
   )
-  assert.equal((await send('preview', 'a')).status, 401)
+  assert.equal((await send('preview', 'a')).status, 403)
   assert.equal((await send('archief', 'a')).status, 403)
-  assert.equal((await send('werkplaats', 'a')).status, 401)
+  assert.equal((await send('werkplaats', 'a')).status, 403)
+  assert.equal(
+    (
+      await send('media/', 'a', {
+        method: 'POST',
+        headers: { Origin: base },
+        body: new Uint8Array([1, 2, 3]),
+      })
+    ).status,
+    403,
+  )
+  assert.equal((await send('media/' + mediaKey, 'a')).status, 404)
   assert.equal((await send('werkplaats', 'b')).status, 200)
   const sessionHead = await send('session', 'b', { method: 'HEAD' })
   assert.equal(sessionHead.status, 200)
