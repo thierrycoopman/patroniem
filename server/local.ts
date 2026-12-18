@@ -11,6 +11,7 @@ import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
 import { isValidMediaKey } from '../src/shared/urls.ts'
 import type { Actor } from './api.ts'
 import { authSchema } from './auth-schema.ts'
+import { validateOrigin, validateSiteAccess } from './auth-config.ts'
 import { membershipRoute } from './membership.ts'
 import { smtpMailer } from './smtp.ts'
 import { demo } from './demo.ts'
@@ -260,14 +261,7 @@ async function writeResponse(response: Response, req: IncomingMessage, res: Serv
 
 function hostedConfiguration() {
   const { SITE_URL: origin, SITE_ACCESS: access, SMTP_URL: smtp, EMAIL_FROM: sender } = process.env
-  if (
-    !origin ||
-    new URL(origin).origin !== origin ||
-    !origin.startsWith('https://') ||
-    (access !== 'public' && access !== 'invite-only') ||
-    !smtp ||
-    !sender
-  ) {
+  if (!validateOrigin(origin) || !validateSiteAccess(access) || !smtp || !sender) {
     throw new Error('Hosted mode requires SITE_URL (HTTPS origin), SITE_ACCESS, SMTP_URL and EMAIL_FROM')
   }
   return { origin, access, send: smtpMailer(smtp, sender) }
@@ -313,7 +307,7 @@ export async function createLocalHandler(
           if (api && hosted) {
             const result = await membershipRoute(request, sql, {
               ...hosted,
-              ip: request.headers.get('x-real-ip') ?? req.socket.remoteAddress ?? 'unknown',
+              ip: request.headers.get('x-real-ip')?.trim() || req.socket.remoteAddress || 'unknown',
               waitUntil: (work) => void work.catch(() => console.error('Authentication task failed')),
             })
             if (result instanceof Response) {

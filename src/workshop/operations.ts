@@ -368,7 +368,8 @@ export function mergePeople(tree: Dataset, keepId: string, otherId: string) {
   return index(records)
 }
 
-const privacyTags = ['RESN', '_RESN', '_LIVING', '_LIV', '_PRIVATE']
+import { isPrivacyTag } from './privacy.ts'
+
 const familyLinks = ['FAMS', 'FAMC']
 
 export function splitPerson(tree: Dataset, id: string, name: string, indexes: Set<number>) {
@@ -379,7 +380,7 @@ export function splitPerson(tree: Dataset, id: string, name: string, indexes: Se
   const chosen = Array.from(indexes, (index) => original.children[index])
   const firstName = first(original, 'NAME')
   if (
-    !chosen.some((item) => item && !privacyTags.includes(item.tag)) ||
+    !chosen.some((item) => item && !isPrivacyTag(item.tag)) ||
     [...indexes].some((index) => !Number.isInteger(index)) ||
     chosen.some((item) => !item || item === firstName)
   )
@@ -391,7 +392,7 @@ export function splitPerson(tree: Dataset, id: string, name: string, indexes: Se
     chosen.filter(({ tag }) => familyLinks.includes(tag)).map(({ tag, value }) => tag + ':' + value),
   )
   original.children.forEach((item, index) => {
-    const shared = privacyTags.includes(item.tag)
+    const shared = isPrivacyTag(item.tag)
     const moved = indexes.has(index) || movedRoles.has(item.tag + ':' + item.value)
     if (!moved || shared) originalFacts.push(item)
     if (moved || shared) newFacts.push(item)
@@ -422,7 +423,7 @@ export function repair(tree: Dataset) {
     return [...record.children, ...(additions.get(record) ?? [])]
   }
   function add(record: Field, tag: string, value: string, from: Field, origin: Field) {
-    const copied = from.children.filter((child) => privacyTags.includes(child.tag))
+    const copied = from.children.filter((child) => isPrivacyTag(child.tag))
     const privacy = restricted(origin) && !restricted(from) ? [...copied, field('_PRIVATE', 'Y')] : copied
     const pending = additions.get(record) ?? []
     pending.push(field(tag, value, structuredClone(privacy)))

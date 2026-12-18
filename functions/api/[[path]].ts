@@ -3,6 +3,7 @@ import { authorise, d1Sql, edgeStore, type EdgeEnvironment } from '../../server/
 import { cloudflareMailer, emailMessage } from '../../server/mail.ts'
 import { membershipRoute } from '../../server/membership.ts'
 import { reply } from '../../server/http.ts'
+import { validateOrigin, validateSiteAccess } from '../../server/auth-config.ts'
 import { route } from '../../server/router.ts'
 import { sqlInbox } from '../../server/sql.ts'
 import type { Actor } from '../../server/api.ts'
@@ -34,8 +35,8 @@ export async function onRequest({
     const { SITE_URL: origin, SITE_ACCESS: access, EMAIL_FROM: sender, EMAIL: binding } = env
     if (
       !sql ||
-      !origin ||
-      !access ||
+      !validateOrigin(origin) ||
+      !validateSiteAccess(access) ||
       !sender ||
       !waitUntil ||
       (!binding && (!env.EMAIL_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID))
@@ -45,7 +46,7 @@ export async function onRequest({
       origin,
       access,
       archive: env.PRIVATE_ARCHIVE === '1',
-      ip: request.headers.get('CF-Connecting-IP') || 'unknown',
+      ip: request.headers.get('CF-Connecting-IP')?.trim() || '',
       waitUntil,
       send: binding
         ? async (email, link) => {
@@ -56,7 +57,10 @@ export async function onRequest({
     })
     if (result instanceof Response) return result
     actor = result.actor
-  } else if ((env.AUTH_MODE && env.AUTH_MODE !== 'cloudflare-access') || env.SITE_ACCESS === 'invite-only') {
+  } else if (
+    (env.AUTH_MODE && env.AUTH_MODE !== 'cloudflare-access') ||
+    (env.SITE_ACCESS && env.SITE_ACCESS !== 'public')
+  ) {
     return reply(503, null)
   }
 

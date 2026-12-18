@@ -360,3 +360,75 @@ test('invite-only Pages uses the published projection for readers and preserves 
     'admin@example.test',
   )
 })
+
+test('Pages fails closed on invalid AUTH_MODE, SITE_ACCESS or SITE_URL and guards waitUntil rejections', async (t) => {
+  const { local, binding: DB } = database()
+  t.after(() => local.close())
+  local.exec(authSchema)
+  for (const extra of [
+    { SITE_ACCESS: 'invite_only' },
+    { SITE_ACCESS: 'private' },
+    { AUTH_MODE: 'cloudflare-access', SITE_ACCESS: 'Invite-Only' },
+    { AUTH_MODE: 'unknown' },
+    {
+      AUTH_MODE: 'magic-link',
+      SITE_URL: 'http://example.test',
+      SITE_ACCESS: 'public',
+      EMAIL_FROM: 'login@example.test',
+      EMAIL_API_TOKEN: 'fictional-token',
+      CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    },
+    {
+      AUTH_MODE: 'magic-link',
+      SITE_URL: 'not-a-url',
+      SITE_ACCESS: 'public',
+      EMAIL_FROM: 'login@example.test',
+      EMAIL_API_TOKEN: 'fictional-token',
+      CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    },
+    {
+      AUTH_MODE: 'magic-link',
+      SITE_URL: base,
+      SITE_ACCESS: 'invite_only',
+      EMAIL_FROM: 'login@example.test',
+      EMAIL_API_TOKEN: 'fictional-token',
+      CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    },
+  ]) {
+    const response = await onRequest({
+      request: request('tree'),
+      env: { DB, DEMO: '1', ...extra } as Environment,
+      waitUntil: () => {},
+    })
+    assert.equal(response.status, 503, JSON.stringify(extra))
+  }
+
+  const tasks: Promise<void>[] = []
+  const errorMock = t.mock.method(console, 'error', () => {})
+  const brokenDb = {
+    ...DB,
+    prepare() {
+      throw new Error('D1 transient failure')
+    },
+  } as unknown as D1Database
+  const res = await onRequest({
+    request: request('auth/request', {
+      method: 'POST',
+      headers: { Origin: base, 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.9' },
+      body: JSON.stringify({ email: 'reader@example.test' }),
+    }),
+    env: {
+      DB: brokenDb,
+      AUTH_MODE: 'magic-link',
+      SITE_URL: base,
+      SITE_ACCESS: 'invite-only',
+      EMAIL_FROM: 'login@example.test',
+      EMAIL_API_TOKEN: 'fictional-token',
+      CLOUDFLARE_ACCOUNT_ID: 'fictional-account',
+    },
+    waitUntil: (p) => tasks.push(p),
+  })
+  assert.equal(res.status, 200)
+  await assert.doesNotReject(() => Promise.all(tasks))
+  assert.ok(errorMock.mock.callCount() >= 1)
+})

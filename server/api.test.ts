@@ -151,3 +151,29 @@ test('restoring otherwise public records cannot expose revoked media references'
   assert.ok(publicView.stories.some(({ id }) => id === live.stories[0].id))
   assert.equal(publicMediaKeys(publicView).size, 0)
 })
+
+test('restoring a multi-file or legacy source image clears revoked images even when files differ', async () => {
+  const live = demo()
+  const first = 'a'.repeat(64) + '.jpg'
+  const second = 'd'.repeat(64) + '.jpg'
+  live.sources[0].files = [
+    { view: first, caption: '' },
+    { view: second, caption: '' },
+  ]
+  live.sources[0].image = '/api/media/' + second
+  live.sources[1].files = [{ view: first, caption: '' }]
+  live.sources[1].image = '/legacy.webp'
+  const { call, revisions } = fixture(live)
+  const draft = structuredClone(live)
+  draft.sources[0].files = []
+  delete draft.sources[0].image
+  draft.sources[1].files = []
+  delete draft.sources[1].image
+  assert.equal((await call('save', admin, { revision: 1, tree: draft, label: 'Afgeschermd' })).status, 200)
+  assert.equal((await call('restore', admin, { revision: 2, id: 1 })).status, 200)
+  const restored = revisions.at(-1)!.data
+  assert.equal(restored.sources[0].image, undefined)
+  assert.deepEqual(restored.sources[0].files, [])
+  assert.equal(restored.sources[1].image, undefined)
+  assert.deepEqual(restored.sources[1].files, [])
+})

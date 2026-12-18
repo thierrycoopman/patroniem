@@ -1,6 +1,7 @@
 import { serverText } from './nl.ts'
 import type { Revision, Tree } from '../src/model.ts'
 import { readConfiguration, ValidationError, validateTree } from '../src/shared/validate.ts'
+import { safeMediaKey } from '../src/shared/urls.ts'
 import { errorResponse, methodNotAllowed, privateHeaders, readObject, reply } from './http.ts'
 import { project } from './publication.ts'
 import { snapshotLimit } from './snapshot.ts'
@@ -41,16 +42,29 @@ function retainProjectionRestrictions(tree: Tree, current: Tree, live: Tree) {
     const restored = afterPeople.get(person.id)?.photo
     if (restored && restored !== beforePeople.get(person.id)?.photo) delete person.photo
   }
+  const currentSources = new Map(current.sources.map((entry) => [entry.id, entry]))
   for (const source of tree.sources) {
     const restored = afterSources.get(source.id)
-    if (!restored) continue
     const previous = beforeSources.get(source.id)
     const previousViews = new Set(previous?.files?.map(({ view }) => view))
     const revived = new Set(
-      restored.files?.filter(({ view }) => !previousViews.has(view)).map(({ view }) => view),
+      restored?.files?.filter(({ view }) => !previousViews.has(view)).map(({ view }) => view),
     )
     if (revived.size) source.files = source.files?.filter(({ view }) => !revived.has(view))
-    if (source.image === restored.image && restored.image !== previous?.image) delete source.image
+    if (source.image) {
+      const currentImage = currentSources.get(source.id)?.image
+      const imageKey = safeMediaKey(source.image)
+      const wasExposed =
+        previous?.image === source.image || (imageKey !== undefined && previousViews.has(imageKey))
+      const revivedImage = imageKey !== undefined && revived.has(imageKey)
+      if (
+        revivedImage ||
+        (!wasExposed && currentImage !== source.image) ||
+        (restored && source.image === restored.image && restored.image !== previous?.image)
+      ) {
+        delete source.image
+      }
+    }
   }
   for (const story of tree.stories) {
     const restored = afterStories.get(story.id)?.image

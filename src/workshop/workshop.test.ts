@@ -553,3 +553,39 @@ test('preserve GEDCOM 5.5 BLOB as an extension when writing 5.5.1', () => {
   )
   assert.equal(converted.warnings.get('BLOB'), 1)
 })
+
+test('restricted recognises _RESN and _PRIV consistently and splitPerson keeps _PRIV on both sides', () => {
+  const input = parse(
+    [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 5.5.1',
+      '1 CHAR UTF-8',
+      '0 @I1@ INDI',
+      '1 NAME Jan /Test/',
+      '1 _PRIV y',
+      '1 DEAT',
+      '2 DATE 1890',
+      '1 BIRT',
+      '2 DATE 1830',
+      '0 @I2@ INDI',
+      '1 NAME Anna /Test/',
+      '1 _RESN privacy',
+      '1 DEAT',
+      '2 DATE 1895',
+      '0 @I3@ INDI',
+      '1 NAME Karel /Test/',
+      '1 _PRIV N',
+      '1 DEAT',
+      '2 DATE 1895',
+      '0 TRLR',
+    ].join('\n'),
+  )
+  assert.equal(restricted(input.byId.get('@I1@')), true)
+  assert.equal(restricted(input.byId.get('@I2@')), true)
+  assert.equal(restricted(input.byId.get('@I3@')), false)
+  assert.throws(() => splitPerson(input, '@I1@', 'Tweede /Test/', new Set([1])), hasDiagnostic('invalid-split-fields'))
+  const after = splitPerson(input, '@I1@', 'Tweede /Test/', new Set([2]))
+  assert.equal(restricted(after.byId.get('@I1@')), true)
+  assert.equal(restricted(after.byId.get('@I4@')), true)
+})

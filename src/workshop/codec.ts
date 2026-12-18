@@ -690,14 +690,7 @@ export function isReference(record: Field, version: string) {
   )
 }
 
-/** A restriction applies to its record or field and every descendant of that field. */
-export function restricted(record: Field | undefined): boolean {
-  return !!record?.children.some(
-    (item) =>
-      item.tag === 'RESN' ||
-      (['_LIVING', '_LIV', '_PRIVATE'].includes(item.tag) && item.value.trim().toUpperCase() !== 'N'),
-  )
-}
+export { restricted } from './privacy.ts'
 
 export function unescapeText(value: string, version: string) {
   return isVersion7(version) ? value.replace(/^@@/, '@') : value.replaceAll('@@', '@')

@@ -84,7 +84,9 @@ async function reserve(db: AuthDB, key: string, shortLimit: number, dailyLimit: 
 
 async function requestLink(db: AuthDB, options: Options, email: string) {
   const now = Date.now()
-  if (!email || !(await reserve(db, 'ip:' + options.ip, 30, 200, now))) return
+  if (!email) return
+  if (options.ip && !(await reserve(db, 'ip:' + options.ip, 30, 200, now))) return
+  if (!options.ip) console.error('Missing client IP header for rate limiting')
   await db.run(
     'DELETE FROM login_attempts WHERE rowid IN (SELECT rowid FROM login_attempts WHERE created<=? LIMIT 100)',
     now - day,
@@ -150,7 +152,11 @@ export async function auth(
     if (method !== 'POST') return fail(405)
     const email = normalizeEmail(await field(request, 'email'))
     // Membership checks and delivery run after the same response for every address.
-    options.waitUntil(requestLink(db, options, email))
+    options.waitUntil(
+      Promise.resolve()
+        .then(() => requestLink(db, options, email))
+        .catch(() => console.error('Authentication task failed')),
+    )
     return Response.json({ ok: true }, { headers })
   }
   if (path === '/api/auth/verify') {

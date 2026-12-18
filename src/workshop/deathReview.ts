@@ -1,4 +1,5 @@
-import { all, first, restricted, type Dataset, type Field } from './codec.ts'
+import { all, first, type Dataset, type Field } from './codec.ts'
+import { isRestrictionField } from './privacy.ts'
 
 export const defaults = { years: 110, lead: 60 }
 export type Thresholds = typeof defaults
@@ -21,12 +22,7 @@ function dateEnd(value: string) {
 }
 
 function hidden(field: Field): boolean {
-  return (
-    restricted(field) ||
-    field.children.some(
-      (child) => (['_RESN', '_PRIV'].includes(child.tag) && child.value !== 'N') || hidden(child),
-    )
-  )
+  return field.children.some((child) => isRestrictionField(child) || hidden(child))
 }
 
 function date(person: Field, event: string) {
