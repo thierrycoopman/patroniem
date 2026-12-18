@@ -4,6 +4,7 @@ import {
   field,
   first,
   GedcomError,
+  id7Pattern,
   isPointer,
   isReference,
   isVersion7,
@@ -13,6 +14,7 @@ import {
   type Field,
 } from './codec.ts'
 import { nextId, usedIds } from './operations.ts'
+import { isRestrictionField, normalizeRestrictionValue } from './privacy.ts'
 
 const calendars = [
   ['FRENCH R', 'FRENCH_R'],
@@ -106,18 +108,19 @@ export function convert(tree: Dataset, target = isVersion7(tree.version) ? '7.0'
   if (target7 && !source7) {
     const reserved = usedIds(tree.records)
     let number = 1
-    for (const id of tree.byId.keys()) {
-      if (/^@[A-Z0-9_]+@$/.test(id)) continue
+    for (const [id, record] of tree.byId) {
+      if (id7Pattern.test(id)) continue
       const assigned = nextId(reserved, 'P', number)
       number = Number(assigned.slice(2, -1)) + 1
       names.set(id, assigned)
+      alert(record, 'converted-field')
     }
   }
 
   function transform(item: Field, depth: number, parent?: Field): Field {
     let tag = item.tag
     const id = names.get(item.id) ?? item.id
-    const pointer = isReference(item, tree.version) && !(parent?.tag === 'HEAD' && item.tag === 'SOUR')
+    const pointer = isReference(item, tree.version, parent)
     let value = pointer ? (names.get(item.value) ?? item.value) : item.value
     let fields = item.children
     let datePhrase: Field | undefined
@@ -153,20 +156,9 @@ export function convert(tree: Dataset, target = isVersion7(tree.version) ? '7.0'
         alert(item, 'incompatible-field')
       }
       if (tag === 'RESN') {
-        const tokens = value
-          .split(',')
-          .map((token) => token.trim().toUpperCase())
-          .filter(Boolean)
-        if (target7) value = tokens.join(', ')
-        else {
-          const chosen =
-            ['CONFIDENTIAL', 'PRIVACY', 'LOCKED'].find((token) => tokens.includes(token)) ?? tokens[0]
-          value = chosen?.toLowerCase() ?? ''
-          fields = [
-            ...fields,
-            ...tokens.filter((token) => token !== chosen).map((token) => field('_RESN', token)),
-          ]
-        }
+        const normalized = normalizeRestrictionValue(value.split(','), target7)
+        value = normalized.value
+        if (!target7) fields = [...fields, ...normalized.remainder.map((token) => field('_RESN', token))]
       }
       if (tag === 'DATE') {
         if (target7) {
@@ -181,7 +173,13 @@ export function convert(tree: Dataset, target = isVersion7(tree.version) ? '7.0'
           const dual = phrase.replace(dualYear, '')
           if (original && dual !== phrase && modernDate(phrase) === value) {
             value = phrase
-            fields = fields.filter((child) => child !== original)
+            const retained = original.children.filter((child) => {
+              if (child.tag === 'CONT' || child.tag === 'CONC') return false
+              if (isRestrictionField(child)) return true
+              alert(child, 'incompatible-field')
+              return true
+            })
+            fields = [...fields.filter((child) => child !== original), ...retained]
           } else value = translateCalendars(value, false)
         }
         if (value !== item.value || datePhrase) alert(item, 'converted-field')
@@ -211,7 +209,7 @@ export function convert(tree: Dataset, target = isVersion7(tree.version) ? '7.0'
         const overhead = bytes(
           lineDepth +
             ' ' +
-            (line === 0 && item.id ? item.id + ' ' : '') +
+            (line === 0 && id ? id + ' ' : '') +
             (line === 0 ? tag : 'CONT') +
             ' \r\n',
         )
@@ -232,13 +230,26 @@ export function convert(tree: Dataset, target = isVersion7(tree.version) ? '7.0'
           offset++
         }
       })
-      fields = fields.filter((child) => child.tag !== 'CONT' && child.tag !== 'CONC')
+      const extra: Field[] = []
+      const collectExtra = (node: Field) => {
+        for (const child of node.children) {
+          if (child.tag === 'CONT' || child.tag === 'CONC') collectExtra(child)
+          else {
+            if (!isRestrictionField(child)) alert(child, 'incompatible-field')
+            extra.push(child)
+          }
+        }
+      }
+      for (const child of fields) {
+        if (child.tag === 'CONT' || child.tag === 'CONC') collectExtra(child)
+      }
+      fields = [...fields.filter((child) => child.tag !== 'CONT' && child.tag !== 'CONC'), ...extra]
     }
     if (datePhrase) children.push(datePhrase)
     for (const child of fields) children.push(transform(child, depth + 1, item))
     if (
       !target7 &&
-      bytes(depth + ' ' + (item.id ? item.id + ' ' : '') + tag + (value ? ' ' + value : '') + '\r\n') > 255
+      bytes(depth + ' ' + (id ? id + ' ' : '') + tag + (value ? ' ' + value : '') + '\r\n') > 255
     )
       throw new GedcomError('output-line-too-long', { tag })
     return { ...item, id, value, tag, children }
@@ -258,7 +269,7 @@ export function convert(tree: Dataset, target = isVersion7(tree.version) ? '7.0'
     if (!header.some(({ tag, value }) => tag === 'SUBM' && isPointer(value))) {
       const id = nextId(usedIds(tree.records), 'U')
       header.push(field('SUBM', id))
-      const submitter = field('SUBM', '', [field('NAME', 'Onbekend')], id)
+      const submitter = field('SUBM', '', [field('NAME', 'Unknown')], id)
       records.unshift(submitter)
       alert(submitter, 'converted-field')
     }

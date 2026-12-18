@@ -1,4 +1,5 @@
-import { closeSync, constants, fstatSync, openSync, readSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
+import { readRegularFile } from './read-file.ts'
 import {
   branch,
   candidates,
@@ -67,24 +68,13 @@ function id(input: string) {
 }
 
 function open(path: string) {
-  const descriptor = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK)
-  try {
-    const stat = fstatSync(descriptor)
-    if (!stat.isFile() || stat.size > maxGedcomBytes)
-      throw new Error('Kies een gewoon bestand van maximaal 64 MB.')
-    const bytes = Buffer.alloc(stat.size + 1)
-    let offset = 0
-    while (offset < bytes.length) {
-      const count = readSync(descriptor, bytes, offset, bytes.length - offset, null)
-      if (!count) break
-      offset += count
-    }
-    if (offset !== stat.size) throw new Error('Het bestand veranderde tijdens het lezen. Open het opnieuw.')
-    const { text, ...encoding } = decodeInput(bytes.subarray(0, offset))
-    return { ...encoding, tree: parse(text) }
-  } finally {
-    closeSync(descriptor)
-  }
+  const bytes = readRegularFile(path, {
+    maxBytes: maxGedcomBytes,
+    invalidMessage: 'Kies een gewoon bestand van maximaal 64 MB.',
+    changedMessage: 'Het bestand veranderde tijdens het lezen. Open het opnieuw.',
+  })
+  const { text, ...encoding } = decodeInput(bytes)
+  return { ...encoding, tree: parse(text) }
 }
 
 const localized = <Message extends Diagnostic>(detail: Message) => ({
@@ -135,30 +125,40 @@ function save(
   })
 }
 
+function usageError(reason: string): never {
+  throw new Error(reason + '\n\n' + help)
+}
+
 function flagsFor(command: Command, input: string[]) {
   const flags = new Set<string>()
   const args: string[] = []
+  let afterOptions = false
   for (const word of input) {
-    if (!word.startsWith('-')) {
+    if (!afterOptions && word === '--') {
+      afterOptions = true
+      continue
+    }
+    if (afterOptions || !word.startsWith('-') || word === '-') {
       args.push(word)
       continue
     }
     const allowed =
       (word === '--partners' && command === 'tak') ||
       (word === '--allow-private' && !['controleer', 'persoon', 'vergelijk'].includes(command))
-    if (!allowed || flags.has(word)) throw new Error(help)
+    if (!allowed || flags.has(word)) usageError('Ongeldige of dubbele optie: ' + word)
     flags.add(word)
   }
-  if (args.length !== arity[command] || args.some((value) => !value)) throw new Error(help)
+  if (args.length !== arity[command] || args.some((value) => !value))
+    usageError(`Verwachte ${arity[command]} argument(en) voor '${command}', kreeg ${args.length}.`)
   return { args, partners: flags.has('--partners'), allowPrivate: flags.has('--allow-private') }
 }
 
 function run(argv: string[]) {
   const [name, ...input] = argv
-  if (!name || (['-h', '--help'].includes(name) && !input.length)) return console.log(help)
-  if (!Object.hasOwn(arity, name)) throw new Error(help)
+  if (!name || input.includes('-h') || input.includes('--help') || ['-h', '--help'].includes(name))
+    return console.log(help)
+  if (!Object.hasOwn(arity, name)) usageError('Onbekende opdracht: ' + name)
   const command = name as Command
-  if (input.length === 1 && ['-h', '--help'].includes(input[0])) return console.log(help)
   const { args, partners, allowPrivate } = flagsFor(command, input)
   const [path, first, second, third, fourth] = args
   const personId = ['persoon', 'tak', 'voeg-samen', 'splits'].includes(command) ? id(first) : ''
@@ -167,17 +167,18 @@ function run(argv: string[]) {
     command === 'splits' &&
     (!second.trim() || /[\r\n@]/.test(second) || !/^[1-9]\d*(?:,[1-9]\d*)*$/.test(third))
   )
-    throw new Error(help)
+    usageError('Ongeldige naam of veldnummers voor splits.')
   const indexes = command === 'splits' ? third.split(',').map(Number) : []
-  if (indexes.some((index) => !Number.isSafeInteger(index))) throw new Error(help)
+  if (indexes.some((index) => !Number.isSafeInteger(index))) usageError('Ongeldig veldnummer voor splits.')
   const depth = command === 'tak' && third === 'onbeperkt' ? Infinity : command === 'tak' ? Number(third) : 0
   if (
     command === 'tak' &&
     (!Object.hasOwn(directions, second) ||
       (third !== 'onbeperkt' && (!/^\d+$/.test(third) || !Number.isSafeInteger(depth))))
   )
-    throw new Error(help)
-  if (command === 'omzet' && !['7.0', '5.5.1'].includes(first)) throw new Error(help)
+    usageError('Ongeldige richting of diepte voor tak.')
+  if (command === 'omzet' && !['7.0', '5.5.1'].includes(first))
+    usageError('Ongeldig doelformaat: ' + first + ' (kies 5.5.1 of 7.0).')
 
   const { tree, encoding, bom } = open(path)
   if (command === 'controleer') {

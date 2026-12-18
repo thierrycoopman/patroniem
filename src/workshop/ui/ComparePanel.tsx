@@ -67,7 +67,14 @@ export function ComparePanel({ tree, apply }: { tree: Dataset; apply: Apply }) {
           {copy.replace}
         </button>
       </div>
-      {alreadyCombined && <DiagnosticList entries={tree.issues} />}
+      {alreadyCombined && (
+        <>
+          {tree.issueCount > tree.issues.length && (
+            <p>{copy.summary(tree.version, tree.people.length, tree.families.length, tree.issueCount)}</p>
+          )}
+          <DiagnosticList entries={tree.issues} />
+        </>
+      )}
       <MatchList tree={tree} other={other.tree} />
     </>
   )

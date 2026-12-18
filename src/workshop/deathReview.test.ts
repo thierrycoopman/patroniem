@@ -74,3 +74,9 @@ test('never infer from a restricted, living, inferred, missing or disputed paren
     assert.equal(result(fixture(marker)), undefined)
   assert.deepEqual(deathReview(fixture('', undefined, undefined, '1 RESN PRIVACY'), defaults, today), [])
 })
+
+test('exclude month-precision contradictions and respect CHR/BAPM when BIRT is absent', () => {
+  assert.equal(result(fixture('1 BIRT\n2 DATE 15 JUN 1880\n1 DEAT\n2 DATE MAY 1880')), undefined)
+  assert.equal(result(fixture('1 BIRT\n2 DATE JUN 1880\n1 DEAT\n2 DATE MAY 1880')), undefined)
+  assert.equal(result(fixture('1 CHR\n2 DATE 1990', '1 DEAT\n2 DATE 1900')), 'unknown')
+})

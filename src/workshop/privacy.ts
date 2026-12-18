@@ -19,3 +19,16 @@ export function isRestrictionField(field: Field): boolean {
 export function restricted(record: Field | undefined): boolean {
   return !!record?.children.some(isRestrictionField)
 }
+
+const RESN_PRIORITY = ['CONFIDENTIAL', 'PRIVACY', 'LOCKED']
+
+export function normalizeRestrictionValue(tokens: Iterable<string>, modern: boolean) {
+  const unique = [...new Set([...tokens].map((token) => token.trim().toUpperCase()).filter(Boolean))]
+  if (modern) return { value: unique.join(', '), remainder: [] as string[] }
+  const strongest = RESN_PRIORITY.find((token) => unique.includes(token)) ?? unique[0]
+  const value = strongest?.toLowerCase() ?? ''
+  return {
+    value,
+    remainder: unique.filter((token) => token !== strongest && token.toLowerCase() !== value),
+  }
+}

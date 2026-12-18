@@ -11,7 +11,10 @@ while (nodes.length) {
   if (node.tagName === 'script') scripts.push(node)
   if (node.childNodes) nodes.push(...node.childNodes)
 }
-if (scripts.length !== 1 || scripts[0].attrs.some(({ name }) => name === 'src' || name === 'href'))
+if (
+  scripts.length !== 1 ||
+  scripts[0].attrs.some(({ name }) => name === 'src' || name === 'href' || name === 'xlink:href')
+)
   throw new Error('The offline workshop must contain one inlined script.')
 const scriptText = scripts[0].childNodes.map(({ value }) => value).join('')
 if (html.split('<!--PATRONIEM_ARCHIVE-->').length !== 2)

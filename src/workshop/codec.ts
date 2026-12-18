@@ -459,7 +459,7 @@ function getHeader(lines: Iterable<{ text: string }>) {
       if (charset && declaration && declaration !== charset) throw new GedcomError('invalid-encoding')
       charset ||= declaration
     }
-    if (gedcom && line.startsWith('2 VERS ')) version ||= line.slice(7)
+    if (gedcom && line.startsWith('2 VERS ')) version ||= line.slice(7).trim()
   }
   return { charset, version }
 }
@@ -547,7 +547,8 @@ export function decodeInput(input: Uint8Array): DecodedGedcom {
           : undefined
   const unicode = utf16 ? decodeWith(payload, utf16) : undefined
   const { charset, version } = getHeader(decodeLines(unicode ?? singleByteChunks(payload)))
-  const declared = utf16 && charset === 'UNICODE' ? utf16 : encodingOf(charset)
+  const declared = charset === 'UNICODE' ? utf16 : encodingOf(charset)
+  if (charset === 'UNICODE' && !utf16) throw new GedcomError('invalid-encoding')
   const encoding = utf16 ?? bom ?? declared ?? 'UTF-8'
   if (isVersion7(version) && (encoding !== 'UTF-8' || (declared && declared !== 'UTF-8')))
     throw new GedcomError('version-7-encoding')
@@ -683,11 +684,10 @@ function requiresPointer(record: Field, version: string, modern: boolean) {
   return record.tag !== 'REPO' || version !== '5.5.1' || record.value.length !== 0
 }
 
-export function isReference(record: Field, version: string) {
-  return (
-    isPointer(record.value) &&
-    (Boolean(pointerTarget(record.tag, isVersion7(version))) || record.tag.startsWith('_'))
-  )
+export function isReference(record: Field, version: string, parent?: Field) {
+  if (!parent || !isPointer(record.value)) return false
+  if (parent.tag === 'HEAD' && record.tag === 'SOUR') return false
+  return Boolean(pointerTarget(record.tag, isVersion7(version), parent)) || record.tag.startsWith('_')
 }
 
 export { restricted } from './privacy.ts'
@@ -724,7 +724,7 @@ export function visit(records: Field[], action: (record: Field, parent?: Field) 
 }
 
 const tagPattern = /^(?:[A-Z]|_[A-Z0-9_])[A-Z0-9_]*$/
-const id7Pattern = /^@[A-Z0-9_]+@$/
+export const id7Pattern = /^@[A-Z0-9_]+@$/
 
 export function parse(input: string | Iterable<string | Uint8Array>) {
   const roots: Field[] = []
@@ -773,7 +773,7 @@ export function index(
 ) {
   const head = records[0]
   if (head?.tag !== 'HEAD') throw new GedcomError('missing-head')
-  const version = first(first(head, 'GEDC'), 'VERS')?.value ?? ''
+  const version = first(first(head, 'GEDC'), 'VERS')?.value.trim() ?? ''
   const modern = isVersion7(version)
   const issues = [...initial].slice(0, shownIssues)
   const byId = new Map<string, Field>()
@@ -903,6 +903,7 @@ export function write(records: Field[]) {
   const lines: string[] = []
   function emit(record: Field, depth: number) {
     if (
+      depth > 99 ||
       !tagPattern.test(record.tag) ||
       (record.id && (depth > 0 || !isPointer(record.id))) ||
       /[\r\n]/.test(record.value)

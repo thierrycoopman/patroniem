@@ -118,8 +118,7 @@ export function nextId(ids: Set<string>, prefix: string, start = 1) {
 
 function remap(item: Field, version: string, map: Map<string, string>, parent?: Field): Field {
   const id = map.get(item.id) ?? item.id
-  const canRemap = isReference(item, version) && !(parent?.tag === 'HEAD' && item.tag === 'SOUR')
-  const value = canRemap ? (map.get(item.value) ?? item.value) : item.value
+  const value = isReference(item, version, parent) ? (map.get(item.value) ?? item.value) : item.value
   const children = item.children.map((child) => remap(child, version, map, item))
   return { ...item, id, value, children }
 }
@@ -132,11 +131,7 @@ export function combine(left: Dataset, right: Dataset) {
   if ([left, right].some((tree) => first(tree.records[0], 'SCHMA'))) throw new GedcomError('custom-grammar')
   for (const tree of [left, right]) {
     visit(tree.records, (item, parent) => {
-      if (
-        isReference(item, tree.version) &&
-        !(parent?.tag === 'HEAD' && item.tag === 'SOUR') &&
-        !tree.byId.has(item.value)
-      )
+      if (isReference(item, tree.version, parent) && !tree.byId.has(item.value))
         throw new GedcomError('dangling-pointer')
     })
   }
@@ -226,7 +221,7 @@ export function extract(tree: Dataset, selected: Set<string>) {
   }
   // Follow supporting records only through structures that stay in the selected branch.
   function includeEvidence(item: Field, parent?: Field) {
-    if (isReference(item, tree.version) && !(parent?.tag === 'HEAD' && item.tag === 'SOUR')) {
+    if (isReference(item, tree.version, parent)) {
       const target = tree.byId.get(item.value)
       if (!target || (!retained.has(target) && (target.tag === 'INDI' || target.tag === 'FAM'))) return
       retained.add(target)
@@ -235,10 +230,13 @@ export function extract(tree: Dataset, selected: Set<string>) {
   }
   for (const record of retained) includeEvidence(record)
   function keep(item: Field, parent?: Field): Field[] {
-    if (isReference(item, tree.version) && !(parent?.tag === 'HEAD' && item.tag === 'SOUR')) {
+    if (isReference(item, tree.version, parent)) {
       const target = tree.byId.get(item.value)
       if (!target || !retained.has(target)) {
         omit(item, 'omitted-pointer')
+        for (const child of item.children) {
+          if (child.tag !== 'CONT' && child.tag !== 'CONC') omit(child, 'omitted-pointer')
+        }
         return []
       }
     }
@@ -293,25 +291,15 @@ function mergeLinks(items: Field[], tags: readonly string[], target?: string) {
 function mergeRestrictions(items: Field[], modern: boolean) {
   const restrictions = items.filter(({ tag }) => tag === 'RESN')
   if (restrictions.length < 2) return items
-  const tokens = new Set(
-    restrictions.flatMap(({ value }) =>
-      value
-        .split(',')
-        .map((token) => token.trim().toUpperCase())
-        .filter(Boolean),
-    ),
-  )
-  const strongest = ['CONFIDENTIAL', 'PRIVACY', 'LOCKED'].find((token) => tokens.has(token))
-  const value = modern ? [...tokens].join(', ') : (strongest ?? [...tokens][0] ?? '').toLowerCase()
-  const remainder = !modern
-    ? [...tokens]
-        .filter((token) => token !== strongest && token.toLowerCase() !== value)
-        .map((token) => field('_RESN', token))
-    : []
+  const tokens = restrictions.flatMap(({ value }) => value.split(','))
+  const { value, remainder } = normalizeRestrictionValue(tokens, modern)
   const merged = {
     ...restrictions[0],
     value,
-    children: [...uniqueFacts(restrictions.flatMap((item) => item.children)), ...remainder],
+    children: [
+      ...uniqueFacts(restrictions.flatMap((item) => item.children)),
+      ...remainder.map((token) => field('_RESN', token)),
+    ],
   }
   return items.flatMap((item) => (item === restrictions[0] ? [merged] : item.tag === 'RESN' ? [] : [item]))
 }
@@ -354,7 +342,16 @@ export function mergePeople(tree: Dataset, keepId: string, otherId: string) {
         const sexField =
           facts.find(({ tag, value }) => tag === 'SEX' && sex.has(value.trim().toUpperCase())) ??
           facts.find(({ tag }) => tag === 'SEX')
-        const normalized = facts.filter((item) => item.tag !== 'SEX' || item === sexField)
+        const extraSexChildren = facts
+          .filter((item) => item.tag === 'SEX' && item !== sexField)
+          .flatMap((item) => item.children)
+        const mergedSex =
+          sexField && extraSexChildren.length
+            ? { ...sexField, children: uniqueFacts([...sexField.children, ...extraSexChildren]) }
+            : sexField
+        const normalized = facts.flatMap((item) =>
+          item.tag !== 'SEX' ? [item] : item === sexField && mergedSex ? [mergedSex] : [],
+        )
         const merged = remap({ ...record, children: normalized }, tree.version, map)
         return removeSelfAssociation(
           { ...merged, children: mergeLinks(merged.children, ['FAMC', 'FAMS']) },
@@ -368,7 +365,7 @@ export function mergePeople(tree: Dataset, keepId: string, otherId: string) {
   return index(records)
 }
 
-import { isPrivacyTag } from './privacy.ts'
+import { isPrivacyTag, normalizeRestrictionValue } from './privacy.ts'
 
 const familyLinks = ['FAMS', 'FAMC']
 
@@ -376,7 +373,17 @@ export function splitPerson(tree: Dataset, id: string, name: string, indexes: Se
   ensureReadable(tree)
   const original = tree.byId.get(id)
   if (!original || original.tag !== 'INDI') throw new GedcomError('invalid-person')
-  if (!name.trim() || /[\r\n@]/.test(name)) throw new GedcomError('invalid-split-name')
+  const hasInvalidModernChar =
+    isVersion7(tree.version) &&
+    [...name].some((char) => {
+      const code = char.codePointAt(0)!
+      return (
+        (code <= 0x08 || code === 0x0b || code === 0x0c || (code >= 0x0e && code <= 0x1f)) ||
+        (code >= 0x7f && code <= 0x9f) ||
+        (code >= 0xd800 && code <= 0xdfff)
+      )
+    })
+  if (!name.trim() || /[\r\n@]/.test(name) || hasInvalidModernChar) throw new GedcomError('invalid-split-name')
   const chosen = Array.from(indexes, (index) => original.children[index])
   const firstName = first(original, 'NAME')
   if (
@@ -395,7 +402,7 @@ export function splitPerson(tree: Dataset, id: string, name: string, indexes: Se
     const shared = isPrivacyTag(item.tag)
     const moved = indexes.has(index) || movedRoles.has(item.tag + ':' + item.value)
     if (!moved || shared) originalFacts.push(item)
-    if (moved || shared) newFacts.push(item)
+    if (moved || shared) newFacts.push(shared ? structuredClone(item) : item)
   })
   const second = field('INDI', '', mergeLinks(newFacts, familyLinks), secondId)
   const records: Field[] = []

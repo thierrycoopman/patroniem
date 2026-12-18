@@ -13,7 +13,9 @@ const targets = ['7.0', '5.5.1'] as const
 type Target = (typeof targets)[number]
 
 export function ExportPanel({ tree, filename }: { tree: Dataset; filename: string }) {
-  const [target, setTarget] = useState<Target>(isVersion7(tree.version) ? '7.0' : '5.5.1')
+  const defaultTarget: Target = isVersion7(tree.version) ? '7.0' : '5.5.1'
+  const [choice, setChoice] = useState<{ version: string; target: Target }>()
+  const target = choice?.version === tree.version ? choice.target : defaultTarget
   const [prepared, setPrepared] = useState<{ source: Dataset; output: ReturnType<typeof convert> }>()
   const [error, setError] = useState('')
   const result = prepared?.source === tree ? prepared.output : undefined
@@ -35,7 +37,7 @@ export function ExportPanel({ tree, filename }: { tree: Dataset; filename: strin
         <select
           value={target}
           onChange={(event) => {
-            setTarget(event.currentTarget.value as Target)
+            setChoice({ version: tree.version, target: event.currentTarget.value as Target })
             setPrepared(undefined)
             setError('')
           }}

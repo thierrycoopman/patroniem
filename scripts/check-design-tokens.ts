@@ -16,23 +16,47 @@ function stylesheets(directory: string): string[] {
 }
 
 const rules: [RegExp, string][] = [
-  [/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/i, 'colour written out; use a colour token'],
-  [/\bfont-size:\s*[\d.]+(?:px|rem)\b/, 'type size written out; use a --text-* token'],
+  [/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\(/i, 'colour written out; use a colour token'],
+  [/\bfont-size:\s*[\d.]+(?:px|rem|vw|vh)\b/, 'type size written out; use a --text-* token'],
   [/\bfont-weight:\s*(?:\d+|bold|bolder|lighter)\b/, 'weight written out; use a --weight-* token'],
-  [/\bfont:[^;]*\b\d[\d.]*(?:px|rem)\b/, 'type size written out in font; use a --text-* token'],
-  [/\bborder-radius:\s*[\d.]*[1-9][\d.]*(?:px|rem)\b/, 'radius written out; use a --radius-* token'],
+  [/\bfont:[^;]*\b\d[\d.]*(?:px|rem|vw|vh)\b/, 'type size written out in font; use a --text-* token'],
+  [
+    /\bborder-radius:[^;]*\b[\d.]*[1-9][\d.]*(?:px|rem|em)\b/,
+    'radius written out; use a --radius-* token',
+  ],
 ]
 
 const problems: string[] = []
 for (const path of stylesheets(join(root, 'src'))) {
   const name = relative(root, path).replaceAll('\\', '/')
   if (exempt.has(name)) continue
+  let inComment = false
   readFileSync(path, 'utf8')
     .split('\n')
-    .forEach((line, index) => {
-      if (line.includes('/* raw:') || /^\s*(?:\/\*|\*)/.test(line)) return
+    .forEach((rawLine, index) => {
+      if (rawLine.includes('/* raw:')) return
+      let line = ''
+      let cursor = 0
+      while (cursor < rawLine.length) {
+        if (inComment) {
+          const end = rawLine.indexOf('*/', cursor)
+          if (end === -1) return
+          inComment = false
+          cursor = end + 2
+        } else {
+          const start = rawLine.indexOf('/*', cursor)
+          if (start === -1) {
+            line += rawLine.slice(cursor)
+            break
+          }
+          line += rawLine.slice(cursor, start)
+          inComment = true
+          cursor = start + 2
+        }
+      }
+      if (!line.trim()) return
       for (const [pattern, message] of rules)
-        if (pattern.test(line)) problems.push(`${name}:${index + 1}: ${message}\n    ${line.trim()}`)
+        if (pattern.test(line)) problems.push(`${name}:${index + 1}: ${message}\n    ${rawLine.trim()}`)
     })
 }
 

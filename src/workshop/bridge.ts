@@ -17,18 +17,31 @@ export { restricted } from './codec.ts'
 const events: Record<string, string> = workshop.events
 const words: Record<string, string> = workshop.dateWords
 
-export function formatDate(date: string) {
-  let notes = 0
-  return date.replace(/[()]|\b[A-Z]+\b/g, (token) => {
-    if (token === '(') notes++
-    else if (token === ')') notes = Math.max(0, notes - 1)
-    else if (!notes) return words[token] ?? token
-    return token
-  })
+const calendarLabels: Record<string, string> = {
+  GREGORIAN: 'gregoriaans',
+  JULIAN: 'juliaans',
+  FRENCH_R: 'republikeins',
+  'FRENCH R': 'republikeins',
+  HEBREW: 'hebreeuws',
 }
 
-const displayId = (record: Field) => (record.id ? record.id.slice(1, -1) : 'regel-' + record.line)
-const recordKey = (record: Field) => record.id || displayId(record)
+export function formatDate(date: string) {
+  let notes = 0
+  return date
+    .replace(/@#D(GREGORIAN|JULIAN|FRENCH R|HEBREW)@|[()]|\b(?:FRENCH_R|[A-Z]+)\b/g, (token, calendar) => {
+      if (calendar) return '(' + calendarLabels[calendar] + ')'
+      if (token === '(') notes++
+      else if (token === ')') notes = Math.max(0, notes - 1)
+      else if (!notes) {
+        if (token === 'INT') return ''
+        return calendarLabels[token] ?? words[token] ?? token
+      }
+      return token
+    })
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
 const familyRole = (field: Field) => field.tag === 'HUSB' || field.tag === 'WIFE' || field.tag === 'CHIL'
 
 function sourceRestrictions(records: Field[], hiddenFamilies: Set<Field>) {
@@ -57,6 +70,19 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
   }
   const lookup = new Map<string, Person>()
   const references = new Map<string, Source>()
+  const syntheticIds = new WeakMap<Field, string>()
+  let syntheticRecordSeq = 0
+  let syntheticCitationSeq = 0
+  const nodeDisplayId = (record: Field) => {
+    if (record.id) return record.id.slice(1, -1)
+    let generated = syntheticIds.get(record)
+    if (!generated) {
+      generated = record.line > 0 ? 'regel-' + record.line : 'regel-0-' + ++syntheticRecordSeq
+      syntheticIds.set(record, generated)
+    }
+    return generated
+  }
+  const nodeKey = (record: Field) => record.id || nodeDisplayId(record)
   function roleVisible(family: Field, item: Field) {
     const member = tree.byId.get(item.value)
     const reciprocal = item.tag === 'CHIL' ? 'FAMC' : 'FAMS'
@@ -93,9 +119,9 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
 
   for (const record of tree.records) {
     if (record.tag !== 'SOUR' || restricted(record) || withheld.has(record.id)) continue
-    references.set(recordKey(record), {
-      id: displayId(record),
-      title: get(record, 'TITL') || 'Bron ' + displayId(record),
+    references.set(nodeKey(record), {
+      id: nodeDisplayId(record),
+      title: get(record, 'TITL') || 'Bron ' + nodeDisplayId(record),
       date: '',
       place: '',
       citation: [get(record, 'AUTH'), get(record, 'PUBL')].filter(Boolean).join(', '),
@@ -114,7 +140,7 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
     const page = get(citation, 'PAGE')
     const quality = get(citation, 'QUAY')
     const detail = [get(citation, 'TEXT'), get(data, 'TEXT'), ...notes(citation)].filter(Boolean).join('\n')
-    const key = 'bron-regel-' + citation.line
+    const key = citation.line > 0 ? 'bron-regel-' + citation.line : 'bron-regel-0-' + ++syntheticCitationSeq
     let linked = original
     if (!original || page || quality || detail) {
       linked = references.get(key)
@@ -183,8 +209,9 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
     const living = record.children.some(
       (item) => ['_LIVING', '_LIV'].includes(item.tag) && item.value.trim().toUpperCase() !== 'N',
     )
+    const deathValue = death?.value.trim().toUpperCase() ?? ''
     const deceased =
-      death && !restricted(death) && death.value !== 'N' && (date(death) || death.value === 'Y')
+      death && !restricted(death) && deathValue !== 'N' && (date(death) || deathValue === 'Y')
     const sex = hidden ? '' : get(record, 'SEX')
     const prefix = getText(surnamePrefix)
     const last =
@@ -192,7 +219,7 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
     const title = getText(nameSuffix) || (restricted(nameSuffix) ? '' : suffix?.trim())
     const parts = [prefix && last !== prefix && !last?.startsWith(prefix + ' ') ? prefix : '', last, title]
     const person: Person = {
-      id: displayId(record),
+      id: nodeDisplayId(record),
       first: getText(givenName) || (restricted(givenName) ? '' : given.trim()),
       last: parts.filter(Boolean).join(' '),
       sex: sex === 'M' || sex === 'F' ? sex : 'U',
@@ -217,7 +244,7 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
       events: [],
     }
     attach(person, record)
-    lookup.set(recordKey(record), person)
+    lookup.set(nodeKey(record), person)
   }
 
   // Resolve family-level restrictions before materializing any descriptions or relationships.
