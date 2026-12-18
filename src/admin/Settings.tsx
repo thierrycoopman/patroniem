@@ -6,14 +6,14 @@ import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Download, Plus, X } from 'lucide-react'
 import { stringify } from 'yaml'
 import type { ChartSettings, Site, Tree } from '../model'
-import defaultProfile from '../../examples/site/import.yaml?raw'
-import { downloadText, patchYaml, readYaml } from './config'
+import { patchYaml, readYaml } from './config'
+import { downloadText } from './download'
 import { ConfirmAction } from './ConfirmDialog'
 import { useUnsavedGuard } from './useUnsavedGuard'
 import { settingsText as text } from '../locales/nl/admin'
 import { Field, type Save } from './fields'
 import { Branches, Collections, Pages } from './SiteRecords'
-import { profileFrom } from './profile'
+import { defaultImportProfileYaml, profileFrom } from './profile'
 
 const sections = {
   home: copy.homepage,
@@ -42,7 +42,7 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
   const [site, setSite] = useState(tree.site)
   const [yamlBase, setYamlBase] = useState(() => tree.siteYaml ?? stringify(tree.site))
   const [yaml, setYaml] = useState(yamlBase)
-  const [profile, setProfile] = useState(tree.importYaml ?? defaultProfile)
+  const [profile, setProfile] = useState(tree.importYaml ?? defaultImportProfileYaml)
   const [profileBase, setProfileBase] = useState(profile)
   const [dirty, setDirty] = useState(false)
   const profileDirty = profile !== profileBase

@@ -3,6 +3,7 @@ import type { Revision, Tree } from '../src/model.ts'
 import { readConfiguration, ValidationError, validateTree } from '../src/shared/validate.ts'
 import { safeMediaKey } from '../src/shared/urls.ts'
 import { errorResponse, methodNotAllowed, privateHeaders, readObject, reply } from './http.ts'
+import type { PublicMedia } from './media.ts'
 import { project } from './publication.ts'
 import { snapshotLimit } from './snapshot.ts'
 export type { Revision } from '../src/model.ts'
@@ -13,12 +14,12 @@ export interface Actor {
 }
 
 export type History = { id: number; label: string; date: string; actor?: string }[]
-export interface Store {
+export interface RevisionStore {
   read(id?: number): Promise<Revision | undefined>
   history(): Promise<History>
   insert(row: Revision): Promise<boolean>
-  isPublicMedia(key: string): Promise<boolean>
 }
+export interface Store extends RevisionStore, PublicMedia {}
 
 const reads = new Set(['admin', 'preview', 'tree'])
 const writes = new Set(['save', 'restore', 'publish', 'import-backup'])

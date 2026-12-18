@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { readTree } from '../workshop/bridge.ts'
 import { parse } from '../workshop/codec.ts'
-import { applyRules, profileFrom, profileSuggestions } from './profile.ts'
+import { applyRules, defaultImportProfileYaml, profileFrom, profileSuggestions } from './profile.ts'
 
 const body = `0 HEAD
 1 GEDC
@@ -69,4 +70,9 @@ test('private hints and targets stay hidden and accepted rules do not mutate the
     updated[0].events.some(({ type, description }) => type === 'Getuige' && description === 'getuige'),
   )
   assert.throws(() => profileSuggestions(profile, dataset, 'ANSEL', people), /tekenset/)
+})
+
+test('default import profile constant matches examples/site/import.yaml', () => {
+  const exampleYaml = readFileSync(new URL('../../examples/site/import.yaml', import.meta.url), 'utf8')
+  assert.deepEqual(profileFrom(defaultImportProfileYaml), profileFrom(exampleYaml))
 })

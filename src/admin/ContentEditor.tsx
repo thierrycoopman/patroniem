@@ -4,7 +4,7 @@ import { adminCopy as copy, adminText, editorText as text } from '../locales/nl/
 import { isPublished } from '../shared/visibility'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { articleFile, readArticle } from './articleFile'
-import { downloadText } from './config'
+import { downloadText } from './download'
 import { ConfirmAction, ConfirmDialog } from './ConfirmDialog'
 import { Files, Related } from './Editorial'
 import { Picture } from './Picture'

@@ -8,7 +8,7 @@ import { ConfirmAction } from './ConfirmDialog'
 import { moveItem, ReorderControls } from './ReorderControls'
 import { adminText, settingsText } from '../locales/nl/admin'
 import { ContentBlocks } from '../visitors'
-import { project } from '../../server/publication'
+import { project } from '../shared/publication'
 import * as t from '../locales/index.ts'
 
 export function BlockEditor({

@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { formatWorkshopError, workshop } from '../../locales/nl/workshop.ts'
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx'
 import Research from '../Research.tsx'
 import { loadArchive } from '../archive.ts'
 import { parse, type Dataset } from '../codec.ts'
@@ -52,6 +53,7 @@ export function Workbench() {
   const [archiveState, setArchiveState] = useState(() =>
     document.getElementById('private-archive') ? 'loading' : 'ready',
   )
+  const [confirmingClose, setConfirmingClose] = useState(false)
   const archiveRequest = useRef<Promise<Dataset> | undefined>(undefined)
   const hasChanges = previous.length > 0 || historyTruncated
 
@@ -135,12 +137,20 @@ export function Workbench() {
     )
   }
 
-  function close() {
-    if (hasChanges && !window.confirm(workshop.confirmClose)) return
+  function finishClose() {
+    setConfirmingClose(false)
     setFile(undefined)
     setPrevious([])
     setHistoryTruncated(false)
     show('inspect')
+  }
+
+  function close() {
+    if (hasChanges) {
+      setConfirmingClose(true)
+      return
+    }
+    finishClose()
   }
 
   function openExample() {
@@ -153,6 +163,14 @@ export function Workbench() {
 
   return (
     <section className="wk">
+      <ConfirmDialog
+        open={confirmingClose}
+        title={workshop.confirmClose}
+        confirmLabel={workshop.close}
+        cancelLabel={workshop.identity.cancel}
+        onCancel={() => setConfirmingClose(false)}
+        onConfirm={finishClose}
+      />
       <h1>{workshop.title}</h1>
       <p className="wk-lead">
         <LockKeyhole size={18} />

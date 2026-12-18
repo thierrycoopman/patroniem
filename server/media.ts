@@ -9,7 +9,7 @@ export interface MediaStore {
   get(key: string): Promise<Uint8Array | ReadableStream | null>
   put(key: string, bytes: Uint8Array<ArrayBuffer>): Promise<void>
 }
-interface PublicMedia {
+export interface PublicMedia {
   isPublicMedia(key: string): Promise<boolean>
 }
 export { mediaExtension as extension } from '../src/shared/media.ts'

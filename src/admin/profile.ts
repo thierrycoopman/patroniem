@@ -14,6 +14,20 @@ import { type ImportProfile } from '../shared/validate.ts'
 import { adminText, importText } from '../locales/nl/admin.ts'
 import { readYaml } from './config.ts'
 
+export const defaultImportProfileYaml = `version: 1
+name: Oud familiearchief
+dialect: '5.5.1'
+encoding: detect
+matchHints:
+  - RFN
+rules:
+  - path: INDI.CHR._WITN
+    suggest: witness
+  - path: INDI.ALIA
+    suggest: alternate-name
+    when: text
+`
+
 export function profileFrom(text: string): ImportProfile {
   return readYaml(text, 'profile').toJS() as ImportProfile
 }

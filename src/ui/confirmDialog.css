@@ -1,0 +1,36 @@
+/* Confirmation dialog. */
+.ad-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--veil);
+  z-index: var(--layer-overlay);
+}
+.ad-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  z-index: var(--layer-dialog);
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: var(--space-4);
+  inline-size: min(calc(100vw - 2rem), 32rem);
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: var(--space-5);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+.ad-dialog :is(h2, p) {
+  margin: 0;
+}
+.ad-dialog h2 {
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+.ad-dialog .ad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

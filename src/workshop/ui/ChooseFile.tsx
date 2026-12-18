@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileUp } from 'lucide-react'
 import { formatWorkshopError, workshop } from '../../locales/nl/workshop.ts'
-import { parse, readFile, type Dataset } from '../codec.ts'
+import { readFile } from '../browser.ts'
+import { parse, type Dataset } from '../codec.ts'
 
 const accept = '.ged,.gedcom,.gdz,.zip'
 
