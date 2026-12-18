@@ -67,7 +67,11 @@ const blockEditors: Record<BlockType, (context: BlockContext) => ReactNode> = {
   collection: (ctx) => renderPicker(ctx, ctx.site.collections),
   branch: (ctx) => renderPicker(ctx, ctx.site.branches ?? []),
   source: (ctx) => renderPicker(ctx, ctx.tree.sources),
-  page: (ctx) => renderPicker(ctx, ctx.site.pages.filter((p) => p.id !== ctx.page)),
+  page: (ctx) =>
+    renderPicker(
+      ctx,
+      ctx.site.pages.filter((p) => p.id !== ctx.page),
+    ),
   person: renderPerson,
   family: renderPerson,
   tree: renderPerson,

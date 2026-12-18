@@ -204,7 +204,12 @@ export function Importer({ tree, busy, save }: { tree: Tree; busy: boolean; save
               {t.adminSite.importer.start.useProfile}
             </label>
           )}
-          <button type="button" className="btn primary" disabled={!file || reading} onClick={() => void inspect()}>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={!file || reading}
+            onClick={() => void inspect()}
+          >
             {reading ? t.adminSite.importer.start.reading : t.adminSite.importer.start.check}
           </button>
           {!file && <small>{t.adminSite.importer.start.chooseFirst}</small>}

@@ -81,7 +81,12 @@ export function fromBase64(value: string) {
   const bytes = Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
   if (value.endsWith('==') && bytes.length >= 1 && value.at(-3) && 'AQgw'.includes(value.at(-3)!) === false)
     throw new Error('Noncanonical base64 padding')
-  if (value.endsWith('=') && !value.endsWith('==') && value.at(-2) && 'AEIMQUYcgkosw048'.includes(value.at(-2)!) === false)
+  if (
+    value.endsWith('=') &&
+    !value.endsWith('==') &&
+    value.at(-2) &&
+    'AEIMQUYcgkosw048'.includes(value.at(-2)!) === false
+  )
     throw new Error('Noncanonical base64 padding')
   return bytes
 }

@@ -196,7 +196,10 @@ function IndexListing({
           {letters.length > 1 && <Letter>{letter}</Letter>}
           <div className="nameindex">
             {entries.map(({ key, label, count }) => (
-              <Link key={key || '__unknown__'} to={href(place ? placeUrl(key || '__onbekend__') : surnameUrl(key))}>
+              <Link
+                key={key || '__unknown__'}
+                to={href(place ? placeUrl(key || '__onbekend__') : surnameUrl(key))}
+              >
                 {label}
                 <span>{formatNumber(count)}</span>
               </Link>
@@ -249,13 +252,7 @@ export function IndexView({ tree, workspace, embedded = false }: DirectoryProps)
           showPortraits={tree.site.charts.showPortraits}
         />
       ) : (
-        <IndexListing
-          key={title}
-          place={place}
-          title={title}
-          groups={groups}
-          level={embedded ? 3 : 2}
-        />
+        <IndexListing key={title} place={place} title={title} groups={groups} level={embedded ? 3 : 2} />
       )}
     </section>
   )

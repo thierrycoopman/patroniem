@@ -55,8 +55,7 @@ export async function createLocalHandler(
           }
           const path = new URL(request.url).pathname
           const api = path.startsWith('/api/') || path === '/api'
-          const clientIp =
-            request.headers.get('x-real-ip')?.trim() || req.socket.remoteAddress || 'unknown'
+          const clientIp = request.headers.get('x-real-ip')?.trim() || req.socket.remoteAddress || 'unknown'
           let actor: Actor | undefined
           if (api && hosted) {
             const result = await membershipRoute(request, sql, {

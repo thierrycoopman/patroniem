@@ -44,8 +44,7 @@ export function FamilyTime({ graph, person }: { graph: Graph; person: Person }) 
   const source = current?.source
   const image = safeImageUrl(source?.image)
   const roles = source && participants(graph, source)
-  const position = (value: number) =>
-    end === start ? '50%' : ((value - start) / (end - start)) * 100 + '%'
+  const position = (value: number) => (end === start ? '50%' : ((value - start) / (end - start)) * 100 + '%')
   const shown = rows.filter(
     ({ person: member }, index) => index < limit || member === person || roles?.has(member),
   )
@@ -124,12 +123,7 @@ export function FamilyTime({ graph, person }: { graph: Graph; person: Person }) 
           const active = dates && dates.birth <= year && year <= dates.death
           const labels = roles?.get(member)
           return (
-            <li
-              key={member.id}
-              className="pf-life"
-              data-active={!!active}
-              data-named={!!labels}
-            >
+            <li key={member.id} className="pf-life" data-active={!!active} data-named={!!labels}>
               <Link to={profile(member) + '?van=' + encodeURIComponent(person.id)}>
                 <strong>{fullName(member)}</strong>
                 <small>{dates ? dates.birth + ' – ' + dates.death : lifespan(member)}</small>

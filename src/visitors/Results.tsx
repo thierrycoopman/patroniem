@@ -43,8 +43,7 @@ export function Results({
     const isPreview = params.get('preview') === '1'
     return (
       <p>
-        {t.site.results.none}{' '}
-        <Link to={isPreview ? '?preview=1' : '.'}>{t.site.results.clearFilters}</Link>
+        {t.site.results.none} <Link to={isPreview ? '?preview=1' : '.'}>{t.site.results.clearFilters}</Link>
       </p>
     )
   }

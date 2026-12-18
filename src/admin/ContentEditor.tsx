@@ -106,11 +106,11 @@ export function ContentEditor({
         ('people' in record &&
           Boolean(
             record.people.length ||
-              record.date ||
-              record.category ||
-              record.branches?.length ||
-              record.relatedSources?.length ||
-              record.placements?.length,
+            record.date ||
+            record.category ||
+            record.branches?.length ||
+            record.relatedSources?.length ||
+            record.placements?.length,
           ))
       if (hasContent) setPendingArticle(candidate)
       else adoptArticle(candidate)
@@ -172,13 +172,7 @@ export function ContentEditor({
           />
         )}
         {'participants' in record ? (
-          <SourceFields
-            record={record}
-            tree={tree}
-            loading={loading}
-            setLoading={setLoading}
-            patch={patch}
-          />
+          <SourceFields record={record} tree={tree} loading={loading} setLoading={setLoading} patch={patch} />
         ) : (
           <StoryFields
             record={record}

@@ -11,11 +11,7 @@ export function SessionExpiredAlert({
   return (
     <div role="alert">
       <p>{message}</p>
-      <a
-        className="btn"
-        href="/beheer"
-        {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      >
+      <a className="btn" href="/beheer" {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
         {adminText.signIn}
         {newTab && <span className="sr-only"> {t.common.newTab}</span>}
       </a>

@@ -43,10 +43,7 @@ export function DeathReview({ dataset, people }: { dataset: Dataset; people: Rea
   )
   const needle = simplify(query.trim())
   const matches = useMemo(
-    () =>
-      indexed.filter(
-        ({ item, key }) => item.group === group && (!needle || key.includes(needle)),
-      ),
+    () => indexed.filter(({ item, key }) => item.group === group && (!needle || key.includes(needle))),
     [indexed, group, needle],
   )
   return (

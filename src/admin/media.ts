@@ -11,7 +11,8 @@ export async function upload(file: Blob, signal?: AbortSignal) {
     const { id } = await apiResponse<{ id: unknown }>(response)
     if (isValidMediaKey(id)) return id
   } catch (error) {
-    if (error instanceof ApiError || (error instanceof DOMException && error.name === 'AbortError')) throw error
+    if (error instanceof ApiError || (error instanceof DOMException && error.name === 'AbortError'))
+      throw error
   }
   throw Error(mediaText.uploadFailed)
 }

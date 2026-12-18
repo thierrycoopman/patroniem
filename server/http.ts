@@ -67,9 +67,7 @@ export async function readObject(request: Request, limit: number): Promise<Recor
 
 export function checkOrigin(request: Request, expectedOrigin: string) {
   return (
-    request.method === 'GET' ||
-    request.method === 'HEAD' ||
-    request.headers.get('Origin') === expectedOrigin
+    request.method === 'GET' || request.method === 'HEAD' || request.headers.get('Origin') === expectedOrigin
   )
 }
 

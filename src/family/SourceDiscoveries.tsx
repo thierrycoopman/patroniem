@@ -58,9 +58,7 @@ function Comparison({
           {image && <img src={image} alt="" loading="lazy" />}
           <div>
             <p>{recordLabel(source)}</p>
-            <Link to={sourceUrl(other.id, shared[0].id)}>
-              {recordLabel(other)}
-            </Link>
+            <Link to={sourceUrl(other.id, shared[0].id)}>{recordLabel(other)}</Link>
           </div>
         </div>
         <div className="pf-match-dates" aria-hidden="true">

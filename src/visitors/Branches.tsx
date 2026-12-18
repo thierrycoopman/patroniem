@@ -82,9 +82,7 @@ export function BranchCards({ tree, compact = false }: { tree: Tree; compact?: b
               <span className="branch-label">{branch.title}</span>
               <strong>
                 {branch.place ||
-                  (root
-                    ? fullName(root)
-                    : branch.description?.split('. ')[0] || t.site.branches.seeMembers)}
+                  (root ? fullName(root) : branch.description?.split('. ')[0] || t.site.branches.seeMembers)}
               </strong>
               {root && branch.place && (
                 <span>{[fullName(root), lifespan(root)].filter(Boolean).join(' · ')}</span>

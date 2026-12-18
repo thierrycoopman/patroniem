@@ -43,9 +43,7 @@ function Insert({ entry, tree }: { entry: Placement; tree: Tree }) {
     )
   }
   const source = tree.sources.find((s) => s.id === entry.ref && isPublished(s))
-  const detail = entry.detail
-    ? tree.sources.find((s) => s.id === entry.detail && isPublished(s))
-    : source
+  const detail = entry.detail ? tree.sources.find((s) => s.id === entry.detail && isPublished(s)) : source
   if (!source || !detail) return null
   const file = detail.files?.find((f) => !f.view.endsWith('.pdf'))
   const image = safeImageUrl(file ? '/api/media/' + file.view : detail.image) ?? safeImageUrl(source.image)

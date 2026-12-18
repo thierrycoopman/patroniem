@@ -45,8 +45,19 @@ export function BranchExplorer({
       }),
     [person, graph, descendants, settings.initialGenerations, expanded, limits],
   )
-  const { isList, setList, isDiagram, zoom, size, container, chart, changeZoom, fit, resetOrigin, keepAnchored } =
-    useDiagramViewport({ mobileMode: settings.mobile, pedigree, scope, layout })
+  const {
+    isList,
+    setList,
+    isDiagram,
+    zoom,
+    size,
+    container,
+    chart,
+    changeZoom,
+    fit,
+    resetOrigin,
+    keepAnchored,
+  } = useDiagramViewport({ mobileMode: settings.mobile, pedigree, scope, layout })
   const zoomPercent = formatNumber(Math.round(zoom * 100)) + '%'
   const relatives = descendants ? t.family.household.children : t.family.household.parents
   const Heading = embedded ? 'h3' : 'h2'
@@ -162,14 +173,16 @@ export function BranchExplorer({
     )
   }
 
-  const titles = descendants
-    ? t.family.tree.descendantGenerations
-    : t.family.tree.ancestorGenerations
+  const titles = descendants ? t.family.tree.descendantGenerations : t.family.tree.ancestorGenerations
   return (
     <section className="pf-explorer">
       <div className="pf-toolbar pf-screen">
         <div className="pf-switch">
-          <button type="button" aria-pressed={!descendants && !pedigree} onClick={() => chooseDirection(false)}>
+          <button
+            type="button"
+            aria-pressed={!descendants && !pedigree}
+            onClick={() => chooseDirection(false)}
+          >
             {t.family.tree.ancestors}
           </button>
           <button type="button" aria-pressed={descendants} onClick={() => chooseDirection(true)}>
@@ -182,7 +195,11 @@ export function BranchExplorer({
           >
             {t.family.tree.pedigree}
           </button>
-          <button type="button" aria-pressed={pedigree && view === 'waaier'} onClick={() => showPedigree('waaier')}>
+          <button
+            type="button"
+            aria-pressed={pedigree && view === 'waaier'}
+            onClick={() => showPedigree('waaier')}
+          >
             {t.family.tree.fan}
           </button>
         </div>

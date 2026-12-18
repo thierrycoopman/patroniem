@@ -89,11 +89,16 @@ const fields =
     Object.keys(value).every((key) => Object.hasOwn(checks, key)) &&
     Object.entries(checks).every(([key, check]) => check(value[key]))
 const ids = array(id)
-const uniqueIds = (max: number): Check => (value) =>
-  Array.isArray(value) && value.length <= max && value.every(id) && new Set(value).size === value.length
+const uniqueIds =
+  (max: number): Check =>
+  (value) =>
+    Array.isArray(value) && value.length <= max && value.every(id) && new Set(value).size === value.length
 const isoDate: Check = (value) =>
   typeof value === 'string' && (value === '' || (/^\d{4}-\d{2}-\d{2}$/.test(value) && isCalendarDate(value)))
-const boundedText = (max: number): Check => (value) => typeof value === 'string' && value.length <= max
+const boundedText =
+  (max: number): Check =>
+  (value) =>
+    typeof value === 'string' && value.length <= max
 const storyTitle: Check = (value) =>
   typeof value === 'string' && value.length >= 1 && value.length <= 300 && /\S/.test(value)
 

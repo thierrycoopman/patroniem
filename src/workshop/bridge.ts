@@ -204,8 +204,7 @@ export function readTree(input: string | Dataset): { people: Person[]; sources: 
       (item) => ['_LIVING', '_LIV'].includes(item.tag) && item.value.trim().toUpperCase() !== 'N',
     )
     const deathValue = death?.value.trim().toUpperCase() ?? ''
-    const deceased =
-      death && !restricted(death) && deathValue !== 'N' && (date(death) || deathValue === 'Y')
+    const deceased = death && !restricted(death) && deathValue !== 'N' && (date(death) || deathValue === 'Y')
     const sex = hidden ? '' : get(record, 'SEX')
     const prefix = getText(surnamePrefix)
     const last =

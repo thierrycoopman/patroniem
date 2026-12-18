@@ -39,7 +39,10 @@ function birthDate(person: Field) {
   return date(person, 'BIRT') || date(person, 'CHR') || date(person, 'BAPM')
 }
 
-function impossibleOrder(birth: NonNullable<ReturnType<typeof parseDate>>, death: NonNullable<ReturnType<typeof parseDate>>) {
+function impossibleOrder(
+  birth: NonNullable<ReturnType<typeof parseDate>>,
+  death: NonNullable<ReturnType<typeof parseDate>>,
+) {
   if (birth.year > death.year) return true
   if (birth.year < death.year) return false
   if (birth.precision === 'year' || death.precision === 'year') return false
@@ -103,7 +106,10 @@ export function deathReview(tree: Dataset, rules: Thresholds, today: Date): Find
     if (excluded.has(person.id)) continue
     const birth = parseDate(birthDate(person)),
       death = parseDate(date(person, 'DEAT'))
-    if ((birth && birth.end > cutoff(0)) || (death && (death.end > cutoff(0) || (birth && impossibleOrder(birth, death))))) {
+    if (
+      (birth && birth.end > cutoff(0)) ||
+      (death && (death.end > cutoff(0) || (birth && impossibleOrder(birth, death))))
+    ) {
       excluded.add(person.id)
       continue
     }
@@ -138,7 +144,12 @@ export function deathReview(tree: Dataset, rules: Thresholds, today: Date): Find
       if (buried && buried <= cutoff(0) && (!effectiveBorn || effectiveBorn <= buried)) add('burial', burial)
       else add('unknown')
     } else if (born && born < cutoff(years)) add('birth', birth)
-    else if (!birth && !baptism && direct && pair.every((key) => (deaths.get(key) ?? Infinity) <= cutoff(lead))) {
+    else if (
+      !birth &&
+      !baptism &&
+      direct &&
+      pair.every((key) => (deaths.get(key) ?? Infinity) <= cutoff(lead))
+    ) {
       add(
         pair.every((key) => deaths.get(key)! < cutoff(years)) ? 'parents' : 'lead',
         ...pair.map((key) => date(tree.byId.get(key)!, 'DEAT')),

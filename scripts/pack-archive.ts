@@ -22,7 +22,10 @@ function originalFile(path: string) {
       changedMessage: 'Het bronbestand is gewijzigd tijdens het lezen. Probeer het opnieuw.',
     })
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('Kies ') || (error instanceof Error && error.message.startsWith('Het ')))
+    if (
+      (error instanceof Error && error.message.startsWith('Kies ')) ||
+      (error instanceof Error && error.message.startsWith('Het '))
+    )
       throw new ArchiveError(error.message)
     throw error
   }

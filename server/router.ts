@@ -94,7 +94,11 @@ const routeTable: readonly RouteEntry[] = [
   { match: exact('/api/publish'), methods: () => ['POST'], handle: apiHandler },
   { match: exact('/api/restore'), methods: () => ['POST'], handle: apiHandler },
   { match: exact('/api/import-backup'), methods: () => ['POST'], handle: apiHandler },
-  { match: (path) => path === '/api/media' || path === '/api/media/', methods: () => ['POST'], handle: mediaHandler },
+  {
+    match: (path) => path === '/api/media' || path === '/api/media/',
+    methods: () => ['POST'],
+    handle: mediaHandler,
+  },
   { match: (path) => path.startsWith('/api/media/'), methods: () => ['GET', 'HEAD'], handle: mediaHandler },
 ]
 

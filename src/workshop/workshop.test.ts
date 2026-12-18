@@ -584,7 +584,10 @@ test('restricted recognises _RESN and _PRIV consistently and splitPerson keeps _
   assert.equal(restricted(input.byId.get('@I1@')), true)
   assert.equal(restricted(input.byId.get('@I2@')), true)
   assert.equal(restricted(input.byId.get('@I3@')), false)
-  assert.throws(() => splitPerson(input, '@I1@', 'Tweede /Test/', new Set([1])), hasDiagnostic('invalid-split-fields'))
+  assert.throws(
+    () => splitPerson(input, '@I1@', 'Tweede /Test/', new Set([1])),
+    hasDiagnostic('invalid-split-fields'),
+  )
   const after = splitPerson(input, '@I1@', 'Tweede /Test/', new Set([2]))
   assert.equal(restricted(after.byId.get('@I1@')), true)
   assert.equal(restricted(after.byId.get('@I4@')), true)

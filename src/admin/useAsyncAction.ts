@@ -6,7 +6,7 @@ export function useAsyncAction(fallbackError: string) {
   const [error, setError] = useState('')
 
   const run = useCallback(
-    async <T,>(task: () => Promise<T>, mapError?: (reason: unknown) => string): Promise<T | undefined> => {
+    async <T>(task: () => Promise<T>, mapError?: (reason: unknown) => string): Promise<T | undefined> => {
       if (running.current) return undefined
       running.current = true
       setBusy(true)

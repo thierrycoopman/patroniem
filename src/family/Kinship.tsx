@@ -130,11 +130,7 @@ export function Kinship({
             <section>
               <Subheading>{t.family.kinship.sharedDocuments}</Subheading>
               {evidence.map((source) => (
-                <Link
-                  className="link"
-                  key={source.id}
-                  to={sourceUrl(source.id, person.id)}
-                >
+                <Link className="link" key={source.id} to={sourceUrl(source.id, person.id)}>
                   {source.title}
                   <ArrowRight size={17} />
                 </Link>

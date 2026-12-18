@@ -144,7 +144,8 @@ export function splitPerson(tree: Dataset, id: string, name: string, indexes: Se
         (code >= 0xd800 && code <= 0xdfff)
       )
     })
-  if (!name.trim() || /[\r\n@]/.test(name) || hasInvalidModernChar) throw new GedcomError('invalid-split-name')
+  if (!name.trim() || /[\r\n@]/.test(name) || hasInvalidModernChar)
+    throw new GedcomError('invalid-split-name')
   const chosen = Array.from(indexes, (index) => original.children[index])
   const firstName = first(original, 'NAME')
   if (

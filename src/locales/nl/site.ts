@@ -118,8 +118,7 @@ export const site = {
     compareWith: (name: string) => 'Vergelijk ' + name,
     previous: 'Vorige',
     next: 'Volgende',
-    pageOf: (page: number, pages: number) =>
-      'Pagina ' + formatNumber(page) + ' van ' + formatNumber(pages),
+    pageOf: (page: number, pages: number) => 'Pagina ' + formatNumber(page) + ' van ' + formatNumber(pages),
     lived: (period: string) => 'Leefde in ' + period,
     bornFrom: (year: number) => 'Vanaf ' + year,
     bornUntil: (year: number) => 'Tot en met ' + year,

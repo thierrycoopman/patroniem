@@ -207,11 +207,7 @@ export function convert(tree: Dataset, target = isVersion7(tree.version) ? '7.0'
         const wire = target7 ? text.replace(/^@/, '@@') : text.replaceAll('@', '@@')
         const lineDepth = line ? depth + 1 : depth
         const overhead = bytes(
-          lineDepth +
-            ' ' +
-            (line === 0 && id ? id + ' ' : '') +
-            (line === 0 ? tag : 'CONT') +
-            ' \r\n',
+          lineDepth + ' ' + (line === 0 && id ? id + ' ' : '') + (line === 0 ? tag : 'CONT') + ' \r\n',
         )
         const length = bytes(wire)
         if (!target7 && (overhead >= 255 || (!continuable && (length + overhead > 255 || line > 0))))

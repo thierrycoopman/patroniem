@@ -131,8 +131,7 @@ function App({
     places: ['/plaatsen', t.common.places],
     collections: ['/collecties', t.common.collections],
   }
-  for (const page of tree?.site.pages || [])
-    routes['page:' + page.id] = [pageUrl(page.id), page.title]
+  for (const page of tree?.site.pages || []) routes['page:' + page.id] = [pageUrl(page.id), page.title]
   const nav = tree?.site.navigation || ['home']
   function publicView() {
     if (error) {
@@ -195,7 +194,11 @@ function App({
                 <TreeDeciduous strokeWidth={1.6} size={30} />
                 {tree?.site.brand || tree?.site.title || t.site.shell.defaultTitle}
               </Link>
-              <nav id="hoofdnavigatie" aria-label={t.site.shell.mainNavigation} className={open ? 'open' : ''}>
+              <nav
+                id="hoofdnavigatie"
+                aria-label={t.site.shell.mainNavigation}
+                className={open ? 'open' : ''}
+              >
                 {nav.map(
                   (key) =>
                     routes[key] && (
@@ -210,7 +213,11 @@ function App({
                     ),
                 )}
                 {!nav.includes('search') && (
-                  <NavLink className="only-menu" to={withPreview('/zoeken', draft)} onClick={() => setMenuRoute('')}>
+                  <NavLink
+                    className="only-menu"
+                    to={withPreview('/zoeken', draft)}
+                    onClick={() => setMenuRoute('')}
+                  >
                     {t.common.findPeople}
                   </NavLink>
                 )}

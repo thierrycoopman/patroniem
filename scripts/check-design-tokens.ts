@@ -20,10 +20,7 @@ const rules: [RegExp, string][] = [
   [/\bfont-size:\s*[\d.]+(?:px|rem|vw|vh)\b/, 'type size written out; use a --text-* token'],
   [/\bfont-weight:\s*(?:\d+|bold|bolder|lighter)\b/, 'weight written out; use a --weight-* token'],
   [/\bfont:[^;]*\b\d[\d.]*(?:px|rem|vw|vh)\b/, 'type size written out in font; use a --text-* token'],
-  [
-    /\bborder-radius:[^;]*\b[\d.]*[1-9][\d.]*(?:px|rem|em)\b/,
-    'radius written out; use a --radius-* token',
-  ],
+  [/\bborder-radius:[^;]*\b[\d.]*[1-9][\d.]*(?:px|rem|em)\b/, 'radius written out; use a --radius-* token'],
 ]
 
 const problems: string[] = []

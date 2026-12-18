@@ -45,10 +45,7 @@ export async function membership(
   if (path === '/api/users/disable') {
     const email = typeof body.email === 'string' ? normalizeEmail(body.email) : ''
     if (!email) return fail(400)
-    const changed = await db.run(
-      "UPDATE users SET status='disabled' WHERE email=? AND role='reader'",
-      email,
-    )
+    const changed = await db.run("UPDATE users SET status='disabled' WHERE email=? AND role='reader'", email)
     return changed ? json({ ok: true }) : fail(404)
   }
   if (typeof body.text !== 'string' || (body.mode !== 'preview' && body.mode !== 'commit')) return fail(400)

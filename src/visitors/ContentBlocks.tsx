@@ -30,7 +30,12 @@ function storyTeaser(story: Story) {
       : story.text
   const teaser = text.replace(/\s+/g, ' ').trim()
   const points = Array.from(teaser)
-  return points.length > 150 ? points.slice(0, 150).join('').replace(/\s+\S*$/, '') + '…' : teaser
+  return points.length > 150
+    ? points
+        .slice(0, 150)
+        .join('')
+        .replace(/\s+\S*$/, '') + '…'
+    : teaser
 }
 
 type RenderContext = {
@@ -46,7 +51,8 @@ type RenderContext = {
 function renderPersonLink({ type, ref, graph, tree, link }: RenderContext) {
   const person = graph.people.get(ref)
   if (!person) return null
-  const path = type === 'kinship' ? kinship(person) : profile(person) + (type === 'timeline' ? '/levensloop' : '')
+  const path =
+    type === 'kinship' ? kinship(person) : profile(person) + (type === 'timeline' ? '/levensloop' : '')
   const unknown = t.site.index.unknownName.toLocaleLowerCase('nl')
   const detail =
     type === 'family'

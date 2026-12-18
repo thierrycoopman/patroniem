@@ -16,7 +16,8 @@ import { Branches, Collections, Pages } from './SiteRecords'
 import { useAsyncAction } from './useAsyncAction'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
-type Section = 'home' | 'branches' | 'appearance' | 'charts' | 'menu' | 'pages' | 'collections' | 'yaml' | 'profile'
+type Section =
+  'home' | 'branches' | 'appearance' | 'charts' | 'menu' | 'pages' | 'collections' | 'yaml' | 'profile'
 
 const tabDefinitions: ReadonlyArray<{ id: Section; label: string; group: 'basic' | 'advanced' }> = [
   { id: 'home', label: copy.homepage, group: 'basic' },
@@ -192,7 +193,12 @@ export function Settings({ tree, save, busy }: { tree: Tree; save: Save; busy: b
         )}
         <div className="ad-actions ad-sticky">
           {action.error && <p role="alert">{action.error}</p>}
-          <button type="button" className="btn primary" disabled={busy || action.busy} onClick={() => check(true)}>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={busy || action.busy}
+            onClick={() => check(true)}
+          >
             {copy.saveDraft}
           </button>
           <a className="btn" href="/?preview=1" target="_blank" rel="noreferrer">

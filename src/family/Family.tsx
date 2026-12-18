@@ -56,14 +56,13 @@ export default function Family({
   const href = usePreviewHref()
   const view = params.get('weergave')
   const descendants = params.get('richting') === 'nakomelingen'
-  const chartTitle =
-    descendants
-      ? t.family.tree.descendants
-      : view === 'kwartierstaat'
-        ? t.family.tree.pedigree
-        : view === 'waaier'
-          ? t.family.tree.fan
-          : undefined
+  const chartTitle = descendants
+    ? t.family.tree.descendants
+    : view === 'kwartierstaat'
+      ? t.family.tree.pedigree
+      : view === 'waaier'
+        ? t.family.tree.fan
+        : undefined
   usePageTitle(
     source?.title ||
       (person && activeSection

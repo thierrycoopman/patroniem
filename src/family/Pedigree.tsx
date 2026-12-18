@@ -160,7 +160,10 @@ export function Pedigree({
               ))}
             </select>
           </label>
-          <PrintButton label={fan ? t.family.pedigree.printFan : t.family.pedigree.printChart} iconSize={16} />
+          <PrintButton
+            label={fan ? t.family.pedigree.printFan : t.family.pedigree.printChart}
+            iconSize={16}
+          />
         </div>
       </div>
       <p>{t.family.pedigree.hint(fullName(person))}</p>

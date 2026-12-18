@@ -2,7 +2,12 @@ export function canonicalEqual(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
   if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => canonicalEqual(v, b[i]))
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((v, i) => canonicalEqual(v, b[i]))
+    )
   }
   const objA = a as Record<string, unknown>
   const objB = b as Record<string, unknown>
